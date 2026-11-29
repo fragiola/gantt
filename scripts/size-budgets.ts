@@ -10,6 +10,9 @@
 // - a package's main entry (`dist/index.js`): its bundle;
 // - any other entry (a feature, `dist/drag.js`): what it adds to the main entry, the bundle of
 //   both less the main entry's bundle (an app importing a feature already ships the main entry).
+//
+// A bare import (a package: the framework, or the core an adapter depends on) is external: an
+// adapter's entry is measured without the core and the framework, which have their own budgets.
 import {
     appendFileSync,
     existsSync,
@@ -93,6 +96,10 @@ export function table(measured: readonly Measured[]): string {
     ].join("\n");
 }
 
+/** Whether an import names a package (external to the measure), not a file. */
+export const isPackage = (id: string): boolean =>
+    !/^[./]/.test(id) && !/^[A-Za-z]:[\\/]/.test(id);
+
 /** The build's rolldown (through the tsdown the core builds with), as a {@link Bundle}. */
 async function rolldownBundle(): Promise<Bundle> {
     const fromPackage = createRequire(
@@ -100,7 +107,11 @@ async function rolldownBundle(): Promise<Bundle> {
     );
     const fromTsdown = createRequire(fromPackage.resolve("tsdown"));
     const { rolldown } = (await import(fromTsdown.resolve("rolldown"))) as {
-        rolldown(options: { input: string; logLevel: string }): Promise<{
+        rolldown(options: {
+            input: string;
+            logLevel: string;
+            external: (id: string) => boolean;
+        }): Promise<{
             generate(options: { format: string; minify: boolean }): Promise<{
                 output: readonly { code?: string }[];
             }>;
@@ -119,7 +130,11 @@ async function rolldownBundle(): Promise<Bundle> {
                     )
                     .join("\n"),
             );
-            const bundle = await rolldown({ input, logLevel: "silent" });
+            const bundle = await rolldown({
+                input,
+                logLevel: "silent",
+                external: isPackage,
+            });
             const { output } = await bundle.generate({
                 format: "esm",
                 minify: true,

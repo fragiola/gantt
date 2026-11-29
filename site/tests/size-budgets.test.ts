@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import {
     type Bundle,
     gzipped,
+    isPackage,
     measure,
     overBudget,
     table,
@@ -50,7 +51,27 @@ describe("the size gate", () => {
             "packages/core/dist/critical-path.js": 1.5 * 1024,
             "packages/core/dist/selection.js": 1.5 * 1024,
             "packages/core/dist/baselines.js": 1 * 1024,
+            // the React adapter (Epic #10): the core and React excluded
+            "packages/react/dist/index.js": 6 * 1024,
+            "packages/react/dist/selection.js": 1024,
+            "packages/react/dist/drag.js": 1024,
+            "packages/react/dist/linking.js": 1024,
+            "packages/react/dist/zoom.js": 1024,
+            "packages/react/dist/working-time.js": 1024,
+            "packages/react/dist/scheduling.js": 1024,
+            "packages/react/dist/critical-path.js": 1024,
+            "packages/react/dist/baselines.js": 1024,
+            "packages/react/dist/reorder.js": 1024,
         });
+    });
+
+    it("leaves a package import out of an entry's measure (an adapter's core and framework)", () => {
+        expect(isPackage("react")).toBe(true);
+        expect(isPackage("react/jsx-runtime")).toBe(true);
+        expect(isPackage("@fragiola/gantt")).toBe(true);
+        expect(isPackage("@fragiola/gantt/drag")).toBe(true);
+        expect(isPackage("./render-COb80yqJ.js")).toBe(false);
+        expect(isPackage("/abs/packages/react/dist/index.js")).toBe(false);
     });
 
     it("fails a planted over-budget main entry, and passes it within budget", async () => {
