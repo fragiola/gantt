@@ -1,0 +1,21 @@
+{
+    // the app's compilation (@analogjs/vite-plugin-angular emits through it: no `noEmit`)
+    "extends": "./tsconfig.json",
+    "compilerOptions": {
+        "noEmit": false
+    },
+    "include": [
+        "src/**/*.ts",
+        "../../packages/angular/src/**/*.ts",
+        "../../packages/angular/internal/**/*.ts",
+        "../../packages/angular/selection/**/*.ts",
+        "../../packages/angular/drag/**/*.ts",
+        "../../packages/angular/linking/**/*.ts",
+        "../../packages/angular/zoom/**/*.ts",
+        "../../packages/angular/working-time/**/*.ts",
+        "../../packages/angular/scheduling/**/*.ts",
+        "../../packages/angular/critical-path/**/*.ts",
+        "../../packages/angular/baselines/**/*.ts",
+        "../../packages/angular/reorder/**/*.ts"
+    ]
+}
