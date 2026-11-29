@@ -246,6 +246,54 @@ From Epic #6. Each was settled before the code; the names below are the final on
   `@changesets/cli` 3.0.3 (Playwright 1.65.1 and TypeScript 6.0.3 where `vue-tsc` and Angular need
   it, in later Epics).
 
+### Decisions taken during implementation (Epic #6)
+
+- **The wall-clock axis (D4).** Every time value is a number on the display zone's wall clock
+  written as UTC milliseconds: days are always 24 hours long, the scale needs no zone, and a
+  day-precision document never reaches `Intl`. Consequence: inside a repeated DST hour a written
+  value folds to the earlier instant (tested). Offsets are cached per quarter hour, not per hour:
+  Lord Howe's transitions fall on half hours.
+- **Names fixed.** Model keys: `task-by`, `link-by`, `children-by`, `rows`, `row-index-by`,
+  `settings`, `scales`, `cell-width`, `row-height`, `range`, `axis`, `task-span-by`,
+  `task-duration-by`, `bar-by`, `link-path-by`, `task-links-by`, `links-in-rows`, `scale-cells`,
+  `today`, `gantt-json`, `commands`, `row-attributes-by`, `bar-attributes-by`,
+  `link-attributes-by`, `cell-attributes-by` (scale cells), `root-attributes`; `is`:
+  `task-expanded`, `task-visible`, `readonly`. Engine keys: `viewport`, `window`, `visible-rows`
+  (`{ index, row }`, the focused row pinned), `visible-cells`, `visible-links`, `focus`,
+  `gridcell-attributes-by` (list and timeline cells: role, tabindex, `aria-colindex`),
+  `row-attributes-by`, `bar-attributes-by`, `root-attributes`, `links-transform`; actions
+  `scroll-to`, `focus-task`; events `change`, `task-click`, `link-click`, `announce`. The
+  features' keys are in `FEATURE_KEYS` (`src/features/keys.ts`).
+- **`task.move`** takes `{ taskId, start }` or `{ taskId, delta }` (one of them, checked); with
+  `workingTime()` a moved start lands on working time. `task.update` writing dates asks
+  `movable`/`resizable` too; a summary's move and a branch's removal ask every task they take.
+- **Refusal reasons** are words: `readonly`, a flag name, a task type (`summary`, `milestone`,
+  `task`), `not-summary`, `has-children`, `linked`, `no-dates`, `self`, `duplicate`, `cycle`,
+  `descendant`, `no-summary`, `root`.
+- **`lag` is in minutes** (working minutes with `workingTime()`); `indent` needs the previous
+  sibling to be a summary (a task is never turned into one); `selection()` defaults to multiple.
+- **No feature needs a `/local` derivation**; the default chords are D15, D16, D22 and D23's.
+- **The gesture machinery** (`src/engine/gestures.ts`) is imported only by the drag features: an
+  app without one ships none of it. The click after a gesture's release is dropped; a press
+  clears that.
+- **Keys typed in the app's own fields** (`input`, `textarea`, `select`, contenteditable) are
+  theirs: the engine ignores them (E34).
+- **The size gate bundles each entry** with the build's rolldown (one scope, as an app's bundler
+  ships it), minified and gzipped; a feature counts what it adds to the main entry.
+
+### Size: the main entry is over its budget (a decision for the maintainer)
+
+`pnpm size` fails on `@fragiola/gantt` main: **16.6 KB against 14 KB** (measured bundled, min +
+gzip). The model alone (`createGanttModel` and everything it needs) is 13.6 KB; the engine adds
+2.9 KB. Every feature entry is well within its budget (drag 1.9 / 3, linking 1.3 / 2.5, reorder
+1.5 / 2.5, scheduling 0.7 / 4, working time 0.7 / 2, zoom 1.0 / 1.5, critical path 0.7 / 1.5,
+selection 0.7 / 1.5, baselines 0.4 / 1). The code was trimmed (shared command paths, schema
+builders, short messages, the gesture machinery out of the main entry) without reaching 14 KB.
+Raising a budget is not the implementer's decision (ground rule 2), so the gate stays red until the
+maintainer chooses: raise the main budget to 17 KB, or give the engine its own entry
+(`@fragiola/gantt/engine`, with a 3 KB budget, the model's 14 KB then holding), or drop scope from
+the main entry.
+
 ## Budgets and hot paths
 
 **Size** (`size-budgets.json`, minified + gzip, `pnpm size` fails over budget). A main entry counts
@@ -268,7 +316,10 @@ The adapter budgets (React ≤ 6 KB, Vue ≤ 7 KB, Angular ≤ 8 KB per main ent
 arrive with their Epics.
 
 **Hot paths**, at 10k tasks and 10k links (the median, about 2× a developer machine). Each has a
-bench in `packages/core/tests/**/*.bench.ts` and a deterministic work-count test:
+bench in `packages/core/tests/**/*.bench.ts` and a deterministic work-count test. Measured on the
+Epic's developer machine: load 27 ms, scale cells 0.12 ms, window layout 0.2 ms, drag frame 0.8 ms
+(jsdom dispatch included), task update 0.02 ms, zoom step 0.12 ms, `project.schedule` 40 ms,
+critical path 21 ms. On CI (`CI` set) the benches report and the work counts gate:
 
 | hot path | target | work-count test |
 | --- | --- | --- |
@@ -296,7 +347,7 @@ bench in `packages/core/tests/**/*.bench.ts` and a deterministic work-count test
 | `pnpm test` | Vitest: the core's suite once per forced host zone (`core (TZ=UTC)`, `America/Sao_Paulo`, `America/New_York`, `Europe/London`, `Australia/Lord_Howe`, `Pacific/Apia`; node, jsdom per file with a docblock), and `site` (the repository's script tests) |
 | `pnpm bench` | the hot paths' benches (`packages/core/tests/**/*.bench.ts`, the `core (TZ=UTC) (bench)` project): each prints its median and fails over its target |
 | `pnpm build` | `pnpm -r build` (tsdown), then `scripts/check-dts.ts` (no `any` in the built declarations) and `scripts/check-features.ts` (the bundle guard) |
-| `pnpm size` | the bundle report (`scripts/size-report.ts`), then **the size gate** (`scripts/size-budgets.ts` over `size-budgets.json`); after `pnpm build` |
+| `pnpm size` | the bundle report (`scripts/size-report.ts`), then **the size gate** (`scripts/size-budgets.ts` over `size-budgets.json`: each entry bundled by rolldown, minified, gzipped); after `pnpm build` |
 | `pnpm check:package` | builds and packs the packages with pnpm, checks the packed `exports` (dist-only, the repo's without the source condition), runs `publint --strict` and `attw --profile esm-only`, checks every feature subpath is packed, and installs the core's tarball in a scratch project that imports every entry and loads a model with every feature |
 | `pnpm changeset` | adds a changeset: every PR that changes what a package ships carries one; every package is in one `fixed` group (`@fragiola/*`) |
 | `pnpm release:version` | `changeset version`: only a release workflow runs it (none: the library is published on fragiola.com only for now, not on npm) |
