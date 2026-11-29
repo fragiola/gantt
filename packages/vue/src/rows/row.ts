@@ -38,7 +38,12 @@ export interface TaskPartState<T extends GanttTypes = AnyTypes> {
     refused?: boolean;
 }
 
-export type RowState<T extends GanttTypes = AnyTypes> = TaskPartState<T>;
+// an intersection, as `BarState` and `CellState`: compared member by member, a registry's state
+// is assignable to the default's (`TaskPartState` alone is invariant in `T`)
+export type RowState<T extends GanttTypes = AnyTypes> = TaskPartState<T> & {
+    /** its depth, 1 at the root */
+    level: number;
+};
 
 export type RowProps = PrimitiveProps;
 
