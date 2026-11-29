@@ -16,9 +16,10 @@ and thin adapters that only render and wire.
 |---|---|---|---|
 | `packages/core` | `@fragiola/gantt` | the document and its JSON Schemas, the date engine and the time scale, the model and its commands, the roll-up, the layout and the virtual window, the attribute records, the feature registry, the engine (viewport, keyboard, gestures), and one subpath entry per feature | DOM only through an owner document, **zero runtime deps** |
 | `packages/react` | `@fragiola/gantt-react` | the `Gantt.*` primitives and their part hooks, the gantt ref, one entry per feature with its parts, and the whole core re-exported | the core, `react` and `react-dom` `^19` as peers |
-| later | `@fragiola/gantt-vue`, `-angular` | the `Gantt.*` primitives over the core, from their Epics (#13, #16) | the core, their framework as a peer |
+| `packages/vue` | `@fragiola/gantt-vue` | the `Gantt.*` components and their part composables, `typedGantt`, the gantt ref, one entry per feature with its parts, and the whole core re-exported | the core, `vue` `^3.5` as a peer |
+| later | `@fragiola/gantt-angular` | the `Gantt` directives over the core, from its Epic (#16) | the core, Angular as a peer |
 | `apps/playground` | private | the dev shell (the examples in place, scenarios, the Inspector) and the unstyled fixtures (bare, interaction, stress) its Playwright suite drives | |
-| `examples/shared`, `examples/react` | private | the examples' metadata, the five themes, the embed protocol, the manifest and every Playwright spec; the React embed app with the 23 examples and the vendored Fragiola UI | |
+| `examples/shared`, `examples/react`, `examples/vue` | private | the examples' metadata, the five themes, the embed protocol, the manifest and every Playwright spec; the React embed app with the 23 examples and the vendored Fragiola UI; the Vue embed app with the same 23 examples and its kit over Reka UI | |
 | `site` | private | the site export (contract v1.8): `project.json`, `examples.json`, `export.ts`, `contract.ts`, `dev.ts`, `dev-proxy.ts`, `docs/`, and the repository's script tests | |
 
 ## Non-negotiable rules
@@ -243,8 +244,9 @@ From Epic #6. Each was settled before the code; the names below are the final on
 - **D27 Toolchain**, pinned to the newest sibling (`../calendar`) and re-checked as published at
   least 7 days before: pnpm 12.21.0, Node >= 24, TypeScript 7.0.2, tsdown 0.23.7, Vite 8.3.8,
   Vitest 5.1.0, Biome 2.6.7, jsdom 31.0.1, publint 0.3.25, `@arethetypeswrong/cli` 0.18.5,
-  `@changesets/cli` 3.0.3 (Playwright 1.65.1 and TypeScript 6.0.3 where `vue-tsc` and Angular need
-  it, in later Epics).
+  `@changesets/cli` 3.0.3, Playwright 1.65.1; TypeScript 6.0.3 where `vue-tsc` needs it
+  (`packages/vue`, `examples/vue`: vue-tsc 3.3.14 does not run on TypeScript 7), and for Angular in
+  its Epic.
 
 ### Decisions taken during implementation (Epic #6)
 
@@ -317,6 +319,15 @@ tasks, 10k links) stays bounded by the viewport plus the overscan (jsdom there, 
 in a browser: `apps/playground/e2e/stress.spec.ts`, which also checks that a drag frame writes only
 the dragged bar, its links and its summary).
 
+**Vue.** `pnpm size` reports `@fragiola/gantt-vue` too: at the end of Epic #13 its main entry
+measured 5.9 KB gzip and 3.3 KB min + gzip (the built file, without the core and Vue; `/drag` 0.9
+and 0.6 KB). `packages/vue/tests/render-counts.test.ts` (in `pnpm test`) holds the same cases as
+React's, counted on Vue's mounts and updates with a template's (stable) slots: a drag frame renders
+only the dragged bar and its summary's, their link and the `DragPreview` (Vue's counts are React's
+or fewer: the bar's `Progress`, whose value did not change, does not render); one `task.update`
+renders that row's slot alone; a scroll renders only the rows entering the window; a render
+function's new slot re-renders every row, a stable one none; the stress chart's DOM stays bounded.
+
 **The examples' perf spec** (`examples/shared/e2e/perf.spec.ts`, Chromium, the CPU throttled 4×,
 the median of 3 runs) is a report: it records each measure (the HTML report, the run's output) and
 fails for no time. Measured at the end of Epic #10 (production build): a drag of
@@ -334,12 +345,12 @@ owner) is not needed.
 | `pnpm check:layout` | the source layout check (`scripts/check-layout.ts`): every tracked name kebab-case, a package's `src/` root holds only its entries |
 | `pnpm check:commands` | builds the core, then `packages/core/scripts/generate-command-docs.ts --check`: fails when `site/docs/api/commands.mdx` drifts from the catalogue (`pnpm --filter @fragiola/gantt generate:commands` rewrites it) |
 | `pnpm check:fix` | Biome check with auto-fix |
-| `pnpm typecheck` | `pnpm -r typecheck` (TypeScript 7, no emit) |
+| `pnpm typecheck` | `pnpm -r typecheck` (TypeScript 7, no emit; `vue-tsc` on TypeScript 6 in `packages/vue` and `examples/vue`, the templates and `tests/types/*.vue` included) |
 | `pnpm test` | Vitest: the core's suite once per forced host zone (`core (TZ=UTC)`, `America/Sao_Paulo`, `America/New_York`, `Europe/London`, `Australia/Lord_Howe`, `Pacific/Apia`; node, jsdom per file with a docblock), and `site` (the repository's script tests) |
 | `pnpm bench` | the hot paths' benches (`packages/core/tests/**/*.bench.ts`, the `core (TZ=UTC) (bench)` project): each prints its median, a report that never fails for time |
 | `pnpm build` | `pnpm -r build` (tsdown), then `scripts/check-dts.ts` (no `any` in the built declarations) and `scripts/check-features.ts` (the bundle guard) |
 | `pnpm size` | the bundle report (`scripts/size-report.ts`: every built file raw, gzip and min + gzip), a report that never fails for size; after `pnpm build` |
-| `pnpm check:package` | builds and packs the packages with pnpm, checks the packed `exports` (dist-only, the repo's without the source condition), runs `publint --strict` and `attw --profile esm-only`, checks every feature subpath is packed, installs the core's tarball in a scratch project that imports every entry and loads a model with every feature, and installs the React tarball (the core's standing in for its dependency) in a scratch Vite + React app that renders every primitive and feature part, typechecks strictly and builds |
+| `pnpm check:package` | builds and packs the packages with pnpm, checks the packed `exports` (dist-only, the repo's without the source condition), runs `publint --strict` and `attw --profile esm-only`, checks every feature subpath is packed, installs the core's tarball in a scratch project that imports every entry and loads a model with every feature, and installs the React tarball (the core's standing in for its dependency) in a scratch Vite + React app that renders every primitive and feature part, typechecks strictly and builds, and the Vue tarball in a scratch Vite + Vue app of single-file components (`typedGantt`, `v-model:selected`, every part) checked by vue-tsc and built |
 | `pnpm changeset` | adds a changeset: every PR that changes what a package ships carries one; every package is in one `fixed` group (`@fragiola/*`) |
 | `pnpm release:version` | `changeset version`: only a release workflow runs it (none: the library is published on fragiola.com only for now, not on npm) |
 | `pnpm dev` | the playground (`apps/playground`, port 5173, `PLAYGROUND_PORT`): the examples in place with the five themes and their source, the scenarios with the Inspector, links to the fixtures |
@@ -363,7 +374,8 @@ manual run and on a push to `main`, which runs only the `Trigger www build` job:
 - **Changes:** `node scripts/e2e-suites.ts` (`fetch-depth: 2`, a diff against `HEAD^1` with
   `--no-renames`): docs only run none, an adapter's package or examples app only its suites,
   anything else every suite. An allow-list of what may skip.
-- **E2E (playground)** and **E2E (examples react)**, in `mcr.microsoft.com/playwright:v1.65.1-noble`
+- **E2E (playground)** and **E2E (examples react)** / **E2E (examples vue)** (one matrix job per
+  examples app), in `mcr.microsoft.com/playwright:v1.65.1-noble`
   as user 1001 (no browser install), when Changes selects them; the examples' job builds the
   packages first (the embed is built against `dist`); the perf spec runs last, alone.
 - **Site export:** `pnpm site:export --base /gantt --out "$RUNNER_TEMP/site-export"`, validated the
@@ -388,6 +400,10 @@ packages/core/      @fragiola/gantt   src/<domain>/ (document, dates, scale, sch
 packages/react/     @fragiola/gantt-react  src/{root,rows,bar,links,scale,hooks,store,utils}/ and one folder
                                       per feature entry; tests/ (contract, render counts, behaviour,
                                       types, the surface)
+packages/vue/       @fragiola/gantt-vue  src/{root,rows,bar,links,scale,composables,utils}/, context.ts,
+                                      parts.ts, typed.ts and one folder per feature entry; tests/
+                                      (contract, render counts, behaviour, server render, the
+                                      surface, types/*.vue)
 apps/playground/    playground        src/{shell,inspector,fixture,scenarios}/, fixtures/{bare,
                                       interaction,stress}/, e2e/ (a11y, keyboard, pointer, stress,
                                       shell)
@@ -395,6 +411,9 @@ examples/shared/    examples-shared   src/{meta,themes,embed}/, scripts/ (finder
                                       e2e/ (smoke, themes, iframe, perf, examples/<slug>.spec.ts)
 examples/react/     examples-react    src/examples/<slug>/ (index.tsx, styles.ts), _kit/, src/embed/,
                                       the vendored Fragiola UI (src/components, src/lib, src/styles)
+examples/vue/       examples-vue      src/examples/<slug>/ (index.vue, styles.ts, sibling SFCs), _kit/,
+                                      src/embed/, the kit over Reka UI (src/components) wearing the
+                                      vendored classes (src/lib, src/styles copied from React's)
 site/               site              project.json, examples.json, export.ts, contract.ts, sources.ts,
                                       dev.ts, dev-proxy.ts; docs/ (every page, config.json;
                                       api/commands.mdx generated); tests/ (contract, docs reference,
@@ -480,13 +499,51 @@ is reused).
 - **Undo records commits through `model.subscribe`** (each event carries the state before and
   after), not through a middleware, which runs before the commit.
 
+### Decisions taken during implementation (Epic #13)
+
+- **The Vue adapter is Calendar's shape** (`../calendar/packages/vue`): `definePrimitive`,
+  `renderElement` (`as`, the `#render` slot with `{ props, state, children }`, the consumer's
+  attributes merged under the structural style), `MemoCall` and `memoSlot` (a template's stable
+  slot calls one function for the part's life), the gantt ref with a reactive `value`, and
+  `typedGantt<T, F>()` for templates, each file headed with its provenance. Structural lengths are
+  `px` strings (Vue adds no unit to a number).
+- **One `version` per root, a computed per slice.** The root bumps a `shallowRef` on every commit
+  and every engine change; each part reads its slice through a computed kept while equal (`sameValue`,
+  packages/react's rule), so it renders only when its slice changed. The model's frozen state is
+  never made reactive. Vue's render counts are React's or fewer (a child does not render with its
+  parent).
+- **The engine is created in `setup`** (it is pure) and attached by the root's template ref; the
+  root subscribes to the model and the engine on the client only (`onBeforeMount`): a server render
+  subscribes to nothing. **Another model remounts the chart** (a keyed inner component, as
+  Calendar's), and the new engine starts at the replaced one's scroll offsets.
+- **The controlled root prop is `v-model:selected`** (with `@selected-change`), typed by
+  `typedGantt` to compile only with `selection()`; the engine's events are `@task-click`,
+  `@link-click` and `@announce`. Feature parts are named exports of their entries, as React's.
+- **Every part's default slot receives its state** (`<Gantt.Row v-slot="{ selected }">`); there is
+  no class or style function: a state look goes through `data-*` or the `#render` slot's `state`
+  (the examples' `styles.ts` stay React's, called from `#render`). `Gantt.ScaleRow` takes the
+  list's header cells in a `#start` slot (React's `render`).
+- **`RowState` is an intersection** (as `BarState` and `CellState`): `TaskPartState` alone is
+  invariant in the registry, so a registry's row state was not a `RowState`.
+- **The previews teleport** (`Teleport`) into the rows' layer or the links' SVG (Vue takes the SVG
+  namespace from the target).
+- **The list-width limit** (the engine measures the list on a root resize or a commit) did not
+  need a core change for Vue: the Vue display-modes example re-commits `rowHeight`, as React's.
+- **examples/vue** is Calendar's Vue app shape: the embed and overlay promotion are Calendar's
+  Vue files, the kit runs on Reka UI (Fragiola UI's registry is React-only) wearing the classes
+  vendored into examples/react (`tests/vendored.test.ts`), `switch` and `tooltip` written new; the
+  examples are SFCs with React's ids, markup, names and `styles.ts`. Vue is a complete framework of
+  the shared e2e suite (`COMPLETE_FRAMEWORKS`).
+- **The docs show Vue** in `<Framework name="vue">` blocks beside React's on every page with
+  framework code; `site/project.json` ships `["react", "vue"]`.
+
 ## Code quality
 
 - **Reuse first**; logic needed twice becomes one function.
 - **The core grows only for the chart's own job**: text, editors, menus and persistence are the
   app's.
 - **Write the small version**: no defensive branch the types exclude, no wrapper with one caller,
-  no duplicate code path for one behaviour. Every byte of the main entry is counted against 17 KB.
+  no duplicate code path for one behaviour. Every byte of the main entry counts (a habit, no budget).
 - **Hot paths allocate nothing they do not need**: a drag frame, a scroll frame, the layout of
   unchanged rows (identity of unchanged parts).
 
@@ -538,3 +595,19 @@ function) keeps the unchanged rows, cells and links memoised. During a drag the 
 ancestors' bars and its links follow the engine's preview; the model is changed once, by the drop.
 The engine's own writes (the links layer's RTL `transform`, `touch-action`) are never reconciled:
 React never sets them.
+
+### Vue (Epic #13)
+
+The same parts as React's (`Gantt.Root`, …, the features' parts from their entries), each a
+component: `as="tag"` or the `#render="{ props, state, children }"` slot instead of `render`;
+`class` and `style` plain values merged under the structural style; a template ref is the part's
+component (`$el` its element); listeners after the primitive's. The collections' slots: `Gantt.Scale`
+`v-slot="{ unit, index }"`, `Gantt.ScaleRow` `v-slot="{ cell }"` and `#start`, `Gantt.Rows`
+`v-slot="{ task, row }"`, `Gantt.Links` `v-slot="{ linkId }"`. The root: `model` or
+`default-document` + `features`, `columns`, the engine options, `gantt-ref`, `@task-click`,
+`@link-click`, `@announce`; `v-model:selected` / `@selected-change` with `selection()`.
+
+Composables: `useGantt<T, F>()`, `useGanttValue(read)` (a `ComputedRef`), `createGanttRef` /
+`useGanttRef` (`.value`), and the part composables `useRow`, `useCell(column?)`, `useBar`,
+`useLink(linkId)`, `useScaleCell(cell)` (getters for their arguments) returning `{ state, props }`
+computeds. `packages/vue/tests/contract.test.ts` checks every part.
