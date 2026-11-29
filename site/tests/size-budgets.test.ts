@@ -40,7 +40,7 @@ describe("the size gate", () => {
             readFileSync(join(root, "size-budgets.json"), "utf8"),
         ) as Record<string, number>;
         expect(budgets).toEqual({
-            "packages/core/dist/index.js": 14 * 1024,
+            "packages/core/dist/index.js": 17 * 1024,
             "packages/core/dist/drag.js": 3 * 1024,
             "packages/core/dist/linking.js": 2.5 * 1024,
             "packages/core/dist/reorder.js": 2.5 * 1024,

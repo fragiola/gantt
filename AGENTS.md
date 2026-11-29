@@ -281,18 +281,15 @@ From Epic #6. Each was settled before the code; the names below are the final on
 - **The size gate bundles each entry** with the build's rolldown (one scope, as an app's bundler
   ships it), minified and gzipped; a feature counts what it adds to the main entry.
 
-### Size: the main entry is over its budget (a decision for the maintainer)
+### Size: the main budget is 17 KB (maintainer decision, 2026-11-29)
 
-`pnpm size` fails on `@fragiola/gantt` main: **16.6 KB against 14 KB** (measured bundled, min +
-gzip). The model alone (`createGanttModel` and everything it needs) is 13.6 KB; the engine adds
-2.9 KB. Every feature entry is well within its budget (drag 1.9 / 3, linking 1.3 / 2.5, reorder
-1.5 / 2.5, scheduling 0.7 / 4, working time 0.7 / 2, zoom 1.0 / 1.5, critical path 0.7 / 1.5,
-selection 0.7 / 1.5, baselines 0.4 / 1). The code was trimmed (shared command paths, schema
-builders, short messages, the gesture machinery out of the main entry) without reaching 14 KB.
-Raising a budget is not the implementer's decision (ground rule 2), so the gate stays red until the
-maintainer chooses: raise the main budget to 17 KB, or give the engine its own entry
-(`@fragiola/gantt/engine`, with a 3 KB budget, the model's 14 KB then holding), or drop scope from
-the main entry.
+The main entry measures **16.6 KB** (bundled, min + gzip): the model (`createGanttModel` and
+everything it needs) is 13.6 KB and the engine adds 2.9 KB. The first budget was 14 KB; trimming
+(shared command paths, schema builders, short messages, the gesture machinery out of the main entry)
+did not reach it. The maintainer raised the main budget to 17 KB. A separate `/engine` entry was
+discarded: every adapter imports the engine, so it would only move the same bytes under another
+label. Cutting scope from the main entry was discarded too. Any further raise is again the
+maintainer's decision (ground rule 2).
 
 ## Budgets and hot paths
 
@@ -301,7 +298,7 @@ every chunk it imports; a feature entry counts what it adds to the main entry.
 
 | entry | budget |
 | --- | --- |
-| `@fragiola/gantt` main | ≤ 14 KB |
+| `@fragiola/gantt` main | ≤ 17 KB |
 | `/drag` | ≤ 3 KB |
 | `/linking` | ≤ 2.5 KB |
 | `/reorder` | ≤ 2.5 KB |
@@ -440,7 +437,7 @@ is reused).
 - **The core grows only for the chart's own job**: text, editors, menus and persistence are the
   app's.
 - **Write the small version**: no defensive branch the types exclude, no wrapper with one caller,
-  no duplicate code path for one behaviour. Every byte of the main entry is counted against 14 KB.
+  no duplicate code path for one behaviour. Every byte of the main entry is counted against 17 KB.
 - **Hot paths allocate nothing they do not need**: a drag frame, a scroll frame, the layout of
   unchanged rows (identity of unchanged parts).
 
