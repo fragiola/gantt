@@ -218,9 +218,14 @@ export function createGanttEngine<
         }
     };
 
+    let seen: unknown[] = [];
     const windowOf = (): GanttWindow => {
         const h = rowHeight();
         const a = axis();
+        const inputs = [view, a, h, rows().length];
+        // the same view, axis and rows: the same window (a part's read is never a computation)
+        if (win && inputs.every((x, i) => x === seen[i])) return win;
+        seen = inputs;
         const next = {
             rowStart: Math.max(0, Math.floor(view.scrollBlock / h) - rowsAhead),
             rowEnd: Math.min(

@@ -163,14 +163,19 @@ export function derive(
         visit("");
         return spans;
     };
+    let settled: ResolvedSettings | undefined;
     const dv: Derived = {
         state,
         zone,
         index: () => (c.index ??= indexOf(state.tasks)),
+        // the state is this derived's own: its settings are read once
         settings() {
-            const base = resolveSettings(state.settings);
-            const set = layout?.(state);
-            return set ? { ...base, ...set } : base;
+            if (!settled) {
+                const base = resolveSettings(state.settings);
+                const set = layout?.(state);
+                settled = set ? { ...base, ...set } : base;
+            }
+            return settled;
         },
         summary: (id) => (c.spans ?? allSpans()).get(id),
         span: (task) =>
