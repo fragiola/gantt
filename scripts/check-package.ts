@@ -13,7 +13,11 @@
 // - the React tarball installs in a scratch Vite + React app outside the workspace (the core's
 //   tarball standing in for its dependency), which imports every entry, renders a chart of every
 //   primitive and feature part typed by a registry, typechecks strictly (the published declarations
-//   included) and builds.
+//   included) and builds;
+// - the Vue tarball installs in a scratch Vite + Vue app of single-file components (the core's
+//   tarball standing in for its dependency), which imports every entry, renders a chart of every
+//   primitive and feature part through `typedGantt` (a registry, `v-model:selected`, the scoped
+//   slots), is checked by vue-tsc on TypeScript 6 (the published declarations included) and builds.
 //
 // A package other than these fails until its Epic lists it here with its smoke app.
 import { execFileSync } from "node:child_process";
@@ -105,7 +109,9 @@ export function featureExportProblems(
 
 /** The packages/ directories this check does not know yet (an adapter before its smoke app). */
 export function unlistedPackages(dirs: readonly string[]): string[] {
-    return dirs.filter((dir) => dir !== "core" && dir !== "react");
+    return dirs.filter(
+        (dir) => dir !== "core" && dir !== "react" && dir !== "vue",
+    );
 }
 
 function run(command: string, args: string[], cwd: string): void {
@@ -368,6 +374,197 @@ function reactSmoke(core: string, react: string): void {
     }
 }
 
+/**
+ * The Vue smoke app's single-file component: everything from the Vue package (the core included),
+ * each feature from its entry, `typedGantt` over a registry and the features, every primitive and
+ * feature part, `v-model:selected`, the scoped slots and a `#render` slot.
+ */
+export function vueSmokeApp(): string {
+    const imports = FEATURES.map(
+        ({ subpath, factory }) =>
+            `import { ${factory} } from "@fragiola/gantt-vue/${subpath}";`,
+    );
+    return `<script setup lang="ts">
+import {
+    createGanttModel,
+    type GanttTypes,
+    typedGantt,
+    useGanttRef,
+} from "@fragiola/gantt-vue";
+import { Baseline } from "@fragiola/gantt-vue/baselines";
+import { DragPreview, ProgressHandle, ResizeHandle } from "@fragiola/gantt-vue/drag";
+import { LinkHandle, LinkPreview } from "@fragiola/gantt-vue/linking";
+import { DropIndicator } from "@fragiola/gantt-vue/reorder";
+${imports.join("\n")}
+import { ref } from "vue";
+import Level from "./level.vue";
+
+interface Types extends GanttTypes {
+    readonly kinds: { phase: { owner: string } };
+}
+
+const features = [${FEATURES.map(({ factory }) => `${factory}()`).join(", ")}] as const;
+const model = createGanttModel<Types, typeof features>(
+    {
+        version: 1,
+        tasks: [
+            { id: "a", type: "task", start: "2026-12-01", end: "2026-12-03", kind: "phase", data: { owner: "ana" } },
+            { id: "b", type: "task", start: "2026-12-03", end: "2026-12-04", kind: "phase" },
+        ],
+        links: [{ id: "l", fromTaskId: "a", toTaskId: "b", type: "finish-to-start" }],
+    },
+    { features },
+);
+const Gantt = typedGantt<Types, typeof features>();
+const gantt = useGanttRef<Types, typeof features>();
+const selected = ref<readonly string[]>([]);
+</script>
+
+<template>
+    <Gantt.Root :model="model" :gantt-ref="gantt" v-model:selected="selected" aria-label="Plan" style="height: 400px">
+        <Level />
+        <Gantt.Scale v-slot="{ index }">
+            <Gantt.ScaleRow :index="index" v-slot="{ cell }">
+                <Gantt.ScaleCell :cell="cell">{{ cell.parts.map((p) => p.value).join("") }}</Gantt.ScaleCell>
+            </Gantt.ScaleRow>
+        </Gantt.Scale>
+        <Gantt.Rows v-slot="{ task }">
+            <Gantt.Row v-slot="{ selected: on }" :class="{ selected: false }">
+                <Gantt.Cell>
+                    <Gantt.Toggle />
+                    {{ task.kind === "phase" ? task.data?.owner : task.id }}{{ on ? "*" : "" }}
+                </Gantt.Cell>
+                <Gantt.TimelineCell>
+                    <Baseline />
+                    <Gantt.Bar>
+                        <template #render="{ props, state, children }">
+                            <div v-bind="props" :title="String(state.width)"><component :is="children" /></div>
+                        </template>
+                        <Gantt.Progress />
+                        <ResizeHandle edge="start" />
+                        <ResizeHandle edge="end" />
+                        <ProgressHandle />
+                        <LinkHandle end="finish" />
+                    </Gantt.Bar>
+                </Gantt.TimelineCell>
+            </Gantt.Row>
+        </Gantt.Rows>
+        <Gantt.Links v-slot="{ linkId }">
+            <Gantt.Link :link-id="linkId" />
+        </Gantt.Links>
+        <DragPreview v-slot="{ preview }">{{ preview.start }}</DragPreview>
+        <LinkPreview />
+        <DropIndicator />
+    </Gantt.Root>
+</template>
+`;
+}
+
+/** The Vue smoke app's composable reader: `useGanttValue` typed by the model's features. */
+const VUE_SMOKE_LEVEL = `<script setup lang="ts">
+import { type GanttModel, useGanttValue } from "@fragiola/gantt-vue";
+import type { zoom } from "@fragiola/gantt-vue/zoom";
+
+const level = useGanttValue(
+    (m: GanttModel<never, readonly [ReturnType<typeof zoom>]>) => m.get("zoom-level").level,
+);
+</script>
+
+<template>
+    <output>{{ level }}</output>
+</template>
+`;
+
+/** The Vue smoke app's pins: the Vue package's own, and examples/vue's Vite plugin. */
+function vuePins(): Record<string, string> {
+    const read = (path: string) =>
+        (
+            JSON.parse(readFileSync(join(root, path), "utf8")) as {
+                devDependencies: Record<string, string>;
+            }
+        ).devDependencies;
+    return {
+        ...read("packages/vue/package.json"),
+        "@vitejs/plugin-vue": read("examples/vue/package.json")[
+            "@vitejs/plugin-vue"
+        ] as string,
+    };
+}
+
+/**
+ * Installs the Vue tarball in a scratch Vite + Vue app, checks its templates with vue-tsc
+ * (TypeScript 6: vue-tsc does not run on TypeScript 7 yet) and builds it.
+ */
+function vueSmoke(core: string, vue: string): void {
+    const app = mkdtempSync(join(tmpdir(), "gantt-smoke-vue-"));
+    const pin = vuePins();
+    try {
+        const manifest = {
+            name: "gantt-smoke-vue",
+            private: true,
+            type: "module",
+            dependencies: {
+                "@fragiola/gantt-vue": `file:${vue}`,
+                vue: pin.vue,
+            },
+            devDependencies: {
+                "@vitejs/plugin-vue": pin["@vitejs/plugin-vue"],
+                typescript: pin.typescript,
+                vite: pin.vite,
+                "vue-tsc": pin["vue-tsc"],
+            },
+        };
+        writeFileSync(join(app, "package.json"), JSON.stringify(manifest));
+        writeFileSync(
+            join(app, "pnpm-workspace.yaml"),
+            `overrides:\n  "@fragiola/gantt": "file:${core}"\n`,
+        );
+        writeFileSync(
+            join(app, "vite.config.js"),
+            'import vue from "@vitejs/plugin-vue";\nimport { defineConfig } from "vite";\n\nexport default defineConfig({ plugins: [vue()] });\n',
+        );
+        writeFileSync(
+            join(app, "index.html"),
+            '<!doctype html>\n<html lang="en">\n<body>\n<div id="root"></div>\n<script type="module" src="/src/main.ts"></script>\n</body>\n</html>\n',
+        );
+        writeFileSync(
+            join(app, "tsconfig.json"),
+            JSON.stringify({
+                compilerOptions: {
+                    target: "ES2022",
+                    lib: ["ES2022", "DOM", "DOM.Iterable"],
+                    module: "ESNext",
+                    moduleResolution: "bundler",
+                    jsx: "preserve",
+                    strict: true,
+                    noUncheckedIndexedAccess: true,
+                    verbatimModuleSyntax: true,
+                    noEmit: true,
+                    types: [],
+                },
+                include: ["src/**/*.ts", "src/**/*.vue"],
+            }),
+        );
+        mkdirSync(join(app, "src"));
+        writeFileSync(
+            join(app, "src/main.ts"),
+            'import { createApp } from "vue";\nimport App from "./app.vue";\n\ncreateApp(App).mount("#root");\n',
+        );
+        writeFileSync(join(app, "src/app.vue"), vueSmokeApp());
+        writeFileSync(join(app, "src/level.vue"), VUE_SMOKE_LEVEL);
+        writeFileSync(
+            join(app, "src/shims.d.ts"),
+            'declare module "*.vue" {\n    import type { DefineComponent } from "vue";\n    const component: DefineComponent;\n    export default component;\n}\n',
+        );
+        run("pnpm", ["install", "--no-frozen-lockfile"], app);
+        run("pnpm", ["exec", "vue-tsc", "--noEmit"], app);
+        run("pnpm", ["exec", "vite", "build", "--logLevel", "warn"], app);
+        console.log("check-package: vue: the smoke app typechecks and builds");
+    } finally {
+        rmSync(app, { recursive: true, force: true, maxRetries: 5 });
+    }
+}
+
 function main() {
     const packs = mkdtempSync(join(tmpdir(), "gantt-pack-"));
     try {
@@ -380,7 +577,12 @@ function main() {
         }
         const core = pack("core", packs);
         const react = pack("react", packs);
-        const problems = [...lint("core", core), ...lint("react", react)];
+        const vue = pack("vue", packs);
+        const problems = [
+            ...lint("core", core),
+            ...lint("react", react),
+            ...lint("vue", vue),
+        ];
         if (problems.length > 0) {
             throw new Error(
                 `The packed exports are wrong:\n${problems.join("\n")}`,
@@ -388,6 +590,7 @@ function main() {
         }
         coreSmoke(core);
         reactSmoke(core, react);
+        vueSmoke(core, vue);
         console.log("check-package: every package can be published");
     } finally {
         rmSync(packs, { recursive: true, force: true, maxRetries: 5 });
