@@ -1,0 +1,528 @@
+---
+title: Commands
+description: Every command of the Gantt model and of its features, with its payload, its result and an example, generated from the catalogue.
+---
+
+Generated from `model.get("commands")` by `packages/core/scripts/generate-command-docs.ts`: do not edit by hand. Every command runs through `model.run(command, payload)` or, as untrusted JSON, `model.dispatch({ command, payload })`, and returns `{ ok: true, value }` or `{ ok: false, error }`.
+
+## Tasks
+
+### `task.add`
+
+Adds a task (a task has start and end, a summary none, a milestone a start) under a summary or the root, at an index (default last).
+
+| payload field | type | required | |
+| --- | --- | --- | --- |
+| `task` | object | yes |  |
+| `task.id` | string |  |  |
+| `task.parentId` | string |  |  |
+| `task.type` | `"task"` \| `"summary"` \| `"milestone"` | yes |  |
+| `task.start` | string |  | YYYY-MM-DD, or an RFC 3339 date-time with its offset |
+| `task.end` | string |  | YYYY-MM-DD, or an RFC 3339 date-time with its offset |
+| `task.progress` | number |  |  |
+| `task.expanded` | boolean |  |  |
+| `task.manual` | boolean |  |  |
+| `task.kind` | string |  |  |
+| `task.data` | any |  | the app's data (any JSON) |
+| `task.editable` | boolean |  |  |
+| `task.movable` | boolean |  |  |
+| `task.resizable` | boolean |  |  |
+| `task.linkable` | boolean |  |  |
+| `task.deletable` | boolean |  |  |
+| `task.baseline` | object |  | requires baselines() |
+| `task.baseline.start` | string | yes | YYYY-MM-DD, or an RFC 3339 date-time with its offset |
+| `task.baseline.end` | string | yes | YYYY-MM-DD, or an RFC 3339 date-time with its offset |
+| `to` | object |  |  |
+| `to.parentId` | string |  |  |
+| `to.index` | integer |  |  |
+
+| result field | type | | |
+| --- | --- | --- | --- |
+| `id` | string | yes |  |
+
+```json
+{"command":"task.add","payload":{"task":{"type":"task","start":"2026-12-08","end":"2026-12-10"},"to":{"parentId":"design"}}}
+```
+
+### `task.update`
+
+Changes some fields of a task, keeping the others; null removes an optional field.
+
+| payload field | type | required | |
+| --- | --- | --- | --- |
+| `taskId` | string | yes |  |
+| `fields` | object | yes |  |
+| `fields.type` | `"task"` \| `"summary"` \| `"milestone"` |  |  |
+| `fields.start` | string \| null |  |  |
+| `fields.end` | string \| null |  |  |
+| `fields.progress` | number \| null |  |  |
+| `fields.expanded` | boolean \| null |  |  |
+| `fields.manual` | boolean \| null |  |  |
+| `fields.kind` | string \| null |  |  |
+| `fields.data` | any |  | the app's data (any JSON) |
+| `fields.editable` | boolean \| null |  |  |
+| `fields.movable` | boolean \| null |  |  |
+| `fields.resizable` | boolean \| null |  |  |
+| `fields.linkable` | boolean \| null |  |  |
+| `fields.deletable` | boolean \| null |  |  |
+
+| result field | type | | |
+| --- | --- | --- | --- |
+| `taskId` | string | yes |  |
+
+```json
+{"command":"task.update","payload":{"taskId":"sketch","fields":{"progress":0.5}}}
+```
+
+### `task.move`
+
+Moves a task keeping its duration: to a start, or by days (keeping the wall clock) and minutes. A summary moves its whole subtree.
+
+| payload field | type | required | |
+| --- | --- | --- | --- |
+| `taskId` | string | yes |  |
+| `start` | string |  | YYYY-MM-DD, or an RFC 3339 date-time with its offset |
+| `delta` | object |  |  |
+| `delta.days` | integer |  |  |
+| `delta.minutes` | integer |  |  |
+
+| result field | type | | |
+| --- | --- | --- | --- |
+| `taskIds` | string[] | yes |  |
+
+```json
+{"command":"task.move","payload":{"taskId":"review","delta":{"days":2}}}
+```
+
+### `task.resize`
+
+Moves the start or the end of a task to a date, keeping the other.
+
+| payload field | type | required | |
+| --- | --- | --- | --- |
+| `taskId` | string | yes |  |
+| `edge` | `"start"` \| `"end"` | yes |  |
+| `to` | string | yes | YYYY-MM-DD, or an RFC 3339 date-time with its offset |
+
+| result field | type | | |
+| --- | --- | --- | --- |
+| `taskId` | string | yes |  |
+
+```json
+{"command":"task.resize","payload":{"taskId":"review","edge":"end","to":"2026-12-10"}}
+```
+
+### `task.set-progress`
+
+Sets a task's progress, from 0 to 1.
+
+| payload field | type | required | |
+| --- | --- | --- | --- |
+| `taskId` | string | yes |  |
+| `progress` | number | yes |  |
+
+| result field | type | | |
+| --- | --- | --- | --- |
+| `taskId` | string | yes |  |
+
+```json
+{"command":"task.set-progress","payload":{"taskId":"sketch","progress":1}}
+```
+
+### `task.remove`
+
+Removes a task with its whole branch and every link touching them.
+
+| payload field | type | required | |
+| --- | --- | --- | --- |
+| `taskId` | string | yes |  |
+
+| result field | type | | |
+| --- | --- | --- | --- |
+| `taskIds` | string[] | yes |  |
+| `linkIds` | string[] | yes |  |
+
+```json
+{"command":"task.remove","payload":{"taskId":"review"}}
+```
+
+### `task.set-expanded`
+
+Expands or collapses a summary (a view change, allowed when readonly).
+
+| payload field | type | required | |
+| --- | --- | --- | --- |
+| `taskId` | string | yes |  |
+| `expanded` | boolean | yes |  |
+
+| result field | type | | |
+| --- | --- | --- | --- |
+| `taskId` | string | yes |  |
+
+```json
+{"command":"task.set-expanded","payload":{"taskId":"design","expanded":false}}
+```
+
+### `task.set-data`
+
+Replaces a task's data (any JSON).
+
+| payload field | type | required | |
+| --- | --- | --- | --- |
+| `taskId` | string | yes |  |
+| `data` | any | yes | the app's data (any JSON) |
+
+| result field | type | | |
+| --- | --- | --- | --- |
+| `taskId` | string | yes |  |
+
+```json
+{"command":"task.set-data","payload":{"taskId":"sketch","data":{"owner":"ana"}}}
+```
+
+### `task.set-flags`
+
+Sets a task's permission flags; null removes one.
+
+| payload field | type | required | |
+| --- | --- | --- | --- |
+| `taskId` | string | yes |  |
+| `flags` | object | yes |  |
+| `flags.editable` | boolean \| null |  |  |
+| `flags.movable` | boolean \| null |  |  |
+| `flags.resizable` | boolean \| null |  |  |
+| `flags.linkable` | boolean \| null |  |  |
+| `flags.deletable` | boolean \| null |  |  |
+
+| result field | type | | |
+| --- | --- | --- | --- |
+| `taskId` | string | yes |  |
+
+```json
+{"command":"task.set-flags","payload":{"taskId":"launch","flags":{"movable":false}}}
+```
+
+## Links
+
+### `link.add`
+
+Adds a dependency from a predecessor to a successor task: finish-to-start (the successor starts after the predecessor finishes), start-to-start, finish-to-finish or start-to-finish. Refused for a summary, a self-link, a duplicate or a cycle.
+
+| payload field | type | required | |
+| --- | --- | --- | --- |
+| `link` | object | yes |  |
+| `link.id` | string |  |  |
+| `link.fromTaskId` | string | yes |  |
+| `link.toTaskId` | string | yes |  |
+| `link.type` | `"finish-to-start"` \| `"start-to-start"` \| `"finish-to-finish"` \| `"start-to-finish"` | yes |  |
+| `link.lag` | integer |  | signed minutes; requires scheduling() |
+
+| result field | type | | |
+| --- | --- | --- | --- |
+| `id` | string | yes |  |
+
+```json
+{"command":"link.add","payload":{"link":{"fromTaskId":"review","toTaskId":"launch","type":"finish-to-start"}}}
+```
+
+### `link.update`
+
+Changes a link's type, or its lag (null removes it).
+
+| payload field | type | required | |
+| --- | --- | --- | --- |
+| `linkId` | string | yes |  |
+| `fields` | object | yes |  |
+| `fields.type` | `"finish-to-start"` \| `"start-to-start"` \| `"finish-to-finish"` \| `"start-to-finish"` |  |  |
+| `fields.lag` | integer \| null |  |  |
+
+| result field | type | | |
+| --- | --- | --- | --- |
+| `linkId` | string | yes |  |
+
+```json
+{"command":"link.update","payload":{"linkId":"sketch-review","fields":{"type":"start-to-start"}}}
+```
+
+### `link.remove`
+
+Removes a dependency link.
+
+| payload field | type | required | |
+| --- | --- | --- | --- |
+| `linkId` | string | yes |  |
+
+| result field | type | | |
+| --- | --- | --- | --- |
+| `linkId` | string | yes |  |
+
+```json
+{"command":"link.remove","payload":{"linkId":"sketch-review"}}
+```
+
+## Settings and view
+
+### `settings.set`
+
+Changes some settings (timeZone, locale, firstDayOfWeek, scales, cellWidth, rowHeight, snap, range, readonly, workingTime); null restores a default.
+
+| payload field | type | required | |
+| --- | --- | --- | --- |
+| `settings` | object | yes |  |
+| `settings.timeZone` | string \| null |  |  |
+| `settings.locale` | string \| null |  |  |
+| `settings.firstDayOfWeek` | integer \| null |  |  |
+| `settings.scales` | object[] \| null |  |  |
+| `settings.cellWidth` | integer \| null |  |  |
+| `settings.rowHeight` | integer \| null |  |  |
+| `settings.snap` | object \| null |  |  |
+| `settings.range` | object \| null |  |  |
+| `settings.readonly` | boolean \| null |  |  |
+| `settings.workingTime` | object \| null |  |  |
+
+| result field | type | | |
+| --- | --- | --- | --- |
+| `settings` | object | yes |  |
+| `settings.timeZone` | string |  |  |
+| `settings.locale` | string |  |  |
+| `settings.firstDayOfWeek` | integer |  |  |
+| `settings.scales` | object[] |  |  |
+| `settings.cellWidth` | integer |  |  |
+| `settings.rowHeight` | integer |  |  |
+| `settings.snap` | object |  |  |
+| `settings.snap.unit` | `"hour"` \| `"day"` \| `"week"` \| `"month"` \| `"quarter"` \| `"year"` | yes |  |
+| `settings.snap.step` | integer | yes |  |
+| `settings.range` | object |  |  |
+| `settings.range.start` | string | yes | YYYY-MM-DD, or an RFC 3339 date-time with its offset |
+| `settings.range.end` | string | yes | YYYY-MM-DD, or an RFC 3339 date-time with its offset |
+| `settings.readonly` | boolean |  |  |
+| `settings.workingTime` | object |  |  |
+| `settings.workingTime.weekdays` | integer[] | yes |  |
+| `settings.workingTime.hours` | object[] |  |  |
+| `settings.workingTime.exceptions` | object[] |  |  |
+
+```json
+{"command":"settings.set","payload":{"settings":{"timeZone":"America/Sao_Paulo","cellWidth":32}}}
+```
+
+### `view.set-range`
+
+Sets the time range shown, over settings.range and the tasks' own range; null goes back to them.
+
+| payload field | type | required | |
+| --- | --- | --- | --- |
+| `range` | object \| null | yes |  |
+
+| result field | type | | |
+| --- | --- | --- | --- |
+| `range` | object \| null | yes |  |
+
+```json
+{"command":"view.set-range","payload":{"range":{"start":"2026-11-01","end":"2027-01-01"}}}
+```
+
+## Batches
+
+### `batch`
+
+Runs commands as one atomic step: all apply or none, with one event.
+
+| payload field | type | required | |
+| --- | --- | --- | --- |
+| `commands` | object[] | yes |  |
+
+| result field | type | | |
+| --- | --- | --- | --- |
+| `results` | any[] | yes |  |
+
+```json
+{"command":"batch","payload":{"commands":[{"command":"task.move","payload":{"taskId":"sketch","delta":{"days":1}}},{"command":"task.move","payload":{"taskId":"review","delta":{"days":1}}}]}}
+```
+
+## Selection
+
+With `selection()` from `@fragiola/gantt/selection` installed.
+
+### `selection.set`
+
+Sets the selected tasks (an empty list clears the selection).
+
+| payload field | type | required | |
+| --- | --- | --- | --- |
+| `taskIds` | string[] | yes |  |
+
+| result field | type | | |
+| --- | --- | --- | --- |
+| `taskIds` | string[] | yes |  |
+
+```json
+{"command":"selection.set","payload":{"taskIds":["sketch","review"]}}
+```
+
+## Reorder
+
+With `reorder()` from `@fragiola/gantt/reorder` installed.
+
+### `task.reorder`
+
+Moves a task with its branch to an index among a summary's children (or the root's, without parentId).
+
+| payload field | type | required | |
+| --- | --- | --- | --- |
+| `taskId` | string | yes |  |
+| `to` | object | yes |  |
+| `to.parentId` | string |  |  |
+| `to.index` | integer | yes |  |
+
+| result field | type | | |
+| --- | --- | --- | --- |
+| `taskId` | string | yes |  |
+
+```json
+{"command":"task.reorder","payload":{"taskId":"review","to":{"parentId":"design","index":0}}}
+```
+
+### `task.indent`
+
+Moves a task under the summary just before it, as its last child.
+
+| payload field | type | required | |
+| --- | --- | --- | --- |
+| `taskId` | string | yes |  |
+
+| result field | type | | |
+| --- | --- | --- | --- |
+| `taskId` | string | yes |  |
+
+```json
+{"command":"task.indent","payload":{"taskId":"launch"}}
+```
+
+### `task.outdent`
+
+Moves a task out of its parent, just after it.
+
+| payload field | type | required | |
+| --- | --- | --- | --- |
+| `taskId` | string | yes |  |
+
+| result field | type | | |
+| --- | --- | --- | --- |
+| `taskId` | string | yes |  |
+
+```json
+{"command":"task.outdent","payload":{"taskId":"review"}}
+```
+
+## Baselines
+
+With `baselines()` from `@fragiola/gantt/baselines` installed.
+
+### `task.set-baseline`
+
+Sets a task's baseline (its planned dates): the given range, its current dates when absent; null removes it.
+
+| payload field | type | required | |
+| --- | --- | --- | --- |
+| `taskId` | string | yes |  |
+| `baseline` | object \| null |  |  |
+
+| result field | type | | |
+| --- | --- | --- | --- |
+| `taskId` | string | yes |  |
+
+```json
+{"command":"task.set-baseline","payload":{"taskId":"sketch"}}
+```
+
+### `project.set-baseline`
+
+Sets the baseline of every dated task (or of the given ones) to its current dates, in one step.
+
+| payload field | type | required | |
+| --- | --- | --- | --- |
+| `taskIds` | string[] |  |  |
+
+| result field | type | | |
+| --- | --- | --- | --- |
+| `taskIds` | string[] | yes |  |
+
+```json
+{"command":"project.set-baseline","payload":{}}
+```
+
+## Zoom
+
+With `zoom()` from `@fragiola/gantt/zoom` installed.
+
+### `zoom.set`
+
+Sets the zoom level (its scales), and optionally its cell width within the level's bounds.
+
+| payload field | type | required | |
+| --- | --- | --- | --- |
+| `level` | integer | yes |  |
+| `cellWidth` | integer |  |  |
+
+| result field | type | | |
+| --- | --- | --- | --- |
+| `level` | integer | yes |  |
+| `cellWidth` | integer | yes |  |
+
+```json
+{"command":"zoom.set","payload":{"level":0}}
+```
+
+### `zoom.in`
+
+Zooms in one step (anchor: the date the view keeps in place).
+
+| payload field | type | required | |
+| --- | --- | --- | --- |
+| `anchor` | string |  | YYYY-MM-DD, or an RFC 3339 date-time with its offset |
+
+| result field | type | | |
+| --- | --- | --- | --- |
+| `level` | integer | yes |  |
+| `cellWidth` | integer | yes |  |
+
+```json
+{"command":"zoom.in","payload":{}}
+```
+
+### `zoom.out`
+
+Zooms out one step (anchor: the date the view keeps in place).
+
+| payload field | type | required | |
+| --- | --- | --- | --- |
+| `anchor` | string |  | YYYY-MM-DD, or an RFC 3339 date-time with its offset |
+
+| result field | type | | |
+| --- | --- | --- | --- |
+| `level` | integer | yes |  |
+| `cellWidth` | integer | yes |  |
+
+```json
+{"command":"zoom.out","payload":{"anchor":"2026-12-05"}}
+```
+
+## Scheduling
+
+With `scheduling()` from `@fragiola/gantt/scheduling` installed.
+
+### `project.schedule`
+
+Schedules every task as soon as its links allow (push: only later; strict: also back to its earliest). Returns the tasks moved.
+
+| payload field | type | required | |
+| --- | --- | --- | --- |
+| `mode` | `"push"` \| `"strict"` |  |  |
+
+| result field | type | | |
+| --- | --- | --- | --- |
+| `taskIds` | string[] | yes |  |
+
+```json
+{"command":"project.schedule","payload":{}}
+```
