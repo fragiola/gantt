@@ -1,0 +1,145 @@
+# CI: the Fragiola project jobs. Shaped like Calendar's (fragiola/calendar, .github/workflows/ci.yml,
+# itself from Tree's and Dockable's); the rules of the guidelines (repository.md#ci). It runs on
+# every pull request and on a manual run. There is no push trigger yet: the `Trigger www build` job
+# (the only one a push to main runs) arrives with the site in the React Epic.
+#
+#   Checks            Biome, the source layout and the generated command reference (`pnpm check`),
+#                     TypeScript, the unit tests (the deterministic work-count tests among them),
+#                     the build (with the .d.ts check and the features' bundle guard), the size
+#                     gate (`pnpm size`: the bundle report, then size-budgets.json, failing over a
+#                     budget), then the benchmarks of the hot paths (`pnpm bench`, a report in the
+#                     job summary: timings are noisy on shared runners, so they never gate).
+#   Package           `pnpm check:package`: builds and packs every package with pnpm, lints the
+#                     tarballs (dist-only exports, publint, attw), installs the core's tarball in a
+#                     scratch project and imports every entry. A package other than the core fails
+#                     until its Epic adds its smoke app.
+#   Changesets        on a pull request, `pnpm changeset status` fails when the PR changes what a
+#                     package ships (`changedFilePatterns` in .changeset/config.json) without
+#                     adding a changeset. Skipped for the Version Packages PR (changeset-release/*).
+#   Changes           the E2E suites the pull request can affect (scripts/e2e-suites.ts, a `git
+#                     diff --no-renames` against the base): none for docs only (site/docs, *.md,
+#                     AGENTS.md); an adapter's package or examples app: its own suites; anything
+#                     else and a manual run: every suite. The E2E jobs that read it arrive with the
+#                     apps (the React Epic), in Playwright's image.
+
+name: CI
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Reads the pnpm version from `packageManager` in package.json.
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm check
+
+      - run: pnpm typecheck
+
+      - run: pnpm test
+
+      - run: pnpm build
+
+      # a gate: fails over a budget of size-budgets.json (the report goes to the job summary)
+      - run: pnpm size
+
+      # a report: the hot paths' timings, in the job summary
+      - name: Benchmarks
+        run: |
+          pnpm bench | tee bench.txt
+          {
+            echo "### Benchmarks"
+            echo
+            echo '```'
+            cat bench.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  package:
+    name: Package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # builds the packages first, then packs and lints the tarballs
+      - run: pnpm check:package
+
+  changesets:
+    name: Changesets
+    if: github.event_name == 'pull_request' && !startsWith(github.head_ref, 'changeset-release/')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # `--since` diffs from the merge base with the base branch: the full history is needed
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      # the root's tools only (@changesets/cli): the check reads the packages' manifests and git
+      - run: pnpm install --frozen-lockfile --filter "{.}"
+
+      - name: A changeset for every package change
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: pnpm changeset status --since="origin/$BASE_REF"
+
+  # The E2E suites the pull request can affect (scripts/e2e-suites.ts). No E2E job reads them yet:
+  # the playground and the examples apps arrive with the React Epic.
+  changes:
+    name: Changes
+    runs-on: ubuntu-latest
+    outputs:
+      playground: ${{ steps.suites.outputs.playground }}
+      examples: ${{ steps.suites.outputs.examples }}
+    steps:
+      # a pull request checks out its merge commit: its first parent is the base it merges into
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - id: suites
+        run: |
+          if [ "${{ github.event_name }}" = pull_request ]; then
+            node scripts/e2e-suites.ts --diff HEAD^1
+          else
+            node scripts/e2e-suites.ts --all
+          fi
