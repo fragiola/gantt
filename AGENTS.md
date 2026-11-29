@@ -15,8 +15,11 @@ and thin adapters that only render and wire.
 | package | name | contains | depends on |
 |---|---|---|---|
 | `packages/core` | `@fragiola/gantt` | the document and its JSON Schemas, the date engine and the time scale, the model and its commands, the roll-up, the layout and the virtual window, the attribute records, the feature registry, the engine (viewport, keyboard, gestures), and one subpath entry per feature | DOM only through an owner document, **zero runtime deps** |
-| later | `@fragiola/gantt-react`, `-vue`, `-angular` | the `Gantt.*` primitives over the core, from their Epics | the core, their framework as a peer |
-| `site` | private | the repository's script tests (the docs export arrives with the React Epic) | |
+| `packages/react` | `@fragiola/gantt-react` | the `Gantt.*` primitives and their part hooks, the gantt ref, one entry per feature with its parts, and the whole core re-exported | the core, `react` and `react-dom` `^19` as peers |
+| later | `@fragiola/gantt-vue`, `-angular` | the `Gantt.*` primitives over the core, from their Epics (#13, #16) | the core, their framework as a peer |
+| `apps/playground` | private | the dev shell (the examples in place, scenarios, the Inspector) and the unstyled fixtures (bare, interaction, stress) its Playwright suite drives | |
+| `examples/shared`, `examples/react` | private | the examples' metadata, the five themes, the embed protocol, the manifest and every Playwright spec; the React embed app with the 23 examples and the vendored Fragiola UI | |
+| `site` | private | the site export (contract v1.8): `project.json`, `examples.json`, `export.ts`, `contract.ts`, `dev.ts`, `dev-proxy.ts`, `docs/`, and the repository's script tests | |
 
 ## Non-negotiable rules
 
@@ -308,9 +311,35 @@ every chunk it imports; a feature entry counts what it adds to the main entry.
 | `/critical-path` | ≤ 1.5 KB |
 | `/selection` | ≤ 1.5 KB |
 | `/baselines` | ≤ 1 KB |
+| `@fragiola/gantt-react` main (the core and React excluded) | ≤ 6 KB |
+| each `@fragiola/gantt-react/<feature>` entry | ≤ 1 KB |
 
-The adapter budgets (React ≤ 6 KB, Vue ≤ 7 KB, Angular ≤ 8 KB per main entry, the core excluded)
-arrive with their Epics.
+An adapter's entry is measured without the core and its framework: the size gate leaves every
+package import out of the bundle (`isPackage`, `scripts/size-budgets.ts`), so the core's own
+entries measure the same. The React main entry measures **4.29 KB**, its largest feature entry
+(`/drag`) 0.35 KB. The Vue (≤ 7 KB) and Angular (≤ 8 KB) budgets arrive with their Epics.
+
+**The examples' perf spec** (`examples/shared/e2e/perf.spec.ts`, Chromium, the CPU throttled 4×,
+the median of 3 runs; every budget doubled in CI). Measured on the Epic's developer machine
+(production build): a drag of drag-resize-progress at a frame p95 of 16.7 ms and its drop seen in
+15 ms; a scroll of the 10k-task, 10k-link large project with no long task (0 ms); a zoom step
+painted in 39 ms. The sticky list cells inside the one two-axis scroller (the core Epic's risk) hold
+the scroll's budget: the fallback (two scrollers with one owner) is not needed.
+
+| perf spec | target |
+| --- | --- |
+| long tasks during a 10k-task scroll | none over 50 ms |
+| frame time while dragging | p95 ≤ 20 ms |
+| a drop seen | within 50 ms |
+| a zoom step | within 50 ms |
+
+**Work counts in React** (`packages/react/tests/render-counts.test.tsx`, a gate in `pnpm test`): a
+drag frame renders only the dragged bar, its links and its ancestors' bars (and the `DragPreview`);
+one `task.update` renders only that row; a scroll renders only the rows entering the window; a
+stable children function keeps the rows memoised. The DOM of the stress chart (10k tasks, 10k
+links) stays bounded by the viewport plus the overscan (jsdom there, the stress fixture in a
+browser: `apps/playground/e2e/stress.spec.ts`, which also checks that a drag frame writes only the
+dragged bar, its links and its summary).
 
 **Hot paths**, at 10k tasks and 10k links (the median, about 2× a developer machine). Each has a
 bench in `packages/core/tests/**/*.bench.ts` and a deterministic work-count test. Measured on the
@@ -345,14 +374,20 @@ critical path 21 ms. On CI (`CI` set) the benches report and the work counts gat
 | `pnpm bench` | the hot paths' benches (`packages/core/tests/**/*.bench.ts`, the `core (TZ=UTC) (bench)` project): each prints its median and fails over its target |
 | `pnpm build` | `pnpm -r build` (tsdown), then `scripts/check-dts.ts` (no `any` in the built declarations) and `scripts/check-features.ts` (the bundle guard) |
 | `pnpm size` | the bundle report (`scripts/size-report.ts`), then **the size gate** (`scripts/size-budgets.ts` over `size-budgets.json`: each entry bundled by rolldown, minified, gzipped); after `pnpm build` |
-| `pnpm check:package` | builds and packs the packages with pnpm, checks the packed `exports` (dist-only, the repo's without the source condition), runs `publint --strict` and `attw --profile esm-only`, checks every feature subpath is packed, and installs the core's tarball in a scratch project that imports every entry and loads a model with every feature |
+| `pnpm check:package` | builds and packs the packages with pnpm, checks the packed `exports` (dist-only, the repo's without the source condition), runs `publint --strict` and `attw --profile esm-only`, checks every feature subpath is packed, installs the core's tarball in a scratch project that imports every entry and loads a model with every feature, and installs the React tarball (the core's standing in for its dependency) in a scratch Vite + React app that renders every primitive and feature part, typechecks strictly and builds |
 | `pnpm changeset` | adds a changeset: every PR that changes what a package ships carries one; every package is in one `fixed` group (`@fragiola/*`) |
 | `pnpm release:version` | `changeset version`: only a release workflow runs it (none: the library is published on fragiola.com only for now, not on npm) |
+| `pnpm dev` | the playground (`apps/playground`, port 5173, `PLAYGROUND_PORT`): the examples in place with the five themes and their source, the scenarios with the Inspector, links to the fixtures |
+| `pnpm e2e` | every Playwright suite, one app at a time (the playground's, then examples/react's against a production build of its embed: run `pnpm build` first) |
+| `pnpm --filter examples-react dev` | the embed alone (port 5197, `PORT`; `?id=<slug>&theme=<name>`) |
+| `pnpm site:export --base /gantt --out <dir>` | the site export (contract v1.8): builds the packages and the embed, writes the docs, the manifest and the project files, validates them; exits non-zero on any violation |
+| `pnpm site:dev [--base /gantt] [--port 5197]` | the embed's dev server (hot reload, the packages' sources) behind one Node proxy (`site/dev-proxy.ts`) on port 5197, which `www` in dev proxies under `/gantt/embed/**`; it serves `manifest.json` and refuses another base |
 
 ## CI
 
-`.github/workflows/ci.yml` (its comment header describes every job) runs on pull requests and on a
-manual run only: the push trigger arrives with the `Trigger www build` job in the React Epic.
+`.github/workflows/ci.yml` (its comment header describes every job) runs on pull requests, on a
+manual run and on a push to `main`, which runs only the `Trigger www build` job: every other job is
+`if: github.event_name != 'push'` (Changesets: pull requests only) or needs one that is.
 
 - **Checks:** `pnpm check`, `typecheck`, `test` (the work-count tests gate here), `build`, `size`
   (**a gate**), then `bench` (a report copied into the job summary: timings are noisy on shared
@@ -362,10 +397,19 @@ manual run only: the push trigger arrives with the `Trigger www build` job in th
   `changeset-release/*`.
 - **Changes:** `node scripts/e2e-suites.ts` (`fetch-depth: 2`, a diff against `HEAD^1` with
   `--no-renames`): docs only run none, an adapter's package or examples app only its suites,
-  anything else every suite. An allow-list of what may skip. The E2E jobs that read it, in
-  Playwright's image (no browser install), and the Site export job arrive with the React Epic.
+  anything else every suite. An allow-list of what may skip.
+- **E2E (playground)** and **E2E (examples react)**, in `mcr.microsoft.com/playwright:v1.65.1-noble`
+  as user 1001 (no browser install), when Changes selects them; the examples' job builds the
+  packages first (the embed is built against `dist`); the perf spec runs last, alone.
+- **Site export:** `pnpm site:export --base /gantt --out "$RUNNER_TEMP/site-export"`, validated the
+  way www's deploy runs it.
+- **Trigger www build:** on a push to `main` only, a `repository_dispatch` of `project-updated`
+  (`client_payload[slug]=gantt`) to `fragiola/www` with the `WWW_DISPATCH_TOKEN` secret (the
+  user's: a fine-grained token with Contents read & write on fragiola/www); the step is skipped,
+  not failed, without it.
 
-`site/tests/ci-workflow.test.ts` keeps this shape.
+`site/tests/ci-workflow.test.ts` keeps this shape: a push runs only `Trigger www build`, which is
+skipped without the secret.
 
 ## Repository layout
 
@@ -376,8 +420,21 @@ packages/core/      @fragiola/gantt   src/<domain>/ (document, dates, scale, sch
                                       scheduling, critical-path, baselines, reorder); tests/ mirroring
                                       src/, tests/types/ (type fixtures), tests/guard.test.ts, the
                                       benches (*.bench.ts); scripts/generate-command-docs.ts
-site/               site              tests/ (layout, e2e selection, CI workflow, bundle guard, size
-                                      gate, package check); docs/api/commands.mdx (generated)
+packages/react/     @fragiola/gantt-react  src/{root,rows,bar,links,scale,hooks,store,utils}/ and one folder
+                                      per feature entry; tests/ (contract, render counts, behaviour,
+                                      types, the surface)
+apps/playground/    playground        src/{shell,inspector,fixture,scenarios}/, fixtures/{bare,
+                                      interaction,stress}/, e2e/ (a11y, keyboard, pointer, stress,
+                                      shell)
+examples/shared/    examples-shared   src/{meta,themes,embed}/, scripts/ (finder, manifest, loaders),
+                                      e2e/ (smoke, themes, iframe, perf, examples/<slug>.spec.ts)
+examples/react/     examples-react    src/examples/<slug>/ (index.tsx, styles.ts), _kit/, src/embed/,
+                                      the vendored Fragiola UI (src/components, src/lib, src/styles)
+site/               site              project.json, examples.json, export.ts, contract.ts, sources.ts,
+                                      dev.ts, dev-proxy.ts; docs/ (every page, config.json;
+                                      api/commands.mdx generated); tests/ (contract, docs reference,
+                                      frameworks, dev proxy, CI workflow, layout, e2e selection,
+                                      bundle guard, size gate, package check)
 scripts/                              check-layout, check-dts, check-features, check-package,
                                       e2e-suites, source-condition, exported-names, built-files,
                                       minify, size-report, size-budgets
@@ -431,6 +488,34 @@ is reused).
 - **Schemas and types are tested together** (`packages/core/tests/types/`), and type fixtures with
   `@ts-expect-error` mark what must not compile.
 
+### Decisions taken during implementation (Epic #10)
+
+- **Feature parts are named exports of their entries** (`import { ResizeHandle } from
+  "@fragiola/gantt-react/drag"`), as Calendar's, not members of `Gantt`: a namespace cannot span
+  entries, and a part in the main entry would cost every chart its bytes. `Baseline` is in
+  `/baselines` (it reads a baselines key).
+- **The controlled root props are `selection()`'s** (`selected`, `onSelectedChange`), typed to
+  compile only with `selection()` installed; the model and the engine are uncontrolled (a new
+  `model` creates a new engine that keeps the scroll position).
+- **The list's width and the header's height are the engine's measures** (`viewport.list`,
+  `viewport.header`): the scale cells and the links' layer are offset by them, so the app sizes its
+  list cells in CSS and never tells the chart.
+- **Two core fixes found by the examples**: in a right-to-left page the treegrid's Left and Right
+  follow the reading order (APG); `zoom({ level })` keeps a cell width given at load when the level
+  it starts at holds it. Two core reads made O(1) for the parts' slices: a derived state's settings
+  are resolved once, and the engine's window is kept while the view, the axis and the rows are the
+  same. The core main entry measures 16.78 KB (budget 17 KB).
+- **The site export implements contract v1.8** and accepts a newer `www` contract whose every newer
+  version says it is additive (`additiveSince`, `site/contract.ts`): `www` is at v1.9 (Blocks),
+  under which a v1.8 export stays valid.
+- **The examples copy Calendar's infrastructure** (the embed, overlay promotion, the vendored
+  Fragiola UI and its vendor script, the manifest, the theme machinery), each file headed with its
+  provenance; their content (the 23 examples, the themes' `--gt-*` shape tokens, the specs) is
+  this repository's. Each theme hands its row height (`--gt-row-height`) to the model's
+  `settings.rowHeight` (`_kit/theme.ts`).
+- **Undo records commits through `model.subscribe`** (each event carries the state before and
+  after), not through a middleware, which runs before the commit.
+
 ## Code quality
 
 - **Reuse first**; logic needed twice becomes one function.
@@ -443,6 +528,49 @@ is reused).
 
 ## The primitive contract
 
-Filled in by the adapter Epics (`../guidelines/components/primitives.md`): one `Gantt` namespace,
-`render` (never `asChild`), `ref` a plain prop, forwarded props, `className`/`style` from state,
-structural style only, state through `data-*` and ARIA from the core's attribute records, no text.
+`../guidelines/components/primitives.md`, enforced by `packages/react/tests/contract.test.tsx` for
+every part: one `Gantt` namespace; `render` (an element, or a function of the props and the state),
+never `asChild`; `ref` a plain prop, merged with the primitive's; the consumer's props forwarded,
+its handlers after the primitive's; `className` and `style` a value or a function of the state;
+structural style only (position, inset, size, `display: flex`, `overflow`, `pointer-events`,
+`z-index` for the sticky layers), which wins over the consumer's; state only through `data-*` and
+ARIA, from the core's attribute records; `data-gantt-part` on every element; no text and no names.
+
+### React (Epic #10)
+
+| part | element | where | what it takes |
+| --- | --- | --- | --- |
+| `Gantt.Root` | `div`, the treegrid and the one scroller | | `model` or `defaultDocument` + `features`, `columns`, engine options, `ganttRef`, `onTaskClick`, `onLinkClick`, `onAnnounce`; `selected` / `onSelectedChange` with `selection()` only |
+| `Gantt.Scale` | `div`, `rowgroup`, sticky at the block start | Root | a children function per scale row |
+| `Gantt.ScaleRow` | `div`, `row` | Scale | `index`; a children function per visible cell (the list's header cells through `render`) |
+| `Gantt.ScaleCell` | `div`, `columnheader` | ScaleRow | `cell` |
+| `Gantt.Rows` | `div`, `rowgroup`, as tall as every row | Root | a children function `(task, row)` per visible row |
+| `Gantt.Row` | `div`, `row`, at its index | Rows | |
+| `Gantt.Cell` | `div`, `gridcell`, sticky at the inline start | Row | `column` (0 the first) |
+| `Gantt.Toggle` | `span`, hidden from AT | Cell | |
+| `Gantt.TimelineCell` | `div`, `gridcell`, as wide as the axis | Row | |
+| `Gantt.Bar` | `div`, at its inset and inline size | TimelineCell | |
+| `Gantt.Progress` | `div`, its inline size the progress | Bar | |
+| `Gantt.Links` | `svg`, hidden from AT, over the rows | Root | a children function per visible link id |
+| `Gantt.Link` | `path` | Links | `linkId` |
+| `ResizeHandle`, `ProgressHandle`, `DragPreview` | `div` | Bar; anywhere in Root (a portal into the rows) | `/drag`; `edge` |
+| `LinkHandle`, `LinkPreview` | `div`; `path` | Bar; anywhere in Root (a portal into the links) | `/linking`; `end` |
+| `DropIndicator` | `div` | anywhere in Root (a portal into the rows) | `/reorder` |
+| `Baseline` | `div` | TimelineCell | `/baselines` |
+
+Hooks: `useGantt<T, F>()` (the root's model and engine), `useGanttValue(read)` (a slice, kept while
+equal), `createGanttRef` / `useGanttRef`, and the part hooks `useRow`, `useCell`, `useBar`,
+`useLink`, `useScaleCell` (`{ state, part }`). The feature entries `/selection`, `/zoom`,
+`/working-time`, `/scheduling` and `/critical-path` re-export the core's feature: the adapter adds no
+part of its own there.
+
+**How the hot paths are kept.** One store per root bumps a version on every commit and every
+engine change; each part reads its own slice (`useSyncExternalStore`), kept while equal (arrays and
+records compared entry by entry; the core keeps unchanged records the same object), so it re-renders
+only when its slice changed. `Gantt.Rows` renders a memoised slot per visible row, which subscribes
+to its own task: a `task.update` re-renders that row alone. Collections call the app's children
+function through `MemoCall` (the identity contract): a stable function (`useCallback`, a module
+function) keeps the unchanged rows, cells and links memoised. During a drag the dragged bar, its
+ancestors' bars and its links follow the engine's preview; the model is changed once, by the drop.
+The engine's own writes (the links layer's RTL `transform`, `touch-action`) are never reconciled:
+React never sets them.
