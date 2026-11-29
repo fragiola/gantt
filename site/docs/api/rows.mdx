@@ -7,10 +7,10 @@ description: "The rows' layer: as tall as every visible row, it renders only the
 
 ## Behaviour
 
-- Its children function (in Vue, its default slot: `v-slot="{ task, row }"`) receives the row's task (typed by your registry: `Gantt.Rows<Types>`, or `typedGantt<Types>()` in Vue) and its layout `Row` (`taskId`, `level`, `path`, `posinset`, `setsize`, `expandable`).
-- Each row's call subscribes to its own task: one `task.update` calls your function for that row only, a scroll only for the rows entering the window. A new function (in Vue, a slot that is not stable, as one under a `v-if`) calls it for every visible row ([Composition](/docs/concepts/composition)).
+- Its children function (in Vue, its default slot: `v-slot="{ task, row }"`; in Angular, `<ng-template ganttRowsItem let-task let-row="row">`) receives the row's task (typed by your registry: `Gantt.Rows<Types>`, or `typedGantt<Types>()` in Vue, or `[ganttRowsItemOf]="model"` in Angular) and its layout `Row` (`taskId`, `level`, `path`, `posinset`, `setsize`, `expandable`).
+- Each row's call subscribes to its own task: one `task.update` calls your function for that row only, a scroll only for the rows entering the window. A new function (in Vue, a slot that is not stable, as one under a `v-if`; in Angular, a check of the template the chart is in, which checks the window's views and writes nothing that did not change) calls it for every visible row ([Composition](/docs/concepts/composition)).
 - The row with the roving focus stays rendered when it scrolls out.
-- It is the layer the previews of a drag and a row drag are portalled (in Vue, teleported) into.
+- It is the layer the previews of a drag and a row drag are portalled (in Vue, teleported; in Angular, moved) into.
 
 It renders `data-gantt-part="rows"`.
 
@@ -62,6 +62,24 @@ const Gantt = typedGantt<Types>();
 
 </Framework>
 
+<Framework name="angular">
+
+```html
+<!-- [ganttRowsItemOf]="model" types `task` by the model's registry (a template cannot infer it) -->
+<div ganttRows>
+    <ng-template ganttRowsItem [ganttRowsItemOf]="model" let-task let-row="row">
+        <div ganttRow>
+            <div ganttCell [style.padding-inline-start.px]="16 * row.level">{{ task.id }}</div>
+            <div ganttTimelineCell>
+                <div *ganttBar></div>
+            </div>
+        </div>
+    </ng-template>
+</div>
+```
+
+</Framework>
+
 ## Props
 
 `RowsProps`; it also takes the [common props](/docs/api/root#common-props).
@@ -84,9 +102,21 @@ const Gantt = typedGantt<Types>();
 
 </Framework>
 
+<Framework name="angular">
+
+`GanttRowsDirective`, selector `[ganttRows]`, `exportAs` `ganttRows` (`state()`, a `RowsState`); `GanttRowsItemDirective`, selector `ng-template[ganttRowsItem]`, inside it:
+
+| input, output or template | type | description |
+| --- | --- | --- |
+| `ganttRows` | the attribute | the rows' layer (`role="rowgroup"`), as tall as every visible row; its `ganttRowsItem` template inside |
+| `ganttRowsItem` | `RowsItemContext<T>`: `{ $implicit: GanttTask<T>, task, row: Row, index: number }` | renders one row (a `[ganttRow]`), each in a view of its own: a change renders again only the rows it touched |
+| `ganttRowsItemOf` | `GanttModel<T, F>` | the root's model, for the template's types only: `task` a task of its registry |
+
+</Framework>
+
 ## State
 
-`RowsState`: what its `className`, `style` and `render` functions (React) and its slots (Vue) receive.
+`RowsState`: what its `className`, `style` and `render` functions (React), its slots (Vue) and its directive's `state()` (Angular) receive.
 
 | field | type | description |
 | --- | --- | --- |

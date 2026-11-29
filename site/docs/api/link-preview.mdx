@@ -3,9 +3,9 @@ title: LinkPreview
 description: The link being drawn, a path in the links' layer from its task's end to the pointer or to the target's end, marked when it is refused.
 ---
 
-`LinkPreview` is rendered once inside `Gantt.Root` (with a `Gantt.Links`). While a link is drawn it renders a `path` in the links' SVG (a portal; in Vue, a `Teleport`), and nothing otherwise.
+`LinkPreview` is rendered once inside `Gantt.Root` (with a `Gantt.Links`). While a link is drawn it renders a `path` in the links' SVG (a portal; in Vue, a `Teleport`; in Angular, its view is moved there), and nothing otherwise.
 
-It comes from `@fragiola/gantt-react/linking` (in Vue, `@fragiola/gantt-vue/linking`), with `linking()`.
+It comes from `@fragiola/gantt-react/linking` (in Vue, `@fragiola/gantt-vue/linking`; in Angular, `@fragiola/gantt-angular/linking`), with `linking()`.
 
 ## Behaviour
 
@@ -42,14 +42,32 @@ import { LinkPreview } from "@fragiola/gantt-vue/linking";
 
 </Framework>
 
+<Framework name="angular">
+
+```ts
+import { GanttLinkPreviewDirective } from "@fragiola/gantt-angular/linking";
+
+// imports: [GANTT, GanttLinkPreviewDirective]; once, inside the root: its view moves into the links'
+// svg (`svg:`: the path is made outside it); `.preview[data-refused]` in your CSS
+const template = `<svg:path *ganttLinkPreview class="preview" />`;
+```
+
+`GanttLinkPreviewDirective` (`@fragiola/gantt-angular/linking`), selector `ng-template[ganttLinkPreview]`:
+
+| input, output or template | type | description |
+| --- | --- | --- |
+| `ganttLinkPreview` | `LinkPreviewContext`: `{ $implicit: LinkPreviewState }` | the template's context: `*ganttLinkPreview="let state"`; the view is there while a link is drawn |
+
+</Framework>
+
 ## Props
 
-`LinkPreviewProps`: no props of its own; it takes the [common props](/docs/api/root#common-props) and every SVG attribute. In Vue, `LinkPreviewSlots` is the `#render` slot only: a path has no
+`LinkPreviewProps`: no props of its own; it takes the [common props](/docs/api/root#common-props) and every SVG attribute. In Angular, it is a structural directive on your `svg:path`. In Vue, `LinkPreviewSlots` is the `#render` slot only: a path has no
 content.
 
 ## State
 
-`LinkPreviewState`: what its `className`, `style` and `render` functions (React) and its slots (Vue) receive.
+`LinkPreviewState`: what its `className`, `style` and `render` functions (React), its slots (Vue) and its template's `let-` (Angular) receive.
 
 | field | type | description |
 | --- | --- | --- |

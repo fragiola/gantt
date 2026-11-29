@@ -5,7 +5,7 @@ description: A part of a bar that drag() takes a press on to resize the task fro
 
 `ResizeHandle` is a `div` inside `Gantt.Bar` (`data-edge="start"` or `"end"`). A press and drag on it resizes the task from that edge; the drop runs one `task.resize`.
 
-It comes from `@fragiola/gantt-react/drag` (in Vue, `@fragiola/gantt-vue/drag`), with `drag()`.
+It comes from `@fragiola/gantt-react/drag` (in Vue, `@fragiola/gantt-vue/drag`; in Angular, `@fragiola/gantt-angular/drag`), with `drag()`.
 
 ## Behaviour
 
@@ -49,6 +49,22 @@ import { ResizeHandle } from "@fragiola/gantt-vue/drag";
 
 </Framework>
 
+<Framework name="angular">
+
+```ts
+import { GanttResizeHandleDirective } from "@fragiola/gantt-angular/drag";
+
+// imports: [GANTT, GanttResizeHandleDirective]
+const template = `
+    <div *ganttBar>
+        <div [ganttResizeHandle]="'start'" class="handle start"></div>
+        <div [ganttResizeHandle]="'end'" class="handle end"></div>
+    </div>
+`;
+```
+
+</Framework>
+
 ## Props
 
 `ResizeHandleProps`; it also takes the [common props](/docs/api/root#common-props).
@@ -76,9 +92,19 @@ import { ResizeHandle } from "@fragiola/gantt-vue/drag";
 
 </Framework>
 
+<Framework name="angular">
+
+`GanttResizeHandleDirective` (`@fragiola/gantt-angular/drag`), selector `[ganttResizeHandle]`, `exportAs` `ganttResizeHandle` (`state()`, a `ResizeHandleState`):
+
+| input, output or template | type | description |
+| --- | --- | --- |
+| `ganttResizeHandle` | `"start" \| "end"` | the edge it moves: the task's `start` or its `end`; required |
+
+</Framework>
+
 ## State
 
-`ResizeHandleState`: what its `className`, `style` and `render` functions (React) and its slots (Vue) receive.
+`ResizeHandleState`: what its `className`, `style` and `render` functions (React), its slots (Vue) and its directive's `state()` (Angular) receive.
 
 | field | type | description |
 | --- | --- | --- |

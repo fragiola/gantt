@@ -3,9 +3,9 @@ title: DropIndicator
 description: "Where a dragged row would land: a line before or after the target row, or over a summary it would go inside, marked when refused."
 ---
 
-`DropIndicator` is rendered once inside `Gantt.Root`. While a row is dragged by its list cell it renders a `div` in the rows' layer (a portal; in Vue, a `Teleport`), and nothing otherwise.
+`DropIndicator` is rendered once inside `Gantt.Root`. While a row is dragged by its list cell it renders a `div` in the rows' layer (a portal; in Vue, a `Teleport`; in Angular, its view is moved there), and nothing otherwise.
 
-It comes from `@fragiola/gantt-react/reorder` (in Vue, `@fragiola/gantt-vue/reorder`), with `reorder()`.
+It comes from `@fragiola/gantt-react/reorder` (in Vue, `@fragiola/gantt-vue/reorder`; in Angular, `@fragiola/gantt-angular/reorder`), with `reorder()`.
 
 ## Behaviour
 
@@ -42,6 +42,18 @@ import { DropIndicator } from "@fragiola/gantt-vue/reorder";
 
 </Framework>
 
+<Framework name="angular">
+
+```ts
+import { GanttDropIndicatorDirective } from "@fragiola/gantt-angular/reorder";
+
+// imports: [GANTT, GanttDropIndicatorDirective]; once, inside the root: its view moves into the
+// rows' layer
+const template = `<div *ganttDropIndicator class="drop-line"></div>`;
+```
+
+</Framework>
+
 ## Props
 
 `DropIndicatorProps`; it also takes the [common props](/docs/api/root#common-props).
@@ -64,9 +76,19 @@ import { DropIndicator } from "@fragiola/gantt-vue/reorder";
 
 </Framework>
 
+<Framework name="angular">
+
+`GanttDropIndicatorDirective` (`@fragiola/gantt-angular/reorder`), selector `ng-template[ganttDropIndicator]`:
+
+| input, output or template | type | description |
+| --- | --- | --- |
+| `ganttDropIndicator` | `DropIndicatorContext`: `{ $implicit: DropIndicatorState }` | the template's context: `*ganttDropIndicator="let drop"`, `drop.indicator` |
+
+</Framework>
+
 ## State
 
-`DropIndicatorState`: what its `className`, `style` and `render` functions (React) and its slots (Vue) receive.
+`DropIndicatorState`: what its `className`, `style` and `render` functions (React), its slots (Vue) and its template's `let-` (Angular) receive.
 
 | field | type | description |
 | --- | --- | --- |

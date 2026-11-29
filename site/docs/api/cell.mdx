@@ -7,7 +7,7 @@ description: "A list cell of a row: a gridcell sticky at the inline start, one s
 
 ## Behaviour
 
-- It is `position: sticky` at the inline start, so the list stays in view while the timeline scrolls. Give each cell after the first its offset (`style={{ insetInlineStart: 240 }}`, in Vue `style="inset-inline-start: 240px"`): your `insetInlineStart` wins, the rest of the structural style does not.
+- It is `position: sticky` at the inline start, so the list stays in view while the timeline scrolls. Give each cell after the first its offset (`style={{ insetInlineStart: 240 }}`, in Vue and Angular `style="inset-inline-start: 240px"`): your `insetInlineStart` wins, the rest of the structural style does not.
 - Set `column` on every cell after the first, and the root's `columns` to the count.
 - One cell (or timeline cell) of the chart is the tab stop (`tabindex="0"`), the others `-1`; the focused one has `data-focused`. Right and Left move between them ([Keyboard](/docs/guides/keyboard)).
 - With `reorder()`, a drag that starts on it moves the row.
@@ -48,6 +48,18 @@ import { Gantt } from "@fragiola/gantt-react";
 
 </Framework>
 
+<Framework name="angular">
+
+```html
+<div ganttRow>
+    <div ganttCell class="name">{{ task.id }}</div>
+    <div [ganttCell]="1" class="start" style="inset-inline-start: 220px">{{ task.start }}</div>
+    <div ganttTimelineCell></div>
+</div>
+```
+
+</Framework>
+
 ## Props
 
 `CellProps`; it also takes the [common props](/docs/api/root#common-props).
@@ -75,9 +87,19 @@ import { Gantt } from "@fragiola/gantt-react";
 
 </Framework>
 
+<Framework name="angular">
+
+`GanttCellDirective`, selector `[ganttCell]`, `exportAs` `ganttCell` (`#cell="ganttCell"`, then `cell.state()`, a `CellState`):
+
+| input, output or template | type | description |
+| --- | --- | --- |
+| `ganttCell` | `number` | its column in the list: a bare `ganttCell` is the first (0); `[ganttCell]="1"` on every cell after the first |
+
+</Framework>
+
 ## State
 
-`CellState`: what its `className`, `style` and `render` functions (React) and its slots (Vue) receive.
+`CellState`: what its `className`, `style` and `render` functions (React), its slots (Vue) and its directive's `state()` (Angular) receive.
 
 | field | type | description |
 | --- | --- | --- |

@@ -9,8 +9,8 @@ changed, never to the whole chart.
 ## Size
 
 No feature's code is in a main entry: a chart that never drags ships none of the drag code, and a
-bundle guard checks it on every build. The core has no runtime dependency; the React and Vue
-packages depend only on the core and their framework's peers. Each build reports every entry's size
+bundle guard checks it on every build. The core has no runtime dependency; the React, Vue and
+Angular packages depend only on the core and their framework's peers. Each build reports every entry's size
 (bundled and minified, gzipped).
 
 ## What stays fast at ten thousand tasks
@@ -83,5 +83,29 @@ defineProps<{ owner: string }>();
 
 Read the model in your own components with `useGanttValue`, selecting only what you show: its
 computed ref changes only when that value does ([Hooks](/docs/api/hooks)).
+
+</Framework>
+
+<Framework name="angular">
+
+Each row, scale cell and link is a view of its own, its context made of signals: a change renders
+again only the views whose entity changed, whatever your component does. Read your app's state
+in the templates through signals (an `input()`, a `signal()`, a `computed()`): a view that reads
+one renders again when it changes. A check of the template that holds the chart checks the
+window's views too (as embedded views are), and writes nothing where nothing changed; keep the
+chart in a component of its own when the rest of the page changes often.
+
+```html
+<div ganttRows>
+    <ng-template ganttRowsItem let-task>
+        <div ganttRow [attr.data-mine]="task.kind === owner() ? '' : null"><!-- … --></div>
+    </ng-template>
+</div>
+```
+
+Read the model in your own components with `injectGanttValue`, selecting only what you show: its
+signal changes only when that value does ([Hooks](/docs/api/hooks)). The root renders a change in
+a microtask (one `ApplicationRef.tick()` per root and task): zoneless Angular would render it in
+a later task.
 
 </Framework>

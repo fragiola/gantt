@@ -24,7 +24,9 @@ stays bounded whatever the project's size ([Virtualization](/docs/concepts/virtu
 - Keep children functions stable (declared outside the component, or `useCallback`): an inline
   one renders every visible row on every render of yours. In Vue, keep the collection parts'
   slots stable: no `v-if` or `v-for` on the slot itself ([Performance](/docs/concepts/performance)).
+  In Angular, every row is a view of its own: read your state through signals, and keep the chart
+  in a component of its own when the page around it changes often.
 - Read the model with `useGanttValue`, selecting only what a component shows.
 - Keep a row's content light: the number of rows on screen is the number of rows rendered.
 - Tune the overscan (`overscanRows`, `overscanInline` on the root; `overscan-rows`,
-  `overscan-inline` in Vue) for fast flings.
+  `overscan-inline` in Vue, `[overscanRows]` in Angular) for fast flings.

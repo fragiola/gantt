@@ -14,7 +14,7 @@ A chart is a JSON document: tasks in a flat array (each child names its `parentI
 them, and settings. Ends are exclusive: a one-day task runs from `2026-12-01` to `2026-12-02`.
 
 ```ts title="plan.ts"
-// the core: the React and Vue packages re-export it, so this file is the same in both
+// the core: the React, Vue and Angular packages re-export it, so this file is the same in each
 import { createGanttModel, type GanttDocument, type GanttTypes } from "@fragiola/gantt";
 import { drag } from "@fragiola/gantt/drag";
 
@@ -57,7 +57,7 @@ issue with its JSON path: a summary with dates, an end before its start, a cycle
 
 `Gantt.Root` is the scroll container and the treegrid. Inside it, `Gantt.Scale` renders the
 scale rows, `Gantt.Rows` the visible rows, and `Gantt.Links` the links' SVG layer. Each
-collection takes a **children function** (in Vue, a scoped slot), called once per entity: you
+collection takes a **children function** (in Vue, a scoped slot; in Angular, an `ng-template`), called once per entity: you
 write the markup.
 
 <Framework name="react">
@@ -189,6 +189,69 @@ const label = (cell: ScaleCell) => cell.parts.map((part) => part.value).join("")
 The slots read only their scope, so Vue marks them stable: a change re-renders only the rows,
 cells and links it touched ([Composition](/docs/concepts/composition)). The model is created once,
 in `setup`; another model would remount the chart.
+
+</Framework>
+
+<Framework name="angular">
+
+```ts title="project-plan.ts"
+import { Component } from "@angular/core";
+import { GANTT, type ScaleCell } from "@fragiola/gantt-angular";
+import { GanttResizeHandleDirective } from "@fragiola/gantt-angular/drag";
+import { createPlan } from "./plan";
+
+@Component({
+    selector: "app-project-plan",
+    imports: [GANTT, GanttResizeHandleDirective],
+    template: `
+        <div [ganttRoot]="model" aria-label="Launch plan" style="height: 320px">
+            <div ganttScale>
+                <ng-template ganttScaleItem let-index="index">
+                    <div [ganttScaleRow]="index" class="scale-row">
+                        <div role="columnheader" class="list-header">{{ index === 0 ? "Task" : "" }}</div>
+                        <ng-template ganttScaleRowItem let-cell>
+                            <div [ganttScaleCell]="cell" class="scale-cell">{{ label(cell) }}</div>
+                        </ng-template>
+                    </div>
+                </ng-template>
+            </div>
+            <div ganttRows>
+                <ng-template ganttRowsItem let-task>
+                    <div ganttRow class="row">
+                        <div ganttCell class="name"><span ganttToggle class="toggle">▸</span>{{ task.id }}</div>
+                        <div ganttTimelineCell [attr.aria-label]="task.id + ' bar'" class="timeline">
+                            <div *ganttBar class="bar">
+                                <div ganttProgress class="progress"></div>
+                                <div [ganttResizeHandle]="'start'" class="handle"></div>
+                                <div [ganttResizeHandle]="'end'" class="handle"></div>
+                            </div>
+                        </div>
+                    </div>
+                </ng-template>
+            </div>
+            <svg ganttLinks>
+                <ng-template ganttLinksItem let-linkId>
+                    <svg:path [ganttLink]="linkId" class="link" />
+                </ng-template>
+            </svg>
+        </div>
+    `,
+})
+export class ProjectPlan {
+    // the model is the component's own: the root is typed by it
+    readonly model = createPlan();
+
+    label(cell: ScaleCell): string {
+        return cell.parts.map((part) => part.value).join("");
+    }
+}
+```
+
+Each part is a directive on an element of yours; `GANTT` lists the main entry's for `imports`.
+The templates (`ganttScaleItem`, `ganttRowsItem`, `ganttLinksItem`) render one view per entity,
+each in a view of its own: a change renders again only the rows, cells and links it touched
+([Composition](/docs/concepts/composition)). `*ganttBar` is structural: a task without dates has
+no bar. A change is on screen before the next task (the root renders in a microtask, zoneless).
 
 </Framework>
 

@@ -3,7 +3,7 @@ title: Gantt.Row
 description: One visible task's row of the treegrid, placed at its index, holding its list cells and its timeline cell, with ARIA and state attributes.
 ---
 
-`Gantt.Row` is one task's `role="row"`, inside `Gantt.Rows`' children function (in Vue, its slot). Put its `Gantt.Cell`s and its `Gantt.TimelineCell` inside it.
+`Gantt.Row` is one task's `role="row"`, inside `Gantt.Rows`' children function (in Vue, its slot; in Angular, its `ng-template`). Put its `Gantt.Cell`s and its `Gantt.TimelineCell` inside it.
 
 ## Behaviour
 
@@ -58,6 +58,26 @@ import { Gantt } from "@fragiola/gantt-react";
 
 </Framework>
 
+<Framework name="angular">
+
+```html
+<div ganttRows>
+    <ng-template ganttRowsItem let-task let-row="row">
+        <!-- a class from the state: `#row="ganttRow"` (or `.row[data-selected]` in your CSS) -->
+        <div ganttRow #r="ganttRow" class="row" [class.selected]="r.state().selected">
+            <div ganttCell [style.padding-inline-start.px]="8 + 16 * (row.level - 1)">
+                <span ganttToggle>▸</span>{{ task.id }}
+            </div>
+            <div ganttTimelineCell>
+                <div *ganttBar></div>
+            </div>
+        </div>
+    </ng-template>
+</div>
+```
+
+</Framework>
+
 ## Props
 
 `RowProps`; it also takes the [common props](/docs/api/root#common-props).
@@ -80,9 +100,21 @@ import { Gantt } from "@fragiola/gantt-react";
 
 </Framework>
 
+<Framework name="angular">
+
+`GanttRowDirective`, selector `[ganttRow]`, `exportAs` `ganttRow` (`state()`, a `RowState`); it takes no input: the row comes from its `ganttRowsItem` view:
+
+| input, output or template | type | description |
+| --- | --- | --- |
+| `ganttRow` | the attribute | inside `<ng-template ganttRowsItem>`: its `[ganttCell]`s and its `[ganttTimelineCell]` go inside |
+
+`injectRow()` gives the enclosing row's state to a component inside it.
+
+</Framework>
+
 ## State
 
-`RowState`: what its `className`, `style` and `render` functions (React) and its slots (Vue) receive.
+`RowState`: what its `className`, `style` and `render` functions (React), its slots (Vue) and its directive's `state()` (Angular) receive.
 
 | field | type | description |
 | --- | --- | --- |

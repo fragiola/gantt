@@ -71,6 +71,29 @@ onMounted(() => {
 
 </Framework>
 
+<Framework name="angular">
+
+```ts title="row-height-from-theme.ts"
+import { afterNextRender, Directive } from "@angular/core";
+import { injectGantt } from "@fragiola/gantt-angular";
+
+// on an element inside the root: <i appRowHeightFromTheme></i>
+@Directive({ selector: "[appRowHeightFromTheme]" })
+export class RowHeightFromTheme {
+    private readonly gantt = injectGantt();
+
+    constructor() {
+        afterNextRender(() => {
+            const value = getComputedStyle(document.body).getPropertyValue("--gt-row-height");
+            const rowHeight = Number.parseInt(value, 10);
+            if (rowHeight > 0) this.gantt.model().run("settings.set", { settings: { rowHeight } });
+        });
+    }
+}
+```
+
+</Framework>
+
 ## Weekend shading
 
 `workingTime()` marks a non-working scale cell `data-non-working`; without it, a day cell's

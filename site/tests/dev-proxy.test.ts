@@ -162,7 +162,7 @@ describe("site:dev", () => {
     });
 
     it("runs each framework's app dev server, which serves the packages' sources", () => {
-        for (const framework of ["react", "vue"]) {
+        for (const framework of ["react", "vue", "angular"]) {
             const app = join(import.meta.dirname, "../../examples", framework);
             const manifest = JSON.parse(
                 readFileSync(join(app, "package.json"), "utf8"),

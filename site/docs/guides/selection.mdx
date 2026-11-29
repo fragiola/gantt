@@ -3,7 +3,7 @@ title: Selection
 description: Select one task or many by click, Ctrl or Cmd and Shift clicks and the keyboard, read the selection from the model, or control it from your state.
 ---
 
-`selection()` (`@fragiola/gantt-react/selection`, `@fragiola/gantt-vue/selection`) keeps a list of
+`selection()` (`@fragiola/gantt-react/selection`, `@fragiola/gantt-vue/selection`, `@fragiola/gantt-angular/selection`) keeps a list of
 selected task ids as model state, so a toolbar, a menu or an assistant reads and sets it like
 anything else.
 
@@ -62,6 +62,37 @@ const selected = ref<readonly string[]>([]);
 
 </Framework>
 
+<Framework name="angular">
+
+`[(selected)]` binds the root's selection to your signal: an input and its `selectedChange` output,
+the root's only controlled prop. It is `GanttSelectionRootDirective`'s, from the selection entry,
+so it compiles only where you import it; without `selection()` in the model's features it warns
+once and does nothing:
+
+```ts
+import { Component, signal } from "@angular/core";
+import { GANTT } from "@fragiola/gantt-angular";
+import { GanttSelectionRootDirective, selection } from "@fragiola/gantt-angular/selection";
+import { plan } from "./plan";
+
+@Component({
+    selector: "app-selection",
+    imports: [GANTT, GanttSelectionRootDirective],
+    template: `
+        <div ganttRoot [defaultDocument]="plan" [features]="features" [(selected)]="selected" aria-label="Plan">
+            <!-- … -->
+        </div>
+    `,
+})
+export class Selection {
+    readonly plan = plan;
+    readonly features = [selection({ mode: "multiple" })] as const;
+    readonly selected = signal<readonly string[]>([]);
+}
+```
+
+</Framework>
+
 ## Gestures
 
 - A click selects a task; Ctrl+click (Cmd+click) toggles it; Shift+click selects the range from
@@ -74,8 +105,8 @@ const selected = ref<readonly string[]>([]);
 - `selection.set` `{ taskIds }` replaces the selection;
 - `model.get("selected-task-ids")` reads it and `model.is("task-selected", { taskId })` asks;
 - the root's `selected` runs `selection.set` when it changes, and `onSelectedChange` hears every
-  change (in Vue, `v-model:selected`, with `@selected-change` beside it). Both compile only with
-  `selection()` installed. `isSelected` answers from a state.
+  change (in Vue, `v-model:selected`, with `@selected-change` beside it; in Angular, `[(selected)]`
+  from the selection entry). Both compile only with `selection()` installed. `isSelected` answers from a state.
 
 A selection is what a context menu or a toolbar acts on:
 

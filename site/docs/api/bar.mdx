@@ -10,7 +10,7 @@ description: A task's bar in its timeline cell, positioned on the time axis; dur
 - Its block position and size in the row are yours (CSS); its inline geometry is the model's (`model.get("bar-by")`).
 - A milestone's bar has no inline size: center your mark on its start. A summary's spans its descendants. A task without dates (a summary with no dated descendant) renders nothing.
 - During a drag (`drag()`) the dragged bar and its ancestors' bars follow the engine's preview, so a drag frame re-renders only them and their links; the bar has `data-dragging` (`data-grabbed` by keyboard), `data-refused` when the candidate is refused.
-- With `drag()` a press on its body moves it; a press that does not become a gesture is the root's `onTaskClick` (in Vue, `@task-click`).
+- With `drag()` a press on its body moves it; a press that does not become a gesture is the root's `onTaskClick` (in Vue, `@task-click`; in Angular, `(taskClick)`).
 
 It renders `data-gantt-part="bar"`.
 
@@ -43,6 +43,18 @@ import { Gantt } from "@fragiola/gantt-react";
 
 </Framework>
 
+<Framework name="angular">
+
+```html
+<!-- structural: nothing for a task without a bar; `bar` is its state -->
+<div *ganttBar="let bar" class="bar" [class.summary]="bar.summary">
+    <div ganttProgress class="progress"></div>
+    <span class="label" [title]="bar.progress * 100 + '%'">{{ task.id }}</span>
+</div>
+```
+
+</Framework>
+
 ## Props
 
 `BarProps`; it also takes the [common props](/docs/api/root#common-props).
@@ -65,9 +77,21 @@ import { Gantt } from "@fragiola/gantt-react";
 
 </Framework>
 
+<Framework name="angular">
+
+`GanttBarDirective`, selector `ng-template[ganttBar]` (`*ganttBar` on your element, inside the `[ganttTimelineCell]`):
+
+| input, output or template | type | description |
+| --- | --- | --- |
+| `ganttBar` | `BarContext`: `{ $implicit: BarState }` | the template's context: `*ganttBar="let bar"`; the view is there while the task has a bar |
+
+`injectBar()` gives the enclosing bar's state to a component inside it.
+
+</Framework>
+
 ## State
 
-`BarState`: what its `className`, `style` and `render` functions (React) and its slots (Vue) receive.
+`BarState`: what its `className`, `style` and `render` functions (React), its slots (Vue) and its template's `let-` (Angular) receive.
 
 | field | type | description |
 | --- | --- | --- |

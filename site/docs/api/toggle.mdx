@@ -7,7 +7,7 @@ description: "A summary row's expand toggle for the pointer. Hidden from assisti
 
 ## Behaviour
 
-- A click runs `task.set-expanded`; your `onClick` (in Vue, `@click`) runs after it.
+- A click runs `task.set-expanded`; your `onClick` (in Vue, `@click`; in Angular, `(click)`) runs after it.
 - It is `aria-hidden` and never focused: the keyboard expands with Right and collapses with Left on the row's cells, and the row's `aria-expanded` tells the state.
 - `data-expanded` when its summary is expanded; on a row that cannot expand (a task, a milestone) it has `data-disabled` and does nothing.
 
@@ -51,6 +51,23 @@ import { ChevronRight } from "@lucide/vue";
 
 </Framework>
 
+<Framework name="angular">
+
+```ts
+import { GANTT } from "@fragiola/gantt-angular";
+import { LucideChevronRight } from "@lucide/angular";
+
+// imports: [GANTT, LucideChevronRight]
+const template = `
+    <div ganttCell>
+        <span ganttToggle class="toggle"><svg lucideChevronRight aria-hidden="true"></svg></span>
+        {{ task.id }}
+    </div>
+`;
+```
+
+</Framework>
+
 ## Props
 
 `ToggleProps`; it also takes the [common props](/docs/api/root#common-props).
@@ -73,9 +90,19 @@ import { ChevronRight } from "@lucide/vue";
 
 </Framework>
 
+<Framework name="angular">
+
+`GanttToggleDirective`, selector `[ganttToggle]`, `exportAs` `ganttToggle` (`#t="ganttToggle"`, then `t.state().expanded`, a `ToggleState`); it takes no input, and its click expands or collapses the row:
+
+| input, output or template | type | description |
+| --- | --- | --- |
+| `ganttToggle` | the attribute | your icon goes inside |
+
+</Framework>
+
 ## State
 
-`ToggleState`: what its `className`, `style` and `render` functions (React) and its slots (Vue) receive.
+`ToggleState`: what its `className`, `style` and `render` functions (React), its slots (Vue) and its directive's `state()` (Angular) receive.
 
 | field | type | description |
 | --- | --- | --- |

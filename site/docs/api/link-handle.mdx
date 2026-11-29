@@ -5,7 +5,7 @@ description: A part of a bar that linking() takes a press on to draw a link from
 
 `LinkHandle` is a `div` inside `Gantt.Bar` (`data-end="start"` or `"finish"`). A press and drag on it draws a link to another bar; the two ends give the link's type.
 
-It comes from `@fragiola/gantt-react/linking` (in Vue, `@fragiola/gantt-vue/linking`), with `linking()`.
+It comes from `@fragiola/gantt-react/linking` (in Vue, `@fragiola/gantt-vue/linking`; in Angular, `@fragiola/gantt-angular/linking`), with `linking()`.
 
 ## Behaviour
 
@@ -48,6 +48,22 @@ import { LinkHandle } from "@fragiola/gantt-vue/linking";
 
 </Framework>
 
+<Framework name="angular">
+
+```ts
+import { GanttLinkHandleDirective } from "@fragiola/gantt-angular/linking";
+
+// imports: [GANTT, GanttLinkHandleDirective]
+const template = `
+    <div *ganttBar>
+        <div [ganttLinkHandle]="'start'" class="dot start"></div>
+        <div [ganttLinkHandle]="'finish'" class="dot finish"></div>
+    </div>
+`;
+```
+
+</Framework>
+
 ## Props
 
 `LinkHandleProps`; it also takes the [common props](/docs/api/root#common-props).
@@ -75,9 +91,19 @@ import { LinkHandle } from "@fragiola/gantt-vue/linking";
 
 </Framework>
 
+<Framework name="angular">
+
+`GanttLinkHandleDirective` (`@fragiola/gantt-angular/linking`), selector `[ganttLinkHandle]`, `exportAs` `ganttLinkHandle` (`state()`, a `LinkHandleState`):
+
+| input, output or template | type | description |
+| --- | --- | --- |
+| `ganttLinkHandle` | `"start" \| "finish"` | the task's end the link leaves from (or arrives at); required |
+
+</Framework>
+
 ## State
 
-`LinkHandleState`: what its `className`, `style` and `render` functions (React) and its slots (Vue) receive.
+`LinkHandleState`: what its `className`, `style` and `render` functions (React), its slots (Vue) and its directive's `state()` (Angular) receive.
 
 | field | type | description |
 | --- | --- | --- |

@@ -4,7 +4,8 @@ description: The root hook, a value read from the model and the engine, the gant
 ---
 
 The hooks are the layer under the primitives; in Vue they are composables of the same names,
-called in `setup`. `useGantt` and `useGanttValue` read the nearest `Gantt.Root`; the gantt ref
+called in `setup`; in Angular, injection functions (`injectGantt`, `injectGanttValue`,
+`injectGanttRef`, `injectRow`, …), called in an injection context, which return signals. `useGantt` and `useGanttValue` read the nearest `Gantt.Root`; the gantt ref
 reaches it from outside; each part hook gives a primitive's state and what goes on its element,
 for an element of yours.
 
@@ -51,6 +52,30 @@ const { model } = useGantt<AnyTypes, typeof features>();
 
 </Framework>
 
+<Framework name="angular">
+
+`injectGantt<T, F>()`, in an injection context (a constructor or a field initializer) of a
+component or directive inside the root: an `InjectGanttResult<T, F>`, `{ model, engine }`, two
+signals (another model gives another engine). A child cannot infer the root's types through
+injection: name them as type arguments.
+
+```ts title="zoom-in.ts"
+import { Component } from "@angular/core";
+import { type AnyTypes, injectGantt } from "@fragiola/gantt-angular";
+// features.ts: export const features = [zoom()] as const;
+import type { features } from "./features";
+
+@Component({
+    selector: "app-zoom-in",
+    template: `<button type="button" (click)="gantt.model().run('zoom.in', {})">Zoom in</button>`,
+})
+export class ZoomIn {
+    readonly gantt = injectGantt<AnyTypes, typeof features>();
+}
+```
+
+</Framework>
+
 `UseGanttResult`:
 
 | field | type | description |
@@ -91,6 +116,26 @@ const count = useGanttValue((model) => model.get("rows").length);
 <template>
     <output>{{ count }} rows</output>
 </template>
+```
+
+</Framework>
+
+<Framework name="angular">
+
+`injectGanttValue(read)` returns a `Signal`, kept while equal: a template that reads it renders
+again only when the value changes.
+
+```ts title="task-count.ts"
+import { Component } from "@angular/core";
+import { injectGanttValue } from "@fragiola/gantt-angular";
+
+@Component({
+    selector: "app-task-count",
+    template: `<output>{{ count() }} rows</output>`,
+})
+export class TaskCount {
+    readonly count = injectGanttValue((model) => model.get("rows").length);
+}
 ```
 
 </Framework>
@@ -146,6 +191,34 @@ const gantt = useGanttRef();
 
 </Framework>
 
+<Framework name="angular">
+
+`injectGanttRef<T, F>()`: a gantt ref for a component's field; give it to the root's `[ganttRef]`
+and read `gantt.current` in the template (a toolbar beside the chart) or in handlers. `current`
+is a signal's value, so a template or a `computed` that reads it follows the root as it renders
+and goes.
+
+```ts title="toolbar.ts"
+import { Component } from "@angular/core";
+import { GANTT, injectGanttRef } from "@fragiola/gantt-angular";
+import { plan } from "./plan";
+
+@Component({
+    selector: "app-toolbar",
+    imports: [GANTT],
+    template: `
+        <button type="button" (click)="gantt.current?.engine.run('scroll-to', { date: '2026-12-01' })">Today</button>
+        <div ganttRoot [ganttRef]="gantt" [defaultDocument]="plan" aria-label="Plan"></div>
+    `,
+})
+export class Toolbar {
+    readonly plan = plan;
+    readonly gantt = injectGanttRef();
+}
+```
+
+</Framework>
+
 `GanttRef` and `GanttHandle`:
 
 <Framework name="react">
@@ -163,6 +236,16 @@ const gantt = useGanttRef();
 | field | type | description |
 | --- | --- | --- |
 | `value` | `GanttHandle \| null` | the root's model and engine while it is mounted, `null` otherwise (reactive) |
+| `model` | `GanttModel<T, F>` | the handle's model |
+| `engine` | `GanttEngine<T, F>` | the handle's engine |
+
+</Framework>
+
+<Framework name="angular">
+
+| field | type | description |
+| --- | --- | --- |
+| `current` | `GanttHandle \| null` | the root's model and engine while it is rendered, `null` otherwise (a signal's value) |
 | `model` | `GanttModel<T, F>` | the handle's model |
 | `engine` | `GanttEngine<T, F>` | the handle's engine |
 
@@ -194,6 +277,20 @@ import { createGanttRef } from "@fragiola/gantt-vue";
 
 export const gantt = createGanttRef();
 // <Gantt.Root :gantt-ref="gantt">…</Gantt.Root>; later: gantt.value?.model.run(…)
+```
+
+</Framework>
+
+<Framework name="angular">
+
+A gantt ref made anywhere (a module, a service, a test): the same `GanttRef` as
+`injectGanttRef`'s.
+
+```ts title="gantt.ts"
+import { createGanttRef } from "@fragiola/gantt-angular";
+
+export const gantt = createGanttRef();
+// <div ganttRoot [ganttRef]="gantt">…</div>; later: gantt.current?.model.run(…)
 ```
 
 </Framework>
@@ -242,6 +339,28 @@ const { state, props } = useRow();
 
 </Framework>
 
+<Framework name="angular">
+
+The directives are the parts: `injectRow<T>()`, in a component inside a `[ganttRow]` (or on its
+element), gives the row's state, a `Signal<RowState<T>>`. On the row's own element, `#row="ganttRow"`
+and `row.state()` give the same.
+
+```ts title="row-badge.ts"
+import { Component } from "@angular/core";
+import { injectRow } from "@fragiola/gantt-angular";
+
+// <div ganttCell><app-row-badge /></div>
+@Component({
+    selector: "app-row-badge",
+    template: `@if (row().selected) { <span>Selected</span> }`,
+})
+export class RowBadge {
+    readonly row = injectRow();
+}
+```
+
+</Framework>
+
 ## `useCell`
 
 <Framework name="react">
@@ -255,6 +374,13 @@ The part hook of `Gantt.Cell` (`useCell(column)`) and of `Gantt.TimelineCell` (`
 
 The part composable of `Gantt.Cell` (`useCell(() => column)`, a getter) and of
 `Gantt.TimelineCell` (`useCell()`): `{ state, props }`.
+
+</Framework>
+
+<Framework name="angular">
+
+`injectCell<T>()`: the enclosing `[ganttCell]`'s or `[ganttTimelineCell]`'s state, a
+`Signal<CellState<T>>`.
 
 </Framework>
 
@@ -274,6 +400,13 @@ without a bar. Its `props.value.style` follows a drag's preview.
 
 </Framework>
 
+<Framework name="angular">
+
+`injectBar<T>()`: the enclosing `*ganttBar`'s state, a `Signal<BarState<T> | undefined>`
+(`undefined` for a task without a bar). It follows a drag's preview.
+
+</Framework>
+
 ## `useLink`
 
 <Framework name="react">
@@ -290,6 +423,13 @@ The part composable of `Gantt.Link` (`useLink(() => linkId)`, a getter): `{ stat
 
 </Framework>
 
+<Framework name="angular">
+
+`injectLink()`: the enclosing `[ganttLink]`'s state, a `Signal<LinkState | undefined>`
+(`undefined` for a link without a path).
+
+</Framework>
+
 ## `useScaleCell`
 
 <Framework name="react">
@@ -302,5 +442,12 @@ The part hook of `Gantt.ScaleCell` (`useScaleCell(cell)`): `{ state, part }`.
 
 The part composable of `Gantt.ScaleCell` (`useScaleCell(() => cell)`, a getter):
 `{ state, props }`.
+
+</Framework>
+
+<Framework name="angular">
+
+`injectScaleCell()`: the enclosing `[ganttScaleCell]`'s state, a
+`Signal<ScaleCellState | undefined>`.
 
 </Framework>

@@ -3,15 +3,15 @@ title: DragPreview
 description: "What a drag shows besides the bar that follows it: an element over the candidate span, for a ghost or a tooltip of the candidate dates."
 ---
 
-`DragPreview` is rendered once, anywhere inside `Gantt.Root`. While a bar is dragged or grabbed, it renders a `div` over the candidate span in the rows' layer (a portal; in Vue, a `Teleport`), and nothing otherwise.
+`DragPreview` is rendered once, anywhere inside `Gantt.Root`. While a bar is dragged or grabbed, it renders a `div` over the candidate span in the rows' layer (a portal; in Vue, a `Teleport`; in Angular, its view is moved there), and nothing otherwise.
 
-It comes from `@fragiola/gantt-react/drag` (in Vue, `@fragiola/gantt-vue/drag`), with `drag()`.
+It comes from `@fragiola/gantt-react/drag` (in Vue, `@fragiola/gantt-vue/drag`; in Angular, `@fragiola/gantt-angular/drag`), with `drag()`.
 
 ## Behaviour
 
 - It is placed at the candidate's row and span (structural style), `pointer-events: none`.
-- Its children are nodes, or a function of its state (in Vue, its default slot's scope): the preview's candidate `start` and `end` (document values), its `mode` (`data-mode`: `move`, `start`, `end`, `progress`), `refused` (`data-refused`) and `grabbed` (`data-grabbed`).
-- It is `aria-hidden`: the keyboard drag announces through `onAnnounce` (in Vue, `@announce`).
+- Its children are nodes, or a function of its state (in Vue, its default slot's scope; in Angular, its template's `let-`): the preview's candidate `start` and `end` (document values), its `mode` (`data-mode`: `move`, `start`, `end`, `progress`), `refused` (`data-refused`) and `grabbed` (`data-grabbed`).
+- It is `aria-hidden`: the keyboard drag announces through `onAnnounce` (in Vue, `@announce`; in Angular, `(announce)`).
 
 It renders `data-gantt-part="drag-preview"`.
 
@@ -46,6 +46,22 @@ import { DragPreview } from "@fragiola/gantt-vue/drag";
 
 </Framework>
 
+<Framework name="angular">
+
+```ts
+import { GanttDragPreviewDirective } from "@fragiola/gantt-angular/drag";
+
+// imports: [GANTT, GanttDragPreviewDirective]; once, anywhere inside the root: its view moves into
+// the rows' layer
+const template = `
+    <div *ganttDragPreview="let state" class="tooltip">
+        {{ state.preview.start }} → {{ state.preview.end ?? "" }}
+    </div>
+`;
+```
+
+</Framework>
+
 ## Props
 
 `DragPreviewProps`; it also takes the [common props](/docs/api/root#common-props).
@@ -68,9 +84,19 @@ import { DragPreview } from "@fragiola/gantt-vue/drag";
 
 </Framework>
 
+<Framework name="angular">
+
+`GanttDragPreviewDirective` (`@fragiola/gantt-angular/drag`), selector `ng-template[ganttDragPreview]`:
+
+| input, output or template | type | description |
+| --- | --- | --- |
+| `ganttDragPreview` | `DragPreviewContext`: `{ $implicit: DragPreviewState }` | the template's context: `*ganttDragPreview="let state"`, `state.preview` the candidate dates |
+
+</Framework>
+
 ## State
 
-`DragPreviewState`: what its `className`, `style` and `render` functions (React) and its slots (Vue) receive.
+`DragPreviewState`: what its `className`, `style` and `render` functions (React), its slots (Vue) and its template's `let-` (Angular) receive.
 
 | field | type | description |
 | --- | --- | --- |

@@ -3,13 +3,13 @@ title: Gantt.ScaleRow
 description: "A row of the time scale: a header row as wide as the list and the axis, rendering only the cells in the engine's window."
 ---
 
-`Gantt.ScaleRow` is one row of the scale (`role="row"`, `aria-rowindex`, `data-unit`). It calls your children function (in Vue, its default slot) for each of its cells that meets the visible window, and positions them.
+`Gantt.ScaleRow` is one row of the scale (`role="row"`, `aria-rowindex`, `data-unit`). It calls your children function (in Vue, its default slot; in Angular, its `ng-template`) for each of its cells that meets the visible window, and positions them.
 
 ## Behaviour
 
 - Its inline size is the list's width (measured) plus the axis's, so its cells line up with the bars.
 - Only the window's cells are rendered; a cell is the same object from one window to the next, so a scroll renders only the cells entering it. An upper row's first cell starts before the window.
-- Your list's header cells (a `role="columnheader"` with the column's name) go through `render`, before `props.children` (in Vue, the `#start` slot, before the cells).
+- Your list's header cells (a `role="columnheader"` with the column's name) go through `render`, before `props.children` (in Vue, the `#start` slot, before the cells; in Angular, the row's own content, before its `ng-template`).
 
 It renders `data-gantt-part="scale-row"`.
 
@@ -67,6 +67,22 @@ const label = (cell: ScaleCell) => cell.parts.map((part) => part.value).join("")
 
 </Framework>
 
+<Framework name="angular">
+
+```html
+<ng-template ganttScaleItem let-index="index">
+    <div [ganttScaleRow]="index">
+        <!-- before the template: the list's header -->
+        <div role="columnheader" class="list-header">Task</div>
+        <ng-template ganttScaleRowItem let-cell>
+            <div [ganttScaleCell]="cell">{{ label(cell) }}</div>
+        </ng-template>
+    </div>
+</ng-template>
+```
+
+</Framework>
+
 ## Props
 
 `ScaleRowProps`; it also takes the [common props](/docs/api/root#common-props).
@@ -95,9 +111,20 @@ const label = (cell: ScaleCell) => cell.parts.map((part) => part.value).join("")
 
 </Framework>
 
+<Framework name="angular">
+
+`GanttScaleRowDirective`, selector `[ganttScaleRow]`, `exportAs` `ganttScaleRow` (`state()`, a `ScaleRowState`); `GanttScaleRowItemDirective`, selector `ng-template[ganttScaleRowItem]`, inside it:
+
+| input, output or template | type | description |
+| --- | --- | --- |
+| `ganttScaleRow` | `number` | its place among the scale rows: the `index` of `ganttScaleItem`; required |
+| `ganttScaleRowItem` | `ScaleRowItemContext`: `{ $implicit: ScaleCell, cell: ScaleCell }` | renders one cell (a `[ganttScaleCell]`): `let-cell`; your list's header cells are the row's content before it |
+
+</Framework>
+
 ## State
 
-`ScaleRowState`: what its `className`, `style` and `render` functions (React) and its slots (Vue) receive.
+`ScaleRowState`: what its `className`, `style` and `render` functions (React), its slots (Vue) and its directive's `state()` (Angular) receive.
 
 | field | type | description |
 | --- | --- | --- |

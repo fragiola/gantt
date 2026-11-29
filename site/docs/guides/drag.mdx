@@ -3,7 +3,7 @@ title: Dragging and resizing
 description: Move a bar, resize it from either end and drag its progress, by pointer, touch or keyboard; the chart previews the candidate and the drop runs one command.
 ---
 
-`drag()` (`@fragiola/gantt-react/drag`, `@fragiola/gantt-vue/drag`) moves a bar by its body, resizes
+`drag()` (`@fragiola/gantt-react/drag`, `@fragiola/gantt-vue/drag`, `@fragiola/gantt-angular/drag`) moves a bar by its body, resizes
 it by a `ResizeHandle` and sets its progress by a `ProgressHandle`. Place the handles yourself
 inside the bar.
 
@@ -71,11 +71,58 @@ const features = [drag({ longPressDelay: 400 })] as const;
 
 </Framework>
 
+<Framework name="angular">
+
+```ts
+import { Component } from "@angular/core";
+import { GANTT } from "@fragiola/gantt-angular";
+import {
+    drag,
+    GanttDragPreviewDirective,
+    GanttProgressHandleDirective,
+    GanttResizeHandleDirective,
+} from "@fragiola/gantt-angular/drag";
+import { plan } from "./plan";
+
+@Component({
+    selector: "app-drag",
+    imports: [GANTT, GanttResizeHandleDirective, GanttProgressHandleDirective, GanttDragPreviewDirective],
+    template: `
+        <div ganttRoot [defaultDocument]="plan" [features]="features" aria-label="Plan">
+            <!-- the scale, the links -->
+            <div ganttRows>
+                <ng-template ganttRowsItem let-task>
+                    <div ganttRow>
+                        <div ganttCell>{{ task.id }}</div>
+                        <div ganttTimelineCell>
+                            <div *ganttBar class="bar">
+                                <div ganttProgress class="progress"></div>
+                                <div [ganttResizeHandle]="'start'" class="handle start"></div>
+                                <div [ganttResizeHandle]="'end'" class="handle end"></div>
+                                <div ganttProgressHandle class="progress-handle"></div>
+                            </div>
+                        </div>
+                    </div>
+                </ng-template>
+            </div>
+            <!-- once, anywhere inside the root: its view moves into the rows' layer -->
+            <div *ganttDragPreview="let state" class="tooltip">{{ state.preview.start }} → {{ state.preview.end ?? "" }}</div>
+        </div>
+    `,
+})
+export class Drag {
+    readonly plan = plan;
+    readonly features = [drag({ longPressDelay: 400 })] as const;
+}
+```
+
+</Framework>
+
 ## While dragging
 
 - A mouse drag starts after 4 pixels; a touch needs a long press (`longPressDelay`, 500 ms) unless
   the bar's cell has the focus. A press that never becomes a drag is a click (`onTaskClick`,
-  `@task-click` in Vue).
+  `@task-click` in Vue, `(taskClick)` in Angular).
 - The model is not changed. The dragged bar, its links and its summaries follow the engine's
   preview; the bar has `data-dragging`, and `data-refused` when the candidate breaks a rule.
 - Times snap to `settings.snap` (to working time with `workingTime()`); a resize from the start

@@ -5,7 +5,7 @@ description: A task's baseline in its timeline cell, beside its bar, at the base
 
 `Baseline` draws the task's `baseline` (its planned span) inside `Gantt.TimelineCell`, beside the `Gantt.Bar`.
 
-It comes from `@fragiola/gantt-react/baselines` (in Vue, `@fragiola/gantt-vue/baselines`), with `baselines()`.
+It comes from `@fragiola/gantt-react/baselines` (in Vue, `@fragiola/gantt-vue/baselines`; in Angular, `@fragiola/gantt-angular/baselines`), with `baselines()`.
 
 ## Behaviour
 
@@ -48,6 +48,23 @@ import { Baseline } from "@fragiola/gantt-vue/baselines";
 
 </Framework>
 
+<Framework name="angular">
+
+```ts
+import { GANTT } from "@fragiola/gantt-angular";
+import { GanttBaselineDirective } from "@fragiola/gantt-angular/baselines";
+
+// imports: [GANTT, GanttBaselineDirective]
+const template = `
+    <div ganttTimelineCell>
+        <div *ganttBaseline="let baseline" class="baseline"></div>
+        <div *ganttBar></div>
+    </div>
+`;
+```
+
+</Framework>
+
 ## Props
 
 `BaselineProps`; it also takes the [common props](/docs/api/root#common-props).
@@ -70,9 +87,19 @@ import { Baseline } from "@fragiola/gantt-vue/baselines";
 
 </Framework>
 
+<Framework name="angular">
+
+`GanttBaselineDirective` (`@fragiola/gantt-angular/baselines`), selector `ng-template[ganttBaseline]`:
+
+| input, output or template | type | description |
+| --- | --- | --- |
+| `ganttBaseline` | `BaselineContext`: `{ $implicit: BaselineState }` | the template's context: `*ganttBaseline="let baseline"`; the view is there while the task has a baseline |
+
+</Framework>
+
 ## State
 
-`BaselineState`: what its `className`, `style` and `render` functions (React) and its slots (Vue) receive.
+`BaselineState`: what its `className`, `style` and `render` functions (React), its slots (Vue) and its template's `let-` (Angular) receive.
 
 | field | type | description |
 | --- | --- | --- |

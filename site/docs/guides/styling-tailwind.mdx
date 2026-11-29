@@ -51,6 +51,25 @@ import { Gantt } from "@fragiola/gantt-react";
 
 </Framework>
 
+<Framework name="angular">
+
+```html
+<div
+    *ganttBar
+    class="inset-y-2 rounded bg-sky-300 data-summary:inset-y-3.5 data-summary:bg-slate-700 data-dragging:opacity-80 data-refused:bg-red-300"
+>
+    <div ganttProgress class="h-full rounded-[inherit] bg-sky-600"></div>
+</div>
+```
+
+```html
+<div ganttRow class="hover:bg-slate-50 data-selected:bg-sky-50">
+    <div ganttCell class="w-56 bg-white data-focused:outline-2 data-focused:-outline-offset-2"></div>
+</div>
+```
+
+</Framework>
+
 ## Functions of state
 
 <Framework name="react">
@@ -87,9 +106,22 @@ Prefer a CSS custom property for values Tailwind cannot see at build time
 
 </Framework>
 
+<Framework name="angular">
+
+When a class depends on more than a flag, bind it from the directive's state:
+
+```html
+<div ganttRow #row="ganttRow" [class]="indent(row.state().level)"></div>
+```
+
+(`indent(level)` is a method of your component: `` `pl-${Math.min(level, 6) * 4}` ``.) Prefer a CSS custom
+property for values Tailwind cannot see at build time (`[style.--level]="row.state().level"`).
+
+</Framework>
+
 ## The examples
 
-Every example of the gallery, in React and in Vue, is written this way: classes in a `styles.ts`
+Every example of the gallery, in React, Vue and Angular, is written this way: classes in a `styles.ts`
 next to the example, colours from Fragiola UI's palette roles (`bg-palette-base`), sizes from the
 theme's tokens (`h-(--gt-bar-height)`), so one example takes any of the five themes
 ([Theming](/docs/guides/theming)).
