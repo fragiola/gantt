@@ -59,20 +59,98 @@ function playwrightVersions(): Set<string> {
 }
 
 describe("the CI workflow", () => {
-    it("runs on pull requests and on a manual run only (no push before the www trigger)", () => {
+    it("runs on pull requests, manual runs and pushes to main", () => {
         expect(triggers(workflow)).toEqual([
             "pull_request",
+            "push",
             "workflow_dispatch",
         ]);
+        expect(workflow).toMatch(/^ {2}push:\n {4}branches: \[main\]\n/m);
     });
 
-    it("has the Checks, Package, Changesets and Changes jobs", () => {
+    it("has the Checks, Package, Changesets, Changes, E2E, Site export and Trigger www build jobs", () => {
         expect([...jobs(workflow)].map(([id, job]) => [id, job.name])).toEqual([
             ["checks", "Checks"],
             ["package", "Package"],
             ["changesets", "Changesets"],
             ["changes", "Changes"],
+            ["e2e-playground", "E2E (playground)"],
+            ["e2e-examples", "E2E (examples ${{ matrix.framework }})"],
+            ["site-export", "Site export"],
+            ["trigger-www-build", "Trigger www build"],
         ]);
+    });
+
+    it("runs only the www trigger on a push to main: every other job skips a push", () => {
+        const all = jobs(workflow);
+        const condition = (body: string) => /^ {4}if: (.+)$/m.exec(body)?.[1];
+        const needs = (body: string) =>
+            (/^ {4}needs: (.+)$/m.exec(body)?.[1] ?? "")
+                .replace(/[[\]]/g, "")
+                .split(",")
+                .map((need) => need.trim())
+                .filter((need) => need !== "");
+        const skips = (c: string | undefined) =>
+            c === "github.event_name != 'push'" ||
+            c?.startsWith("github.event_name == 'pull_request' &&") === true;
+        for (const [id, job] of all) {
+            const c = condition(job.body);
+            if (id === "trigger-www-build") {
+                expect(c).toBe(
+                    "github.event_name == 'push' && github.ref == 'refs/heads/main'",
+                );
+                continue;
+            }
+            // skipped on a push itself, or needs a job that is (a skipped need skips it)
+            const needsOne = needs(job.body).some((need) =>
+                skips(condition(all.get(need)?.body ?? "")),
+            );
+            expect(skips(c) || needsOne, `${id} runs on a push`).toBe(true);
+            if (!skips(c)) {
+                expect(c ?? "", id).not.toMatch(
+                    /always\(\)|cancelled\(\)|failure\(\)/,
+                );
+            }
+            // a pull request runs it as before: nothing but the trigger asks for a push
+            expect(c ?? "", id).not.toContain("== 'push'");
+        }
+        // a job condition is one line: a block scalar would hide it from the check
+        expect(workflow).not.toMatch(/^ {4}if: [>|]/m);
+    });
+
+    it("exports the site the way www builds it, and dispatches project-updated to www, skipped without the secret", () => {
+        const all = jobs(workflow);
+        expect(runs(all.get("site-export")?.body ?? "")).toContain(
+            'pnpm site:export --base /gantt --out "$RUNNER_TEMP/site-export"',
+        );
+        const trigger = all.get("trigger-www-build")?.body ?? "";
+        expect(trigger).toContain("repos/fragiola/www/dispatches");
+        expect(trigger).toContain("event_type=project-updated");
+        expect(trigger).toContain("client_payload[slug]=gantt");
+        expect(trigger).toContain("client_payload[sha]=$GITHUB_SHA");
+        // the job itself runs no repository code: no checkout, no install
+        expect(trigger).not.toContain("actions/checkout");
+        expect(trigger).toMatch(
+            /WWW_DISPATCH_TOKEN: \$\{\{ secrets\.WWW_DISPATCH_TOKEN \}\}/,
+        );
+        // skipped, not failed, without the secret
+        expect(trigger).toContain("if: env.WWW_DISPATCH_TOKEN != ''");
+        expect(trigger).toContain("GH_TOKEN: ${{ env.WWW_DISPATCH_TOKEN }}");
+    });
+
+    it("runs the playground's and the examples' E2E jobs in Playwright's image, as user 1001, after Changes", () => {
+        const all = jobs(workflow);
+        for (const id of ["e2e-playground", "e2e-examples"]) {
+            const body = all.get(id)?.body ?? "";
+            expect(body, id).toMatch(
+                /container:\n\s+image: mcr\.microsoft\.com\/playwright:v1\.65\.1-noble\n\s+options: --user 1001/,
+            );
+            expect(body, id).toContain("needs: changes");
+        }
+        expect(runs(all.get("e2e-examples")?.body ?? "")).toContain(
+            'pnpm --filter "./packages/*" build',
+        );
+        expect(playwrightVersions()).toEqual(new Set(["1.65.1"]));
     });
 
     it("checks, typechecks, tests, builds, gates the size, then reports the benches", () => {

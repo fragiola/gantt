@@ -1,31 +1,45 @@
 # CI: the Fragiola project jobs. Shaped like Calendar's (fragiola/calendar, .github/workflows/ci.yml,
-# itself from Tree's and Dockable's); the rules of the guidelines (repository.md#ci). It runs on
-# every pull request and on a manual run. There is no push trigger yet: the `Trigger www build` job
-# (the only one a push to main runs) arrives with the site in the React Epic.
+# itself from Tree's and Dockable's); the www trigger from Flow's; the rules of the guidelines
+# (repository.md#ci). It runs on every pull request and on a manual run; a push to main runs no
+# tests (main is what its pull request tested), only the www trigger: every other job is
+# `if: github.event_name != 'push'` (Changesets: pull requests only), or needs one that is.
 #
 #   Checks            Biome, the source layout and the generated command reference (`pnpm check`),
-#                     TypeScript, the unit tests (the deterministic work-count tests among them),
-#                     the build (with the .d.ts check and the features' bundle guard), the size
-#                     gate (`pnpm size`: the bundle report, then size-budgets.json, failing over a
-#                     budget), then the benchmarks of the hot paths (`pnpm bench`, a report in the
-#                     job summary: timings are noisy on shared runners, so they never gate).
+#                     TypeScript, the unit tests (the deterministic work-count and render-count
+#                     tests among them), the build (with the .d.ts check and the features' bundle
+#                     guard), the size gate (`pnpm size`: the bundle report, then
+#                     size-budgets.json, failing over a budget), then the benchmarks of the hot
+#                     paths (`pnpm bench`, a report in the job summary: timings are noisy on shared
+#                     runners, so they never gate).
 #   Package           `pnpm check:package`: builds and packs every package with pnpm, lints the
 #                     tarballs (dist-only exports, publint, attw), installs the core's tarball in a
-#                     scratch project and imports every entry. A package other than the core fails
-#                     until its Epic adds its smoke app.
+#                     scratch project and imports every entry, and installs the React tarball in a
+#                     scratch Vite app that typechecks and builds.
 #   Changesets        on a pull request, `pnpm changeset status` fails when the PR changes what a
 #                     package ships (`changedFilePatterns` in .changeset/config.json) without
 #                     adding a changeset. Skipped for the Version Packages PR (changeset-release/*).
 #   Changes           the E2E suites the pull request can affect (scripts/e2e-suites.ts, a `git
 #                     diff --no-renames` against the base): none for docs only (site/docs, *.md,
-#                     AGENTS.md); an adapter's package or examples app: its own suites; anything
-#                     else and a manual run: every suite. The E2E jobs that read it arrive with the
-#                     apps (the React Epic), in Playwright's image.
+#                     AGENTS.md); packages/react or examples/react: the playground and examples
+#                     react; anything else and a manual run: every suite.
+#   E2E               the playground's suite and each examples app's (a matrix), in Playwright's
+#                     image (no browser install), when Changes selects them; the examples' perf
+#                     spec (budgets doubled in CI) runs last, alone.
+#   Site export       fragiola.com builds /gantt from `pnpm site:export` (contract v1.8,
+#                     fragiola/www CONTRACT.md), built and validated the way www's deploy runs it:
+#                     it fails on anything www would reject.
+#   Trigger www build on a push to main only, asks fragiola/www to rebuild fragiola.com (a
+#                     repository_dispatch of type "project-updated"). It needs the
+#                     WWW_DISPATCH_TOKEN secret: a fine-grained token with Contents: read & write
+#                     on fragiola/www. Without the secret the step is skipped, not failed.
 
 name: CI
 
 on:
   pull_request:
+  # only for the Trigger www build job: every other job skips a push
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -38,6 +52,7 @@ concurrency:
 jobs:
   checks:
     name: Checks
+    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -77,6 +92,7 @@ jobs:
 
   package:
     name: Package
+    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -118,10 +134,12 @@ jobs:
           BASE_REF: ${{ github.base_ref }}
         run: pnpm changeset status --since="origin/$BASE_REF"
 
-  # The E2E suites the pull request can affect (scripts/e2e-suites.ts). No E2E job reads them yet:
-  # the playground and the examples apps arrive with the React Epic.
+  # The E2E suites the pull request can affect (scripts/e2e-suites.ts): the E2E jobs run only what
+  # it selects. It also lists the frameworks with an examples app (every examples/<framework> with
+  # a playwright.config.ts).
   changes:
     name: Changes
+    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     outputs:
       playground: ${{ steps.suites.outputs.playground }}
@@ -143,3 +161,113 @@ jobs:
           else
             node scripts/e2e-suites.ts --all
           fi
+
+  # The E2E jobs run in Playwright's image, whose browsers and system libraries match
+  # @playwright/test's version (site/tests/ci-workflow.test.ts ties the tag to it): the
+  # browsers are never installed. The user 1001 is the image's, so the checkout and pnpm's store are
+  # writable.
+  e2e-playground:
+    name: E2E (playground)
+    needs: changes
+    if: needs.changes.outputs.playground == 'true'
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.1-noble
+      options: --user 1001
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Run Playwright
+        run: pnpm --filter playground run e2e
+
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-playground
+          path: apps/playground/playwright-report/
+          retention-days: 14
+
+  e2e-examples:
+    name: E2E (examples ${{ matrix.framework }})
+    needs: changes
+    if: needs.changes.outputs.examples != '[]' && needs.changes.outputs.examples != ''
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.1-noble
+      options: --user 1001
+    strategy:
+      fail-fast: false
+      matrix:
+        framework: ${{ fromJson(needs.changes.outputs.examples) }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # The examples suite builds the embed against the packages' dist.
+      - name: Build the packages
+        run: pnpm --filter "./packages/*" build
+
+      - name: Run Playwright
+        run: pnpm --filter examples-${{ matrix.framework }} run e2e
+
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-examples-${{ matrix.framework }}
+          path: examples/${{ matrix.framework }}/playwright-report/
+          retention-days: 14
+
+  site-export:
+    name: Site export
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # builds the packages and the embed, writes the export, validates it against the contract
+      - run: pnpm site:export --base /gantt --out "$RUNNER_TEMP/site-export"
+
+  trigger-www-build:
+    name: Trigger www build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      WWW_DISPATCH_TOKEN: ${{ secrets.WWW_DISPATCH_TOKEN }}
+    steps:
+      - name: Dispatch project-updated to fragiola/www
+        if: env.WWW_DISPATCH_TOKEN != ''
+        env:
+          GH_TOKEN: ${{ env.WWW_DISPATCH_TOKEN }}
+        run: |
+          gh api repos/fragiola/www/dispatches \
+            -f event_type=project-updated \
+            -f "client_payload[slug]=gantt" \
+            -f "client_payload[sha]=$GITHUB_SHA"
