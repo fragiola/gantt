@@ -87,8 +87,8 @@ describe("the E2E suites a change runs", () => {
     });
 
     it("finds the examples apps with a Playwright config, and none in a missing folder", () => {
-        // none yet: the examples apps arrive with the adapters' Epics
-        expect(examplesFrameworks()).toEqual([]);
+        // React's (Epic #10); Vue's and Angular's arrive with their Epics
+        expect(examplesFrameworks()).toEqual(["react"]);
         expect(
             e2eSuites(
                 ["packages/vue/src/components/row.ts"],

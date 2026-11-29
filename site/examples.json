@@ -1,0 +1,25 @@
+{
+    "levels": [
+        {
+            "id": "basics",
+            "title": "Basics"
+        },
+        {
+            "id": "interaction",
+            "title": "Interaction"
+        },
+        {
+            "id": "scheduling",
+            "title": "Scheduling"
+        },
+        {
+            "id": "data",
+            "title": "Data"
+        },
+        {
+            "id": "recipes",
+            "title": "Recipes"
+        }
+    ],
+    "themes": ["light", "dark", "ide", "paper", "terminal"]
+}
