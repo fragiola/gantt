@@ -3,95 +3,67 @@
 // non-zero when an entry is over its budget, or when a budgeted entry is not built. Run by
 // `pnpm size`, after `pnpm build`, and in CI's Checks job: a gate, never a report.
 //
-// What an entry costs is what an app that imports it ships:
+// What an entry costs is what an app that imports it ships. The entry is bundled the way an app's
+// bundler does it (the build's own rolldown: its chunks hoisted into one scope, so the import and
+// export statements between them are gone), minified, and gzipped:
 //
-// - a package's main entry (`dist/index.js`): the entry and every chunk it imports, at any depth;
-// - any other entry (a feature, `dist/drag.js`): the entry and the chunks it imports that the main
-//   entry does not (an app importing a feature already ships the main entry), so a feature's
-//   budget is what the feature adds.
-//
-// The files of an entry are minified one by one with the build's own minifier (rolldown's),
-// joined, and gzipped once, as a bundler's output would be.
-import { appendFileSync, existsSync, readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+// - a package's main entry (`dist/index.js`): its bundle;
+// - any other entry (a feature, `dist/drag.js`): what it adds to the main entry, the bundle of
+//   both less the main entry's bundle (an app importing a feature already ships the main entry).
+import {
+    appendFileSync,
+    existsSync,
+    mkdtempSync,
+    readFileSync,
+    rmSync,
+    writeFileSync,
+} from "node:fs";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { basename, dirname, join } from "node:path";
 import { gzipSync } from "node:zlib";
-import { chunksOf } from "./built-files.ts";
-import { loadMinify, type Minify } from "./minify.ts";
 
 const root = join(import.meta.dirname, "..");
 
 /** size-budgets.json: a built entry, relative to the root, → its budget in bytes (min + gzip). */
 export type Budgets = Readonly<Record<string, number>>;
 
+/** Bundles and minifies built entries (absolute paths) as one app would ship them. */
+export type Bundle = (entries: readonly string[]) => Promise<string>;
+
 /** An entry measured against its budget. */
 export interface Measured {
     readonly entry: string;
     readonly bytes: number;
     readonly budget: number;
-    /** the built files counted, the entry first */
-    readonly files: readonly string[];
 }
 
-/** The chunks a built file imports, at any depth, the file first (`read` gives a file's code). */
-export function closureOf(
-    file: string,
-    read: (name: string) => string | undefined,
-): string[] {
-    const seen: string[] = [];
-    const visit = (name: string) => {
-        if (seen.includes(name)) return;
-        const source = read(name);
-        if (source === undefined) return;
-        seen.push(name);
-        for (const chunk of chunksOf(source)) visit(chunk);
-    };
-    visit(file);
-    return seen;
-}
+/** The gzip size of code, at the level a server compresses static files with. */
+export const gzipped = (code: string): number =>
+    gzipSync(code, { level: 9 }).length;
 
-/**
- * The files an entry counts: its closure, less the main entry's closure when it is not the main
- * entry (`index.js`) itself.
- */
-export function filesOf(
-    entry: string,
-    read: (name: string) => string | undefined,
-): string[] {
-    const files = closureOf(entry, read);
-    if (entry === "index.js") return files;
-    const main = new Set(closureOf("index.js", read));
-    return files.filter((file) => file === entry || !main.has(file));
-}
-
-/** The minified + gzip size of files, joined (`read` gives a file's code). */
-export function bytesOf(
-    files: readonly string[],
-    read: (name: string) => string | undefined,
-    minify: Minify,
-): number {
-    const code = files.map((file) => minify(file, read(file) ?? "")).join("\n");
-    return gzipSync(code, { level: 9 }).length;
-}
-
-/** Each budgeted entry measured; `exists` and `readAt` read the built files (by path from root). */
-export function measure(
+/** Each budgeted entry measured (`exists` says whether a built file is there). */
+export async function measure(
     budgets: Budgets,
-    readAt: (path: string) => string | undefined,
-    minify: Minify,
-): Measured[] {
-    return Object.entries(budgets).map(([entry, budget]) => {
-        const dir = dirname(entry);
-        const read = (name: string) => readAt(join(dir, name));
-        const name = entry.slice(dir.length + 1);
-        const files = readAt(entry) === undefined ? [] : filesOf(name, read);
-        return {
-            entry,
-            budget,
-            files,
-            bytes:
-                files.length === 0 ? Number.NaN : bytesOf(files, read, minify),
-        };
-    });
+    bundle: Bundle,
+    exists: (path: string) => boolean = (path) => existsSync(join(root, path)),
+): Promise<Measured[]> {
+    const out: Measured[] = [];
+    for (const [entry, budget] of Object.entries(budgets)) {
+        const main = join(dirname(entry), "index.js");
+        if (!exists(entry) || !exists(main)) {
+            out.push({ entry, budget, bytes: Number.NaN });
+            continue;
+        }
+        const alone = gzipped(await bundle([join(root, main)]));
+        const bytes =
+            basename(entry) === "index.js"
+                ? alone
+                : gzipped(await bundle([join(root, main), join(root, entry)])) -
+                  alone;
+        out.push({ entry, budget, bytes });
+    }
+    return out;
 }
 
 /** What is over budget, or not built: one line each. */
@@ -109,37 +81,65 @@ export function overBudget(measured: readonly Measured[]): string[] {
 export function table(measured: readonly Measured[]): string {
     const kb = (bytes: number) => `${(bytes / 1024).toFixed(2)} KB`;
     return [
-        "### Size budgets (min + gzip)",
+        "### Size budgets (bundled, min + gzip)",
         "",
-        "| entry | size | budget | used | files |",
-        "| --- | --- | --- | --- | --- |",
+        "| entry | size | budget | used |",
+        "| --- | --- | --- | --- |",
         ...measured.map(
-            ({ entry, bytes, budget, files }) =>
-                `| ${entry} | ${Number.isNaN(bytes) ? "not built" : kb(bytes)} | ${kb(budget)} | ${Number.isNaN(bytes) ? "" : `${Math.round((bytes / budget) * 100)}%`} | ${files.length} |`,
+            ({ entry, bytes, budget }) =>
+                `| ${entry} | ${Number.isNaN(bytes) ? "not built" : kb(bytes)} | ${kb(budget)} | ${Number.isNaN(bytes) ? "" : `${Math.round((bytes / budget) * 100)}%`} |`,
         ),
         "",
     ].join("\n");
 }
 
+/** The build's rolldown (through the tsdown the core builds with), as a {@link Bundle}. */
+async function rolldownBundle(): Promise<Bundle> {
+    const fromPackage = createRequire(
+        join(root, "packages", "core", "package.json"),
+    );
+    const fromTsdown = createRequire(fromPackage.resolve("tsdown"));
+    const { rolldown } = (await import(fromTsdown.resolve("rolldown"))) as {
+        rolldown(options: { input: string; logLevel: string }): Promise<{
+            generate(options: { format: string; minify: boolean }): Promise<{
+                output: readonly { code?: string }[];
+            }>;
+        }>;
+    };
+    return async (entries) => {
+        const dir = mkdtempSync(join(tmpdir(), "gantt-size-"));
+        try {
+            const input = join(dir, "entry.js");
+            writeFileSync(
+                input,
+                entries
+                    .map(
+                        (entry, i) =>
+                            `export * as e${i} from ${JSON.stringify(entry)};`,
+                    )
+                    .join("\n"),
+            );
+            const bundle = await rolldown({ input, logLevel: "silent" });
+            const { output } = await bundle.generate({
+                format: "esm",
+                minify: true,
+            });
+            return output.map((chunk) => chunk.code ?? "").join("\n");
+        } finally {
+            rmSync(dir, { recursive: true, force: true });
+        }
+    };
+}
+
 async function main() {
-    const minify = await loadMinify();
-    if (minify === undefined) {
-        console.error("size-budgets: rolldown's minifier was not found");
-        process.exit(1);
-    }
     const budgets = JSON.parse(
         readFileSync(join(root, "size-budgets.json"), "utf8"),
     ) as Budgets;
-    const readAt = (path: string) => {
-        const file = join(root, path);
-        return existsSync(file) ? readFileSync(file, "utf8") : undefined;
-    };
-    const measured = measure(budgets, readAt, minify);
+    const measured = await measure(budgets, await rolldownBundle());
     const report = table(measured);
     process.stdout.write(report);
-    if (process.env.GITHUB_STEP_SUMMARY) {
+    if (process.env.GITHUB_STEP_SUMMARY)
         appendFileSync(process.env.GITHUB_STEP_SUMMARY, report);
-    }
     const problems = overBudget(measured);
     if (problems.length > 0) {
         console.error(

@@ -1,12 +1,11 @@
 // `pnpm size` runs scripts/size-budgets.ts after the build: a gate over size-budgets.json. These pin
-// the gate itself on planted builds.
+// the gate itself on planted builds, with a planted bundler (the real one is the build's rolldown).
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { gzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import {
-    closureOf,
-    filesOf,
+    type Bundle,
+    gzipped,
     measure,
     overBudget,
     table,
@@ -14,15 +13,7 @@ import {
 
 const root = join(import.meta.dirname, "../..");
 
-/** A planted build, by path from the root. */
-const built =
-    (files: Record<string, string>) =>
-    (path: string): string | undefined =>
-        files[path];
-
-const identity = (_name: string, code: string) => code;
-
-/** Code that gzips badly: `n` pseudo-random bytes, as letters. */
+/** Code that gzips badly: `n` pseudo-random letters. */
 function noise(n: number, seed = 1): string {
     let x = seed;
     let out = "";
@@ -32,6 +23,16 @@ function noise(n: number, seed = 1): string {
     }
     return `export const s = "${out}";`;
 }
+
+/** A planted build: each entry's bundle is its planted code, joined. */
+const planted =
+    (files: Record<string, string>): Bundle =>
+    async (entries) =>
+        entries
+            .map((entry) => files[entry.slice(root.length + 1)] ?? "")
+            .join("\n");
+const exists = (files: Record<string, string>) => (path: string) =>
+    path in files;
 
 describe("the size gate", () => {
     it("budgets every entry of the Epic's table, in bytes of min + gzip", () => {
@@ -52,67 +53,52 @@ describe("the size gate", () => {
         });
     });
 
-    it("counts a main entry with every chunk it imports, at any depth", () => {
-        const read = built({
-            "index.js": 'import { a } from "./a.js";\nexport { a };',
-            "a.js": 'import { b } from "./b.js";\nexport const a = b;',
-            "b.js": "export const b = 1;",
-            "c.js": "export const c = 1;",
-        });
-        expect(closureOf("index.js", read)).toEqual([
-            "index.js",
-            "a.js",
-            "b.js",
-        ]);
-        expect(filesOf("index.js", read)).toEqual(["index.js", "a.js", "b.js"]);
-    });
-
-    it("counts a feature entry without the chunks the main entry already ships", () => {
-        const read = built({
-            "index.js": 'import { a } from "./a.js";\nexport { a };',
-            "a.js": "export const a = 1;",
-            "drag.js":
-                'import { a } from "./a.js";\nimport { d } from "./d.js";\nexport { a, d };',
-            "d.js": "export const d = 1;",
-        });
-        expect(filesOf("drag.js", read)).toEqual(["drag.js", "d.js"]);
-    });
-
-    it("fails a planted over-budget build, and passes it within budget", () => {
-        const files = {
-            "packages/core/dist/index.js": noise(4000),
-            "packages/core/dist/drag.js": "export const d = 1;",
-        };
-        const size = gzipSync(files["packages/core/dist/index.js"], {
-            level: 9,
-        }).length;
-        const over = measure(
-            {
-                "packages/core/dist/index.js": size - 1,
-                "packages/core/dist/drag.js": 1024,
-            },
-            built(files),
-            identity,
+    it("fails a planted over-budget main entry, and passes it within budget", async () => {
+        const files = { "packages/core/dist/index.js": noise(4000) };
+        const size = gzipped(files["packages/core/dist/index.js"]);
+        const over = await measure(
+            { "packages/core/dist/index.js": size - 1 },
+            planted(files),
+            exists(files),
         );
         expect(overBudget(over)).toEqual([
             `packages/core/dist/index.js: ${size} B is over its budget of ${size - 1} B`,
         ]);
-        const within = measure(
+        const within = await measure(
             { "packages/core/dist/index.js": size },
-            built(files),
-            identity,
+            planted(files),
+            exists(files),
         );
         expect(overBudget(within)).toEqual([]);
         expect(table(within)).toContain("| packages/core/dist/index.js |");
     });
 
-    it("fails a budgeted entry that is not built", () => {
+    it("counts a feature entry as what it adds to the main entry's bundle", async () => {
+        const files = {
+            "packages/core/dist/index.js": noise(2000, 1),
+            "packages/core/dist/drag.js": noise(3000, 2),
+        };
+        const [drag] = await measure(
+            { "packages/core/dist/drag.js": 1 },
+            planted(files),
+            exists(files),
+        );
+        const both = gzipped(
+            `${files["packages/core/dist/index.js"]}\n${files["packages/core/dist/drag.js"]}`,
+        );
+        expect(drag?.bytes).toBe(
+            both - gzipped(files["packages/core/dist/index.js"]),
+        );
+        expect(overBudget(drag ? [drag] : [])).toHaveLength(1);
+    });
+
+    it("fails a budgeted entry that is not built", async () => {
         expect(
             overBudget(
-                measure(
+                await measure(
                     { "packages/core/dist/zoom.js": 100 },
-                    built({}),
-                    identity,
+                    planted({}),
+                    exists({}),
                 ),
             ),
         ).toEqual(["packages/core/dist/zoom.js: not built"]);
