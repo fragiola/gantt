@@ -78,6 +78,7 @@ describe("the package check", () => {
     it("imports the main entry and every feature entry in the smoke project", () => {
         const script = coreSmokeScript();
         expect(script).toContain('from "@fragiola/gantt"');
+        expect(script).toContain("createGanttModel(");
         for (const { subpath, factory } of FEATURES) {
             expect(script).toContain(
                 `import { ${factory} } from "@fragiola/gantt/${subpath}";`,

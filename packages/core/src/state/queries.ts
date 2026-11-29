@@ -3,24 +3,15 @@
 
 import { attributes } from "../attributes/attributes";
 import type { CommandDefinition } from "../commands/define";
-import { MINUTE } from "../dates/plain-date";
-import { formatDay, formatValue } from "../dates/values";
+import { formatDay, formatValue, parseValue } from "../dates/values";
 import { toWallClock } from "../dates/zone";
 import type { GanttDocument, GanttLink, GanttTask } from "../document/types";
 import type { Attributes, TimeOps } from "../features/define-feature";
 import type { Composed } from "../features/registry";
 import { scaleCells } from "../scale/cells";
+import { CALENDAR } from "./calendar-time";
 import type { Derived } from "./derived";
 import type { GanttState } from "./state";
-
-/** The calendar time of a model without `workingTime()`. */
-const CALENDAR: TimeOps = {
-    startAt: (t) => t,
-    moveEnd: (start, end, next) => next + end - start,
-    duration: (start, end) => (end - start) / MINUTE,
-    add: (t, minutes) => t + minutes * MINUTE,
-    nonWorking: () => false,
-};
 
 /** What features and attribute contributions read: the derived values and the keys. */
 export interface Queries {
@@ -29,6 +20,9 @@ export interface Queries {
     state(): GanttState;
     time(): TimeOps;
     today(): string;
+    now(): number;
+    /** a document value on the axis of the display zone (`NaN` when invalid) */
+    parse(text: string): number;
     task(id: string): GanttTask | undefined;
     link(id: string): GanttLink | undefined;
     get(key: string, payload?: unknown): unknown;
@@ -49,12 +43,18 @@ export function createQueries(
     commands: readonly CommandDefinition[],
 ): Queries {
     const linkAt = new WeakMap<readonly GanttLink[], Map<string, GanttLink>>();
+    const touching = new WeakMap<
+        readonly GanttLink[],
+        Map<string, GanttLink[]>
+    >();
     const q: Queries = {
         composed,
         derived,
         state: () => derived().state,
         time: () => composed.time?.(derived().state.settings) ?? CALENDAR,
         today: () => formatDay(toWallClock(now(), derived().zone)),
+        now,
+        parse: (text) => parseValue(text, derived().zone) ?? Number.NaN,
         task(id) {
             const dv = derived();
             const pos = dv.index().pos.get(id);
@@ -120,6 +120,19 @@ export function createQueries(
                 case "link-path-by": {
                     const link = q.link(p.linkId);
                     return link && dv.path(link);
+                }
+                case "task-links-by": {
+                    let map = touching.get(state.links);
+                    if (!map) {
+                        map = new Map();
+                        for (const link of state.links) {
+                            for (const id of [link.fromTaskId, link.toTaskId]) {
+                                map.set(id, [...(map.get(id) ?? []), link]);
+                            }
+                        }
+                        touching.set(state.links, map);
+                    }
+                    return map.get(p.taskId) ?? [];
                 }
                 case "links-in-rows":
                     return dv.linksIn(p.from as number, p.to as number);

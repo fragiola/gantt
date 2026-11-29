@@ -9,7 +9,7 @@
 // - the core's tarball exports every feature's subpath (`FEATURES` of `check-features.ts`), their
 //   `types` and `import` targets packed;
 // - the core's tarball installs in a scratch project outside the workspace, where Node imports its
-//   main entry and every feature entry.
+//   main entry and every feature entry, and loads a model with every feature and its engine.
 //
 // A package other than the core fails until its Epic lists it here with its smoke app.
 import { execFileSync } from "node:child_process";
@@ -154,16 +154,28 @@ function lint(name: string, tarball: string): string[] {
     return problems;
 }
 
-/** The scratch project's script: the main entry and every feature entry import. */
+/** The scratch project's script: the main entry and every feature entry import, and a model loads with every feature. */
 export function coreSmokeScript(): string {
     const imports = FEATURES.map(
         ({ subpath, factory }) =>
             `import { ${factory} } from "@fragiola/gantt/${subpath}";`,
     );
-    return `${['import * as gantt from "@fragiola/gantt";', ...imports].join(
-        "\n",
-    )}
-console.log("smoke: the core and its " + ${FEATURES.length} + " feature entries import");
+    return `${['import { createGanttEngine, createGanttModel } from "@fragiola/gantt";', ...imports].join("\n")}
+const features = [${FEATURES.map(({ factory }) => `${factory}()`).join(", ")}];
+const model = createGanttModel(
+    {
+        version: 1,
+        tasks: [
+            { id: "a", type: "task", start: "2026-12-01", end: "2026-12-03" },
+            { id: "b", type: "task", start: "2026-12-03", end: "2026-12-04" },
+        ],
+        links: [{ id: "l", fromTaskId: "a", toTaskId: "b", type: "finish-to-start" }],
+    },
+    { features },
+);
+const engine = createGanttEngine(model);
+if (model.get("rows").length !== 2 || !engine.get("window")) throw new Error("the smoke model has no rows");
+console.log("smoke: the core loads with " + features.length + " features");
 `;
 }
 

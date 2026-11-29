@@ -4,6 +4,8 @@
 // per draft, never per task.
 import type { IdSource } from "../document/id-source";
 import type { GanttLink, GanttSettings, GanttTask } from "../document/types";
+import type { TimeOps } from "../features/define-feature";
+import { CALENDAR } from "../state/calendar-time";
 import { type ResolvedSettings, resolveSettings } from "../state/settings";
 import {
     freeze,
@@ -37,8 +39,10 @@ export interface Draft {
     link(id: string): GanttLink | undefined;
     slice<V>(name: string): V;
     resolved(): ResolvedSettings;
+    /** the time the model counts on these settings (working time's, or the calendar's) */
+    time(): TimeOps;
     /** replaces a task by its id, in place */
-    put(task: GanttTask): void;
+    put(task: GanttTask): undefined;
     /** replaces the tasks array (an add, a remove, a reorder) */
     setTasks(tasks: GanttTask[]): void;
     /** replaces the links array */
@@ -55,6 +59,7 @@ export function createDraft(
     baseIndex: TaskIndex | undefined,
     ids: IdSource,
     now: () => number,
+    timeOf?: (settings: GanttSettings) => TimeOps,
 ): Draft {
     let own = false;
     let index = baseIndex;
@@ -90,6 +95,7 @@ export function createDraft(
         slice: <V>(name: string) =>
             (name in d.slices ? d.slices[name] : base[name]) as V,
         resolved: () => resolveSettings(d.settings),
+        time: () => timeOf?.(d.settings) ?? CALENDAR,
         put(task) {
             const pos = d.index().pos.get(task.id);
             if (pos === undefined) return;
@@ -111,6 +117,7 @@ export function createDraft(
                 }
             }
             if (before.expanded !== task.expanded) d.expand = true;
+            return undefined;
         },
         setTasks(tasks) {
             d.tasks = tasks.map((task) => freeze(task));

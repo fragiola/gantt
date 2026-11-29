@@ -9,7 +9,7 @@ Generated from `model.get("commands")` by `packages/core/scripts/generate-comman
 
 ### `task.add`
 
-Adds a task (type task: start and end; summary: dates from its children; milestone: a start) under a summary or at the root, at an index among its siblings (default last).
+Adds a task (a task has start and end, a summary none, a milestone a start) under a summary or the root, at an index (default last).
 
 | payload field | type | required | |
 | --- | --- | --- | --- |
@@ -81,11 +81,10 @@ Moves a task keeping its duration: to a start, or by days (keeping the wall cloc
 | payload field | type | required | |
 | --- | --- | --- | --- |
 | `taskId` | string | yes |  |
-| `start` | string | yes | YYYY-MM-DD, or an RFC 3339 date-time with its offset |
-| or `taskId` | string | yes |  |
-| or `delta` | object | yes |  |
-| or `delta.days` | integer |  |  |
-| or `delta.minutes` | integer |  |  |
+| `start` | string |  | YYYY-MM-DD, or an RFC 3339 date-time with its offset |
+| `delta` | object |  |  |
+| `delta.days` | integer |  |  |
+| `delta.minutes` | integer |  |  |
 
 | result field | type | | |
 | --- | --- | --- | --- |
@@ -97,7 +96,7 @@ Moves a task keeping its duration: to a start, or by days (keeping the wall cloc
 
 ### `task.resize`
 
-Moves the start or the end of a task to a date, keeping the other. A summary or a milestone cannot be resized.
+Moves the start or the end of a task to a date, keeping the other.
 
 | payload field | type | required | |
 | --- | --- | --- | --- |
@@ -115,7 +114,7 @@ Moves the start or the end of a task to a date, keeping the other. A summary or 
 
 ### `task.set-progress`
 
-Sets a task's progress, from 0 to 1 (not a summary's or a milestone's).
+Sets a task's progress, from 0 to 1.
 
 | payload field | type | required | |
 | --- | --- | --- | --- |
@@ -183,7 +182,7 @@ Replaces a task's data (any JSON).
 
 ### `task.set-flags`
 
-Sets a task's permission flags; null removes one (its editable, then settings.readonly, decide).
+Sets a task's permission flags; null removes one.
 
 | payload field | type | required | |
 | --- | --- | --- | --- |
@@ -338,4 +337,192 @@ Runs commands as one atomic step: all apply or none, with one event.
 
 ```json
 {"command":"batch","payload":{"commands":[{"command":"task.move","payload":{"taskId":"sketch","delta":{"days":1}}},{"command":"task.move","payload":{"taskId":"review","delta":{"days":1}}}]}}
+```
+
+## Selection
+
+With `selection()` from `@fragiola/gantt/selection` installed.
+
+### `selection.set`
+
+Sets the selected tasks (an empty list clears the selection).
+
+| payload field | type | required | |
+| --- | --- | --- | --- |
+| `taskIds` | string[] | yes |  |
+
+| result field | type | | |
+| --- | --- | --- | --- |
+| `taskIds` | string[] | yes |  |
+
+```json
+{"command":"selection.set","payload":{"taskIds":["sketch","review"]}}
+```
+
+## Reorder
+
+With `reorder()` from `@fragiola/gantt/reorder` installed.
+
+### `task.reorder`
+
+Moves a task with its branch to an index among a summary's children (or the root's, without parentId).
+
+| payload field | type | required | |
+| --- | --- | --- | --- |
+| `taskId` | string | yes |  |
+| `to` | object | yes |  |
+| `to.parentId` | string |  |  |
+| `to.index` | integer | yes |  |
+
+| result field | type | | |
+| --- | --- | --- | --- |
+| `taskId` | string | yes |  |
+
+```json
+{"command":"task.reorder","payload":{"taskId":"review","to":{"parentId":"design","index":0}}}
+```
+
+### `task.indent`
+
+Moves a task under the summary just before it, as its last child.
+
+| payload field | type | required | |
+| --- | --- | --- | --- |
+| `taskId` | string | yes |  |
+
+| result field | type | | |
+| --- | --- | --- | --- |
+| `taskId` | string | yes |  |
+
+```json
+{"command":"task.indent","payload":{"taskId":"launch"}}
+```
+
+### `task.outdent`
+
+Moves a task out of its parent, just after it.
+
+| payload field | type | required | |
+| --- | --- | --- | --- |
+| `taskId` | string | yes |  |
+
+| result field | type | | |
+| --- | --- | --- | --- |
+| `taskId` | string | yes |  |
+
+```json
+{"command":"task.outdent","payload":{"taskId":"review"}}
+```
+
+## Baselines
+
+With `baselines()` from `@fragiola/gantt/baselines` installed.
+
+### `task.set-baseline`
+
+Sets a task's baseline (its planned dates): the given range, its current dates when absent; null removes it.
+
+| payload field | type | required | |
+| --- | --- | --- | --- |
+| `taskId` | string | yes |  |
+| `baseline` | object \| null |  |  |
+
+| result field | type | | |
+| --- | --- | --- | --- |
+| `taskId` | string | yes |  |
+
+```json
+{"command":"task.set-baseline","payload":{"taskId":"sketch"}}
+```
+
+### `project.set-baseline`
+
+Sets the baseline of every dated task (or of the given ones) to its current dates, in one step.
+
+| payload field | type | required | |
+| --- | --- | --- | --- |
+| `taskIds` | string[] |  |  |
+
+| result field | type | | |
+| --- | --- | --- | --- |
+| `taskIds` | string[] | yes |  |
+
+```json
+{"command":"project.set-baseline","payload":{}}
+```
+
+## Zoom
+
+With `zoom()` from `@fragiola/gantt/zoom` installed.
+
+### `zoom.set`
+
+Sets the zoom level (its scales), and optionally its cell width within the level's bounds.
+
+| payload field | type | required | |
+| --- | --- | --- | --- |
+| `level` | integer | yes |  |
+| `cellWidth` | integer |  |  |
+
+| result field | type | | |
+| --- | --- | --- | --- |
+| `level` | integer | yes |  |
+| `cellWidth` | integer | yes |  |
+
+```json
+{"command":"zoom.set","payload":{"level":0}}
+```
+
+### `zoom.in`
+
+Zooms in one step (anchor: the date the view keeps in place).
+
+| payload field | type | required | |
+| --- | --- | --- | --- |
+| `anchor` | string |  | YYYY-MM-DD, or an RFC 3339 date-time with its offset |
+
+| result field | type | | |
+| --- | --- | --- | --- |
+| `level` | integer | yes |  |
+| `cellWidth` | integer | yes |  |
+
+```json
+{"command":"zoom.in","payload":{}}
+```
+
+### `zoom.out`
+
+Zooms out one step (anchor: the date the view keeps in place).
+
+| payload field | type | required | |
+| --- | --- | --- | --- |
+| `anchor` | string |  | YYYY-MM-DD, or an RFC 3339 date-time with its offset |
+
+| result field | type | | |
+| --- | --- | --- | --- |
+| `level` | integer | yes |  |
+| `cellWidth` | integer | yes |  |
+
+```json
+{"command":"zoom.out","payload":{"anchor":"2026-12-05"}}
+```
+
+## Scheduling
+
+With `scheduling()` from `@fragiola/gantt/scheduling` installed.
+
+### `project.schedule`
+
+Schedules every task as soon as its links allow (push: only later; strict: also back to its earliest). Returns the tasks moved.
+
+| payload field | type | required | |
+| --- | --- | --- | --- |
+| `mode` | `"push"` \| `"strict"` |  |  |
+
+| result field | type | | |
+| --- | --- | --- | --- |
+| `taskIds` | string[] | yes |  |
+
+```json
+{"command":"project.schedule","payload":{}}
 ```

@@ -28,7 +28,7 @@ export function payloads() {
     model.run("task.move", { taskId: "a", start: "2026-12-03" });
     model.run("task.move", { taskId: "a", delta: { days: 1 } });
     // @ts-expect-error: a missing field
-    model.run("task.move", { taskId: "a" });
+    model.run("task.resize", { taskId: "a" });
     // @ts-expect-error: an id is a string
     model.run("task.remove", { taskId: 1 });
     // @ts-expect-error: an unknown command

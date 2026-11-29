@@ -38,6 +38,27 @@ export type {
 } from "./document/types";
 export { GanttValidationError } from "./document/validate-gantt";
 export {
+    createGanttEngine,
+    type EngineActions,
+    type EngineAdapter,
+    type EngineQueries,
+    type GanttEngine,
+    type GanttEngineOptions,
+} from "./engine/gantt-engine";
+export type { EngineHost } from "./engine/host";
+export type {
+    ContentPoint,
+    EngineContribution,
+    EngineEvent,
+    EngineKit,
+    Focus,
+    GanttWindow,
+    Gesture,
+    PartTarget,
+    Viewport,
+    VisibleRow,
+} from "./engine/types";
+export {
     type Attributes,
     defineFeature,
     type FeatureSpec,

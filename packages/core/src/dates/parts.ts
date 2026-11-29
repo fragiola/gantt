@@ -2,6 +2,8 @@
 // text. The axis is a wall clock written as UTC, so every formatter runs in UTC and no zone is
 // involved. Formatters are cached per locale and unit, and parts per locale, unit and start, so a
 // scroll frame formats only the cells it has never shown.
+
+import { freeze } from "../state/state";
 import { dateOf } from "./plain-date";
 import type { ScaleUnit } from "./units";
 
@@ -43,8 +45,8 @@ export function partsOf(
         }
         const formatted = format
             .formatToParts(start)
-            .map(({ type, value }) => Object.freeze({ type, value }));
-        parts = Object.freeze(
+            .map(({ type, value }) => freeze({ type, value }));
+        parts = freeze(
             unit === "quarter"
                 ? [
                       {

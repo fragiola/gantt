@@ -4,6 +4,7 @@
 // the same object from one window to the next and an adapter re-renders only the new ones.
 import { type DatePart, partsOf } from "../dates/parts";
 import { nextOf, type ScaleUnit, startOf } from "../dates/units";
+import { freeze } from "../state/state";
 import { type Axis, xOf } from "./axis";
 
 /** A row of the time scale: a unit and a step (`{ unit: "day", step: 1 }`). */
@@ -60,7 +61,7 @@ export function scaleCells(
                 const s = Math.max(start, axis.start);
                 const e = Math.min(nextOf(start, unit, step), axis.end);
                 const inlineStart = xOf(axis, s);
-                cell = Object.freeze({
+                cell = freeze({
                     start: s,
                     end: e,
                     inlineStart,

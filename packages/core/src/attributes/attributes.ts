@@ -8,21 +8,15 @@ import type { ScaleUnit } from "../dates/units";
 import { formatDay, formatTime } from "../dates/values";
 import type { Attributes } from "../features/define-feature";
 import type { Queries } from "../state/queries";
+import { freeze } from "../state/state";
 
-const kept = new WeakMap<Queries, Map<string, Attributes>>();
-
-/** `rec` itself, or the last record of `key` when it holds the same entries. */
-function stable(
-    q: Queries,
+/** `rec`, or the last record kept under `key` when it holds the same entries. */
+export function stable(
+    kept: Map<string, Attributes>,
     key: string,
     rec: Record<string, string>,
 ): Attributes {
-    let map = kept.get(q);
-    if (!map) {
-        map = new Map();
-        kept.set(q, map);
-    }
-    const last = map.get(key);
+    const last = kept.get(key);
     const keys = Object.keys(rec);
     if (
         last &&
@@ -31,10 +25,11 @@ function stable(
     ) {
         return last;
     }
-    const frozen = Object.freeze(rec);
-    map.set(key, frozen);
-    return frozen;
+    kept.set(key, freeze(rec));
+    return rec;
 }
+
+const records = new WeakMap<Queries, Map<string, Attributes>>();
 
 const PART = "data-gantt-part";
 
@@ -44,6 +39,9 @@ export function attributes(
     kind: string,
     p: Record<string, unknown>,
 ): Attributes | undefined {
+    const kept = records.get(q) ?? new Map<string, Attributes>();
+    records.set(q, kept);
+    const keep = (key: string) => stable(kept, key, rec);
     const dv = q.derived();
     const state = dv.state;
     const features = q.composed.list;
@@ -57,7 +55,7 @@ export function attributes(
         if (dv.settings().readonly) rec["data-readonly"] = "";
         for (const f of features)
             f.attributes?.root?.(rec, undefined, state, q);
-        return stable(q, kind, rec);
+        return keep(kind);
     }
     if (kind === "cell-attributes-by") {
         const start = p.start as number;
@@ -73,7 +71,7 @@ export function attributes(
         }
         for (const f of features)
             f.attributes?.cell?.(rec, { start, end }, state, q);
-        return stable(q, `${kind}|${unit}|${start}|${end}`, rec);
+        return keep(`${kind}|${unit}|${start}|${end}`);
     }
     if (kind === "link-attributes-by") {
         const link = q.link(p.linkId as string);
@@ -82,7 +80,7 @@ export function attributes(
         rec["data-link-id"] = link.id;
         rec["data-link-type"] = link.type;
         for (const f of features) f.attributes?.link?.(rec, link.id, state, q);
-        return stable(q, `${kind}|${link.id}`, rec);
+        return keep(`${kind}|${link.id}`);
     }
     const taskId = p.taskId as string;
     const task = q.task(taskId);
@@ -115,5 +113,5 @@ export function attributes(
             q,
         );
     }
-    return stable(q, `${kind}|${taskId}`, rec);
+    return keep(`${kind}|${taskId}`);
 }

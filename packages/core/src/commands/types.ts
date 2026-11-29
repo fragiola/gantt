@@ -88,9 +88,12 @@ export interface CoreCommands<T extends GanttTypes = AnyTypes> {
         result: { readonly taskId: string };
     };
     "task.move": {
-        payload:
-            | { readonly taskId: string; readonly start: string }
-            | { readonly taskId: string; readonly delta: TimeDelta };
+        /** a new start, or a delta (one of them) */
+        payload: {
+            readonly taskId: string;
+            readonly start?: string;
+            readonly delta?: TimeDelta;
+        };
         result: { readonly taskIds: readonly string[] };
     };
     "task.resize": {

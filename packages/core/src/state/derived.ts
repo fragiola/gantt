@@ -12,7 +12,7 @@ import type { Draft } from "../model/draft";
 import { type Axis, axisOf, xOf } from "../scale/axis";
 import type { ScaleRow } from "../scale/cells";
 import { type ResolvedSettings, resolveSettings } from "./settings";
-import { type GanttState, indexOf, type TaskIndex } from "./state";
+import { freeze, type GanttState, indexOf, type TaskIndex } from "./state";
 import { type Span, spanOf } from "./times";
 
 /** A visible row: one task of the flattened tree (its ancestors expanded). */
@@ -193,7 +193,7 @@ export function derive(
                                 row.setsize === children.length &&
                                 row.expandable === expandable
                                 ? row
-                                : Object.freeze({
+                                : freeze({
                                       taskId: id,
                                       level,
                                       path: at,
@@ -208,7 +208,7 @@ export function derive(
                     });
                 };
                 walk("", 1, "");
-                c.rows = Object.freeze(list);
+                c.rows = freeze(list);
                 c.rowAt = new Map(list.map((row, i) => [row.taskId, i]));
             }
             return c.rows;
@@ -275,9 +275,7 @@ export function derive(
             if (c.axis?.key !== key) {
                 c.axis = {
                     key,
-                    axis: Object.freeze(
-                        axisOf(r.start, r.end, lowest, s.cellWidth),
-                    ),
+                    axis: freeze(axisOf(r.start, r.end, lowest, s.cellWidth)),
                 };
             }
             return c.axis.axis;
@@ -292,7 +290,7 @@ export function derive(
             const memo = c.bars.get(key);
             if (memo && memo.axis === a && memo.row === row) return memo.bar;
             const inlineStart = xOf(a, span.start);
-            const bar = Object.freeze({
+            const bar = freeze({
                 taskId,
                 inlineStart,
                 width: xOf(a, span.end) - inlineStart,
@@ -310,9 +308,9 @@ export function derive(
             if (memo && memo.link === link && memo.a === a && memo.b === b) {
                 return memo.path;
             }
-            const path = Object.freeze({
+            const path = freeze({
                 linkId: link.id,
-                points: Object.freeze(
+                points: freeze(
                     routeOf(link.type, a, b, dv.settings().rowHeight),
                 ),
             });

@@ -1,8 +1,9 @@
 // The task commands (D7, D8): add, update, move, resize, progress, remove, expand, data, flags.
 import { DAY, MINUTE } from "../dates/plain-date";
 import { formatValue, isDay, parseValue, shiftValue } from "../dates/values";
-import type { GanttLink, GanttTask } from "../document/types";
+import type { GanttLink, GanttTask, TaskFlags } from "../document/types";
 import { featureFieldIssues, taskIssues } from "../document/validate-gantt";
+import type { Draft } from "../model/draft";
 import {
     BOOLEAN,
     DATA,
@@ -21,7 +22,7 @@ import {
 import { spanOf } from "../state/times";
 import { defineCommand, fail, invalid, missing, ok, refuse } from "./define";
 import { descendantsOf, failed, lookup, merge, permit } from "./rules";
-import type { CoreCommands } from "./types";
+import type { CommandResult, CoreCommands } from "./types";
 
 type P<C extends keyof CoreCommands> = CoreCommands[C]["payload"];
 
@@ -33,10 +34,57 @@ const NULLABLE_FLAGS = {
     deletable: orNull(BOOLEAN),
 } as const;
 
+const TYPES = ["task", "summary", "milestone"];
+
+/**
+ * A command on one task (`taskId` and `properties`, `required` among them): the task looked up,
+ * a type outside `types` refused (its type is the reason), the edit permitted by `flag` (none: a
+ * view change), then `write`: its failure or its value, `{ taskId }` by default.
+ */
+function onTask<
+    C extends keyof CoreCommands,
+    const Pr,
+    const Rq extends readonly string[],
+>(
+    name: C,
+    description: string,
+    properties: Pr,
+    required: Rq,
+    flag: keyof TaskFlags | "",
+    write: (
+        task: GanttTask,
+        payload: P<C>,
+        d: Draft,
+    ) => CommandResult | undefined,
+    types = TYPES,
+) {
+    return defineCommand({
+        name,
+        description,
+        payloadSchema: obj({ taskId: ID, ...(properties as Pr) }, [
+            "taskId",
+            ...required,
+        ] as const),
+        resultSchema: TASK_RESULT,
+        reduce(input: unknown, { d }) {
+            const payload = input as P<C>;
+            const taskId = (payload as { taskId: string }).taskId;
+            const task = lookup(d, taskId);
+            return failed(task)
+                ? task
+                : !types.includes(task.type)
+                  ? refuse(task.type, taskId)
+                  : (flag && permit(d, task, flag)) ||
+                    write(task, payload, d) ||
+                    ok({ taskId });
+        },
+    });
+}
+
 export const taskAdd = defineCommand({
     name: "task.add",
     description:
-        "Adds a task (type task: start and end; summary: dates from its children; milestone: a start) under a summary or at the root, at an index among its siblings (default last).",
+        "Adds a task (a task has start and end, a summary none, a milestone a start) under a summary or the root, at an index (default last).",
     payloadSchema: obj(
         {
             task: obj({ id: ID, parentId: ID, ...TASK_FIELDS }, ["type"]),
@@ -46,27 +94,30 @@ export const taskAdd = defineCommand({
     ),
     resultSchema: obj({ id: ID }, ["id"]),
     reduce({ task, to }: P<"task.add">, { d, f }) {
-        const denied = permit(d);
-        if (denied) return denied;
         const parentId = to?.parentId ?? task.parentId;
         const parent = parentId === undefined ? undefined : d.task(parentId);
-        if (parentId !== undefined && !parent)
-            return missing(parentId, "/to/parentId");
-        if (parent && parent.type !== "summary")
-            return refuse("not-summary", parentId);
         const id = task.id ?? d.ids.next("task", (id) => !!d.task(id));
-        if (d.task(id))
-            return fail("invalid_payload", "is a duplicate id", "/task/id");
         const { parentId: _, ...own } = task;
-        const next = {
-            ...own,
-            id,
-            ...(parent ? { parentId } : {}),
-        } as GanttTask;
-        const bad = invalid([
-            ...featureFieldIssues(task, "tasks", f.installed, "/task"),
-            ...taskIssues(next, "/task", d.resolved().timeZone),
-        ]);
+        const next = (
+            parent ? { ...own, id, parentId } : { ...own, id }
+        ) as GanttTask;
+        const bad =
+            permit(d) ||
+            (parentId !== undefined && !parent
+                ? missing(parentId, "/to/parentId")
+                : parent && parent.type !== "summary"
+                  ? refuse("not-summary", parentId)
+                  : d.task(id)
+                    ? fail("invalid_payload", "is a duplicate id", "/task/id")
+                    : invalid([
+                          ...featureFieldIssues(
+                              task,
+                              "tasks",
+                              f.installed,
+                              "/task",
+                          ),
+                          ...taskIssues(next, "/task", d.resolved().timeZone),
+                      ]));
         if (bad) return bad;
         const { pos, kids } = d.index();
         const siblings = kids.get(parentId ?? "") ?? [];
@@ -87,238 +138,178 @@ export const taskAdd = defineCommand({
     },
 });
 
-export const taskUpdate = defineCommand({
-    name: "task.update",
-    description:
-        "Changes some fields of a task, keeping the others; null removes an optional field.",
-    payloadSchema: obj(
-        {
-            taskId: ID,
-            fields: obj({
-                type: TASK_TYPE,
-                start: orNull(VALUE),
-                end: orNull(VALUE),
-                progress: orNull(PROGRESS),
-                expanded: orNull(BOOLEAN),
-                manual: orNull(BOOLEAN),
-                kind: orNull(STRING),
-                data: DATA,
-                ...NULLABLE_FLAGS,
-            }),
-        },
-        ["taskId", "fields"],
-    ),
-    resultSchema: TASK_RESULT,
-    reduce({ taskId, fields }: P<"task.update">, { d }) {
-        const task = lookup(d, taskId);
-        if (failed(task)) return task;
-        const denied = permit(d, task);
-        if (denied) return denied;
+export const taskUpdate = onTask(
+    "task.update",
+    "Changes some fields of a task, keeping the others; null removes an optional field.",
+    {
+        fields: obj({
+            type: TASK_TYPE,
+            start: orNull(VALUE),
+            end: orNull(VALUE),
+            progress: orNull(PROGRESS),
+            expanded: orNull(BOOLEAN),
+            manual: orNull(BOOLEAN),
+            kind: orNull(STRING),
+            data: DATA,
+            ...NULLABLE_FLAGS,
+        }),
+    },
+    ["fields"],
+    "editable",
+    (task, { taskId, fields }, d) => {
         const next = merge(task, fields);
-        if (next.type !== task.type) {
-            if (d.index().kids.get(taskId)?.length)
-                return refuse("has-children", taskId);
-            if (
-                next.type === "summary" &&
+        return next.type !== task.type && d.index().kids.get(taskId)?.length
+            ? refuse("has-children", taskId)
+            : next.type === "summary" &&
+                task.type !== "summary" &&
                 d.links.some(
                     (l) => l.fromTaskId === taskId || l.toTaskId === taskId,
                 )
-            ) {
-                return refuse("linked", taskId);
-            }
-        }
-        const bad = invalid(taskIssues(next, "/fields", d.resolved().timeZone));
-        if (bad) return bad;
-        d.put(next);
-        return ok({ taskId });
+              ? refuse("linked", taskId)
+              : (invalid(taskIssues(next, "/fields", d.resolved().timeZone)) ??
+                d.put(next));
     },
-});
+);
 
-export const taskMove = defineCommand({
-    name: "task.move",
-    description:
+export const taskMove = {
+    ...onTask(
+        "task.move",
         "Moves a task keeping its duration: to a start, or by days (keeping the wall clock) and minutes. A summary moves its whole subtree.",
-    payloadSchema: {
-        anyOf: [
-            obj({ taskId: ID, start: VALUE }, ["taskId", "start"]),
-            obj(
-                { taskId: ID, delta: obj({ days: INTEGER, minutes: INTEGER }) },
-                ["taskId", "delta"],
-            ),
-        ],
-    },
-    resultSchema: obj({ taskIds: IDS }, ["taskIds"]),
-    reduce(payload: P<"task.move">, { d, f }) {
-        const task = lookup(d, payload.taskId);
-        if (failed(task)) return task;
-        const denied = permit(d, task, "movable");
-        if (denied) return denied;
-        const zone = d.resolved().timeZone;
-        const ids = (
-            task.type === "summary" ? descendantsOf(d, task.id) : [task.id]
-        ).filter((id) => d.task(id)?.type !== "summary");
-        const spans = ids.map((id) => spanOf(d.task(id) as GanttTask, zone));
-        const first = Math.min(...spans.map((span) => span?.start ?? Infinity));
-        if (first === Infinity) return refuse("no-dates", task.id);
-        let shift = (t: number) => t;
-        if ("start" in payload) {
-            const target = parseValue(payload.start, zone);
+        { start: VALUE, delta: obj({ days: INTEGER, minutes: INTEGER }) },
+        [],
+        "movable",
+        (task, payload, d) => {
+            const zone = d.resolved().timeZone;
+            const ids = (
+                task.type === "summary" ? descendantsOf(d, task.id) : [task.id]
+            ).filter((id) => d.task(id)?.type !== "summary");
+            const spans = ids.map((id) =>
+                spanOf(d.task(id) as GanttTask, zone),
+            );
+            const first = Math.min(
+                ...spans.map((span) => span?.start ?? Infinity),
+            );
+            const target =
+                payload.start === undefined
+                    ? first
+                    : parseValue(payload.start, zone);
+            if (
+                (payload.start === undefined) ===
+                (payload.delta === undefined)
+            ) {
+                return fail("invalid_payload", "takes a start or a delta", "");
+            }
             if (target === undefined)
                 return fail("invalid_payload", "is not a date", "/start");
-            shift = (t) => shiftValue(t, target - first, zone);
-        } else {
-            const { days = 0, minutes = 0 } = payload.delta;
-            shift = (t) =>
-                shiftValue(
-                    shiftValue(t, days * DAY, zone),
-                    minutes * MINUTE,
-                    zone,
+            if (first === Infinity) return refuse("no-dates", task.id);
+            const { days = 0, minutes = 0 } = payload.delta ?? {};
+            const shift = (t: number) =>
+                [target - first, days * DAY, minutes * MINUTE].reduce(
+                    (v, delta) => shiftValue(v, delta, zone),
+                    t,
                 );
-        }
-        const time = f.time?.(d.settings);
-        ids.forEach((id, i) => {
-            const span = spans[i];
-            const one = d.task(id) as GanttTask;
-            if (!span) return;
-            const start = time
-                ? time.startAt(shift(span.start))
-                : shift(span.start);
-            const end =
-                one.type === "milestone"
-                    ? undefined
-                    : time
-                      ? time.moveEnd(span.start, span.end, start)
-                      : shift(span.end);
-            d.put({
-                ...one,
-                start:
-                    "start" in payload && one === task && !time
-                        ? payload.start
-                        : formatValue(start, zone, isDay(one.start ?? "")),
-                ...(end === undefined
-                    ? {}
-                    : { end: formatValue(end, zone, isDay(one.end ?? "")) }),
+            const time = d.time();
+            ids.forEach((id, i) => {
+                const span = spans[i];
+                const one = d.task(id) as GanttTask;
+                if (!span) return;
+                const start = time.startAt(shift(span.start));
+                d.put({
+                    ...one,
+                    start: formatValue(start, zone, isDay(one.start ?? "")),
+                    ...(one.type === "milestone"
+                        ? {}
+                        : {
+                              end: formatValue(
+                                  time.moveEnd(span.start, span.end, start),
+                                  zone,
+                                  isDay(one.end ?? ""),
+                              ),
+                          }),
+                });
             });
-        });
-        return ok({ taskIds: ids });
-    },
-});
-
-export const taskResize = defineCommand({
-    name: "task.resize",
-    description:
-        "Moves the start or the end of a task to a date, keeping the other. A summary or a milestone cannot be resized.",
-    payloadSchema: obj(
-        { taskId: ID, edge: { enum: ["start", "end"] }, to: VALUE },
-        ["taskId", "edge", "to"],
+            return ok({ taskIds: ids });
+        },
     ),
-    resultSchema: TASK_RESULT,
-    reduce({ taskId, edge, to }: P<"task.resize">, { d }) {
-        const task = lookup(d, taskId);
-        if (failed(task)) return task;
-        if (task.type !== "task") return refuse(task.type, taskId);
-        const denied = permit(d, task, "resizable");
-        if (denied) return denied;
+    resultSchema: obj({ taskIds: IDS }, ["taskIds"]),
+};
+
+export const taskResize = onTask(
+    "task.resize",
+    "Moves the start or the end of a task to a date, keeping the other.",
+    { edge: { enum: ["start", "end"] }, to: VALUE },
+    ["edge", "to"],
+    "resizable",
+    (task, { edge, to }, d) => {
         const next = { ...task, [edge]: to };
         const [bad] = taskIssues(next, "", d.resolved().timeZone);
-        if (bad) return fail("invalid_payload", bad.message, "/to");
-        d.put(next);
-        return ok({ taskId });
+        return bad ? fail("invalid_payload", bad.message, "/to") : d.put(next);
     },
-});
+    ["task"],
+);
 
-export const taskSetProgress = defineCommand({
-    name: "task.set-progress",
-    description:
-        "Sets a task's progress, from 0 to 1 (not a summary's or a milestone's).",
-    payloadSchema: obj({ taskId: ID, progress: PROGRESS }, [
-        "taskId",
-        "progress",
-    ]),
-    resultSchema: TASK_RESULT,
-    reduce({ taskId, progress }: P<"task.set-progress">, { d }) {
-        const task = lookup(d, taskId);
-        if (failed(task)) return task;
-        if (task.type !== "task") return refuse(task.type, taskId);
-        const denied = permit(d, task);
-        if (denied) return denied;
-        d.put({ ...task, progress });
-        return ok({ taskId });
-    },
-});
+export const taskSetProgress = onTask(
+    "task.set-progress",
+    "Sets a task's progress, from 0 to 1.",
+    { progress: PROGRESS },
+    ["progress"],
+    "editable",
+    (task, { progress }, d) => d.put({ ...task, progress }),
+    ["task"],
+);
 
-export const taskRemove = defineCommand({
-    name: "task.remove",
-    description:
+export const taskRemove = {
+    ...onTask(
+        "task.remove",
         "Removes a task with its whole branch and every link touching them.",
-    payloadSchema: obj({ taskId: ID }, ["taskId"]),
+        {},
+        [],
+        "deletable",
+        (_, { taskId }, d) => {
+            const gone = new Set([taskId, ...descendantsOf(d, taskId)]);
+            const linkIds: string[] = [];
+            const links: GanttLink[] = [];
+            for (const link of d.links) {
+                if (gone.has(link.fromTaskId) || gone.has(link.toTaskId))
+                    linkIds.push(link.id);
+                else links.push(link);
+            }
+            d.setTasks(d.tasks.filter((one) => !gone.has(one.id)));
+            d.setLinks(links);
+            return ok({ taskIds: [...gone], linkIds });
+        },
+    ),
     resultSchema: obj({ taskIds: IDS, linkIds: IDS }, ["taskIds", "linkIds"]),
-    reduce({ taskId }: P<"task.remove">, { d }) {
-        const task = lookup(d, taskId);
-        if (failed(task)) return task;
-        const denied = permit(d, task, "deletable");
-        if (denied) return denied;
-        const gone = new Set([taskId, ...descendantsOf(d, taskId)]);
-        const linkIds: string[] = [];
-        const links: GanttLink[] = [];
-        for (const link of d.links) {
-            if (gone.has(link.fromTaskId) || gone.has(link.toTaskId))
-                linkIds.push(link.id);
-            else links.push(link);
-        }
-        d.setTasks(d.tasks.filter((one) => !gone.has(one.id)));
-        d.setLinks(links);
-        return ok({ taskIds: [...gone], linkIds });
-    },
-});
+};
 
-export const taskSetExpanded = defineCommand({
-    name: "task.set-expanded",
-    description:
-        "Expands or collapses a summary (a view change, allowed when readonly).",
-    payloadSchema: obj({ taskId: ID, expanded: BOOLEAN }, [
-        "taskId",
-        "expanded",
-    ]),
-    resultSchema: TASK_RESULT,
-    reduce({ taskId, expanded }: P<"task.set-expanded">, { d }) {
-        const task = lookup(d, taskId);
-        if (failed(task)) return task;
-        if (task.type !== "summary") return refuse("not-summary", taskId);
-        if ((task.expanded ?? true) !== expanded) d.put({ ...task, expanded });
-        return ok({ taskId });
-    },
-});
+export const taskSetExpanded = onTask(
+    "task.set-expanded",
+    "Expands or collapses a summary (a view change, allowed when readonly).",
+    { expanded: BOOLEAN },
+    ["expanded"],
+    "",
+    (task, { expanded }, d) =>
+        (task.expanded ?? true) === expanded
+            ? undefined
+            : d.put({ ...task, expanded }),
+    ["summary"],
+);
 
-export const taskSetData = defineCommand({
-    name: "task.set-data",
-    description: "Replaces a task's data (any JSON).",
-    payloadSchema: obj({ taskId: ID, data: DATA }, ["taskId", "data"]),
-    resultSchema: TASK_RESULT,
-    reduce({ taskId, data }: P<"task.set-data">, { d }) {
-        const task = lookup(d, taskId);
-        if (failed(task)) return task;
-        const denied = permit(d, task);
-        if (denied) return denied;
-        d.put({ ...task, data } as GanttTask);
-        return ok({ taskId });
-    },
-});
+export const taskSetData = onTask(
+    "task.set-data",
+    "Replaces a task's data (any JSON).",
+    { data: DATA },
+    ["data"],
+    "editable",
+    (task, { data }, d) => d.put({ ...task, data } as GanttTask),
+);
 
-export const taskSetFlags = defineCommand({
-    name: "task.set-flags",
-    description:
-        "Sets a task's permission flags; null removes one (its editable, then settings.readonly, decide).",
-    payloadSchema: obj({ taskId: ID, flags: obj(NULLABLE_FLAGS) }, [
-        "taskId",
-        "flags",
-    ]),
-    resultSchema: TASK_RESULT,
-    reduce({ taskId, flags }: P<"task.set-flags">, { d }) {
-        const task = lookup(d, taskId);
-        if (failed(task)) return task;
-        if (d.resolved().readonly) return refuse("readonly");
-        d.put(merge(task, flags));
-        return ok({ taskId });
-    },
-});
+export const taskSetFlags = onTask(
+    "task.set-flags",
+    "Sets a task's permission flags; null removes one.",
+    { flags: obj(NULLABLE_FLAGS) },
+    ["flags"],
+    "",
+    (task, { flags }, d) =>
+        d.resolved().readonly ? refuse("readonly") : d.put(merge(task, flags)),
+);

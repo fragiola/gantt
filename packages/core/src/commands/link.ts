@@ -8,6 +8,7 @@ import {
 } from "../document/validate-gantt";
 import type { Draft } from "../model/draft";
 import { ID, LINK_FIELDS, obj, orNull } from "../schema/fragments";
+import { freeze } from "../state/state";
 import { defineCommand, fail, invalid, missing, ok, refuse } from "./define";
 import { failed, lookup, permit } from "./rules";
 import type { CommandResult, CoreCommands } from "./types";
@@ -81,7 +82,7 @@ export const linkAdd = defineCommand({
         const id = link.id ?? d.ids.next("link", (id) => !!d.link(id));
         if (d.link(id))
             return fail("invalid_payload", "is a duplicate id", "/link/id");
-        d.setLinks([...d.links, Object.freeze({ ...link, id })]);
+        d.setLinks([...d.links, freeze({ ...link, id })]);
         return ok({ id });
     },
 });
@@ -111,9 +112,7 @@ export const linkUpdate = defineCommand({
                 featureFieldIssues(fields, "links", f.installed, "/fields"),
             ) ?? refusal(d, next, others, "");
         if (bad) return bad;
-        d.setLinks(
-            d.links.map((one) => (one === link ? Object.freeze(next) : one)),
-        );
+        d.setLinks(d.links.map((one) => (one === link ? freeze(next) : one)));
         return ok({ linkId });
     },
 });

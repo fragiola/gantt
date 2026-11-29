@@ -356,7 +356,7 @@ describe("expand, data and flags", () => {
         expect(model.get("rows").map((row) => row.taskId)).toEqual(["p", "m"]);
         expect(
             model.run("task.set-expanded", { taskId: "a", expanded: false }),
-        ).toEqual(refused("not-summary"));
+        ).toEqual(refused("task"));
     });
 
     it("replaces data and sets flags; null removes a flag", () => {

@@ -9,6 +9,7 @@ import {
     SETTINGS_FIELDS,
     STRING,
 } from "../schema/fragments";
+import { freeze } from "../state/state";
 import { defineCommand, fail, invalid, ok } from "./define";
 import { merge } from "./rules";
 import type { CoreCommands } from "./types";
@@ -36,8 +37,14 @@ export const settingsSet = defineCommand({
     payloadSchema: obj({ settings: obj(NULLABLE_SETTINGS) }, ["settings"]),
     resultSchema: obj({ settings: obj(SETTINGS_FIELDS) }, ["settings"]),
     reduce({ settings }: P<"settings.set">, { d, f }) {
-        const next = Object.freeze(merge(d.settings, settings));
-        const bad = invalid(settingsIssues(next, f.installed, "/settings"));
+        const next = freeze(merge(d.settings, settings));
+        const bad = invalid(
+            settingsIssues(
+                next as Record<string, unknown>,
+                f.installed,
+                "/settings",
+            ),
+        );
         if (bad) return bad;
         d.settings = next;
         return ok({ settings: next });
@@ -54,7 +61,7 @@ export const viewSetRange = defineCommand({
         if (range && !rangeOk(range, d.resolved().timeZone)) {
             return fail("invalid_payload", "must be a valid range", "/range");
         }
-        d.view = Object.freeze(range ? { range } : {});
+        d.view = freeze(range ? { range } : {});
         return ok({ range });
     },
 });

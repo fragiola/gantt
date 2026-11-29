@@ -74,6 +74,10 @@ export interface CoreQueries<T extends GanttTypes = AnyTypes> {
         payload: { readonly linkId: string };
         result: LinkPath | undefined;
     };
+    "task-links-by": {
+        payload: { readonly taskId: string };
+        result: readonly GanttLink[];
+    };
     "links-in-rows": {
         payload: { readonly from: number; readonly to: number };
         result: readonly string[];

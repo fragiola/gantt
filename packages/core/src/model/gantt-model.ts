@@ -74,7 +74,7 @@ function frozenCopy<V>(value: V): V {
         ? ([] as never)
         : {};
     for (const key in value) copy[key] = frozenCopy(value[key]);
-    return Object.freeze(copy) as V;
+    return freeze(copy) as V;
 }
 
 /**
@@ -260,6 +260,7 @@ export function createGanttModel<
             derived.index(),
             dryRun ? ids.clone() : ids,
             now,
+            composed.time,
         );
         const steps: BatchStep[] = [];
         if (dryRun) dry++;
@@ -334,7 +335,13 @@ export function createGanttModel<
     }
 
     // the rules once at creation (scheduleOnLoad, a selection of tasks that exist)
-    const load = createDraft(committed, derived.index(), ids, now);
+    const load = createDraft(
+        committed,
+        derived.index(),
+        ids,
+        now,
+        composed.time,
+    );
     const refused = rules(load, true);
     if (refused && !refused.ok) {
         throw new GanttValidationError([
