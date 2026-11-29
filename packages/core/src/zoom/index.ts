@@ -105,7 +105,9 @@ export function zoom(options: ZoomOptions = {}): GanttFeature<"zoom"> {
                 level,
                 // a cell width set at load is kept when its level holds it (E24)
                 cellWidth:
-                    found === level && width !== undefined
+                    width !== undefined &&
+                    width >= at.minCellWidth &&
+                    width <= at.maxCellWidth
                         ? width
                         : at.cellWidth,
             });
