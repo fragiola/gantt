@@ -17,8 +17,27 @@ const TIMED =
 /** Whether a document value is day-precision (`YYYY-MM-DD`). */
 export const isDay = (text: string): boolean => text.length === 10;
 
-/** A document value on the axis of `zone`, or `undefined` when it is not a valid date or date-time. */
+const parsed = new Map<string, Map<string, number | undefined>>();
+
+/**
+ * A document value on the axis of `zone`, or `undefined` when it is not a valid date or date-time.
+ * Cached per value and zone: a document repeats its dates.
+ */
 export function parseValue(text: string, zone: string): number | undefined {
+    let cache = parsed.get(zone);
+    if (!cache || cache.size > 50000) {
+        cache = new Map();
+        parsed.set(zone, cache);
+    }
+    let value = cache.get(text);
+    if (value === undefined && !cache.has(text)) {
+        value = parse(text, zone);
+        cache.set(text, value);
+    }
+    return value;
+}
+
+function parse(text: string, zone: string): number | undefined {
     if (isDay(text)) {
         const match = /^(\d{4})-(\d\d)-(\d\d)$/.exec(text);
         if (!match) return undefined;

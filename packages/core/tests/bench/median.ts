@@ -24,3 +24,19 @@ export function median(
         console.log(`bench ${label}: ${ms.toFixed(3)} ms (median of ${runs})`);
     return ms;
 }
+
+/**
+ * Holds a timing to its target locally. On a shared CI runner (`CI` set) timings are noisy: the
+ * bench reports its median there and the deterministic work-count tests are the gate
+ * (`architecture/size-and-performance.md#enforcement`).
+ */
+export function budget(ms: number, target: number): void {
+    const env = (
+        globalThis as { process?: { env: Record<string, string | undefined> } }
+    ).process?.env;
+    if (env?.CI) return;
+    if (ms > target)
+        throw new Error(
+            `${ms.toFixed(3)} ms is over its target of ${target} ms`,
+        );
+}

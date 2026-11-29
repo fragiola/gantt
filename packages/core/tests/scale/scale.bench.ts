@@ -1,9 +1,9 @@
 // Bench: the cells of a 3-row scale for a window 4000 px wide (Issue #2: ≤ 0.5 ms).
-import { expect, test } from "vitest";
+import { test } from "vitest";
 import { DAY } from "../../src/dates/plain-date";
 import { axisOf } from "../../src/scale/axis";
 import { type ScaleRow, scaleCells } from "../../src/scale/cells";
-import { median } from "../bench/median";
+import { budget, median } from "../bench/median";
 
 test("scale cells: 3 rows, a 4000 px window, ≤ 0.5 ms", () => {
     const rows: ScaleRow[] = [
@@ -27,5 +27,5 @@ test("scale cells: 3 rows, a 4000 px window, ≤ 0.5 ms", () => {
         },
         { label: "scale cells (3 rows, 4000 px)" },
     );
-    expect(ms).toBeLessThan(0.5);
+    budget(ms, 0.5);
 });
