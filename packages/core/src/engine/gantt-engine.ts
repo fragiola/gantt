@@ -350,8 +350,14 @@ export function createGanttEngine<
             return;
         if (take("guardKeydown", event) || take("keydown", event) || !focus)
             return;
+        // in a right-to-left page Left and Right follow the reading order (APG)
+        const key = rtl
+            ? ({ ArrowLeft: "ArrowRight", ArrowRight: "ArrowLeft" }[
+                  event.key
+              ] ?? event.key)
+            : event.key;
         const move = keyMove(
-            event.key,
+            key,
             event.ctrlKey || event.metaKey,
             focus,
             rows(),

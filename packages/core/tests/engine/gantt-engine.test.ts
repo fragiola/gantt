@@ -249,6 +249,25 @@ describe("the treegrid's focus (D12)", () => {
         expect(m.model.is("task-expanded", { taskId: "s" })).toBe(false);
     });
 
+    it("follows the reading order in a right-to-left page: Left expands and moves into the cells", () => {
+        const m = mount(
+            doc([
+                summary("s", { expanded: false }),
+                task("a", dayOf(0), dayOf(1), { parentId: "s" }),
+            ]),
+            { rtl: true, engine: { columns: 2 } },
+        );
+        m.engine.run("focus-task", { taskId: "s" });
+        m.flush();
+        m.key("ArrowLeft");
+        expect(m.model.is("task-expanded", { taskId: "s" })).toBe(true);
+        m.key("ArrowLeft");
+        expect(m.engine.get("focus")).toEqual({ taskId: "s", column: 1 });
+        m.key("ArrowRight");
+        m.key("ArrowRight");
+        expect(m.model.is("task-expanded", { taskId: "s" })).toBe(false);
+    });
+
     it("emits task-click and link-click on taps", () => {
         const m = mount(flat(3));
         const events: string[] = [];
