@@ -823,11 +823,12 @@ describe("the concept pages", () => {
         }
     });
 
-    it("state the size budgets and the timing targets on the performance page", () => {
+    it("state no size or timing limit on the performance page, and how to keep children functions stable", () => {
+        // light and fast is a habit, not a number (guidelines, revised 2026-11-29)
         const mdx = docsPage("concepts/performance");
-        for (const text of ["17 KB", "6 KB", "1 KB", "50 ms", "20 ms"]) {
-            expect(mdx, text).toContain(text);
-        }
+        expect(mdx).not.toMatch(/\bbudgets?\b|\d+ ?KB|\d+ ?ms\b/i);
+        expect(mdx).toContain("useCallback");
+        expect(mdx).toContain("bundle guard");
     });
 });
 

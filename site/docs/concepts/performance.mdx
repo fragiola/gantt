@@ -1,39 +1,27 @@
 ---
 title: Performance
-description: The size budgets each entry meets, the timings the examples are held to, and how to keep your children functions from re-rendering rows.
+description: How the chart stays light and fast, what each change re-renders, and how to keep your children functions from re-rendering rows.
 ---
 
-Light and fast are the library's first requirements, set before any code and checked on every
-pull request.
+Light and fast are the library's first habits, kept on every change: work proportional to what
+changed, never to the whole chart.
 
 ## Size
 
-Each entry has a gzip budget (bundled and minified, as your bundler ships it). Going over fails
-the build.
+No feature's code is in a main entry: a chart that never drags ships none of the drag code, and a
+bundle guard checks it on every build. The core has no runtime dependency; the React package
+depends only on the core and its React peers. Each build reports every entry's size (bundled and
+minified, gzipped).
 
-| entry | budget |
-| --- | --- |
-| `@fragiola/gantt` (the core's main entry) | 17 KB |
-| `@fragiola/gantt-react` (the primitives, without the core and React) | 6 KB |
-| each React feature entry (without the core's feature) | 1 KB |
-| each core feature entry | 1 to 4 KB |
+## What stays fast at ten thousand tasks
 
-No feature's code is in a main entry: a chart that never drags ships none of the drag code. The
-core has no runtime dependency; the React package depends only on the core and its React peers.
-
-## Timings
-
-The examples are measured in a browser with the CPU slowed four times (budgets doubled in CI):
-
-| measure | target |
-| --- | --- |
-| scrolling the 10,000-task, 10,000-link project | no long task over 50 ms |
-| a frame while dragging a bar | p95 at most 20 ms |
-| the drop, from the release to its paint | within 50 ms |
-| a zoom step, from the press to the new scale's paint | within 50 ms |
-
-The core's hot paths have their own benches and deterministic work counts (a drag frame touches
-only the bar, its links and its ancestors; a task update never visits every task).
+Rows, scale cells and links are virtualised by the core's engine: the DOM holds the window's rows
+(the viewport plus a few rows of overscan), its scale cells and its links, whatever the project's
+size. Links are culled through an index on their rows, so a scroll frame visits only candidates.
+During a drag the model is not changed: the preview is engine state, and the drop runs one command.
+The core's hot paths have deterministic work counts in its tests (a drag frame touches only the
+bar, its links and its ancestors; a task update never visits every task), and the examples report
+their timings in a browser with the CPU slowed four times.
 
 ## What re-renders
 

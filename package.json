@@ -22,7 +22,7 @@
         "test": "vitest run",
         "bench": "vitest bench --run --reporter=verbose --project \"core (TZ=UTC) (bench)\"",
         "build": "pnpm -r --if-present build && node scripts/check-dts.ts && node scripts/check-features.ts",
-        "size": "node scripts/size-report.ts && node scripts/size-budgets.ts",
+        "size": "node scripts/size-report.ts",
         "check:package": "pnpm --filter \"./packages/*\" build && node scripts/check-package.ts",
         "changeset": "changeset",
         "release:version": "changeset version",

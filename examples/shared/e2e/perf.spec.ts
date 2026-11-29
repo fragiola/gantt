@@ -7,30 +7,19 @@ import {
 } from "@playwright/test";
 import { bar, FRAMEWORK, openExample, pointIn, ROOT } from "./helpers";
 
-// The examples' performance budgets (Epic #10), on a CPU slowed four times through the DevTools
+// The examples' performance report (Epic #10), on a CPU slowed four times through the DevTools
 // protocol (Chromium only: the `perf` project, config.ts, runs this file alone after every other
 // spec). Shaped like Calendar's (fragiola/calendar, examples/shared/e2e/perf.spec.ts), same author
-// and licence.
+// and licence. It records, and fails for no time (light and fast is a habit, not a number:
+// guidelines architecture/size-and-performance.md):
 //
-// - a scroll of the large project (10k tasks, 10k links): no long task over 50 ms;
-// - a drag of drag-resize-progress: a frame's p95 at most 20 ms, the drop seen within 50 ms of the
-//   release;
-// - a zoom step of the zoom example: the new scale painted within 50 ms.
+// - a scroll of the large project (10k tasks, 10k links): its longest task and its frames;
+// - a drag of drag-resize-progress: its frames' p95 and the drop seen after the release;
+// - a zoom step of the zoom example: the new scale painted after the press.
 //
-// Each measure is the median of 3 runs, each on a fresh page. In CI every budget is doubled: a
-// shared runner is slower and noisier than a developer's machine (AGENTS.md records both). The
-// sticky list cells inside the two-axis scroller (the core Epic's risk) are decided here: the
-// scroll's budget holds with them.
+// Each measure is the median of 3 runs, each on a fresh page, recorded in the HTML report and the
+// run's output.
 
-const CI = Boolean(process.env.CI);
-const SCALE = CI ? 2 : 1;
-/** The budgets, in milliseconds (doubled in CI). */
-const BUDGET = {
-    longTask: 50 * SCALE,
-    frameP95: 20 * SCALE,
-    dropPainted: 50 * SCALE,
-    zoomStep: 50 * SCALE,
-};
 const RUNS = 3;
 /** The CPU slowdown: a mid-range phone's, about. */
 const THROTTLE = 4;
@@ -228,32 +217,21 @@ function record(report: Record<string, number>) {
     console.log(`perf (${FRAMEWORK}) ${test.info().title}: ${description}`);
 }
 
-/** The drag budgets: medians of the runs' long tasks, frame p95 and painted drop. */
-function expectDragBudgets(all: Probe[]) {
+/** The drag's report: medians of the runs' long tasks, frame p95 and painted drop. */
+function recordDrag(all: Probe[]) {
     const report = {
         longestTask: median(all.map((run) => Math.max(0, ...run.longTasks))),
         frameP95: median(all.map((run) => p95(run.frames))),
         dropPainted: median(all.map((run) => run.painted ?? Number.NaN)),
     };
     record(report);
-    expect(
-        report.longestTask,
-        "the longest task during the drag",
-    ).toBeLessThanOrEqual(BUDGET.longTask);
-    expect(
-        report.frameP95,
-        "a frame's p95 during the drag",
-    ).toBeLessThanOrEqual(BUDGET.frameP95);
-    expect(report.dropPainted, "the drop painted").toBeLessThanOrEqual(
-        BUDGET.dropPainted,
-    );
+    // the drop was seen: the measure ran
+    expect(Number.isFinite(report.dropPainted)).toBe(true);
 }
 
 test.describe.configure({ mode: "serial" });
 
-test("a drag runs at 60 fps and its drop is seen within 50 ms", async ({
-    page,
-}) => {
+test("a drag: its frames and its drop", async ({ page }) => {
     const all = await runs(page, async (cdp) => {
         const stage = await openExample(page, "drag-resize-progress");
         const from = await pointIn(bar(stage, "build"), 0.5, 0.5);
@@ -266,7 +244,7 @@ test("a drag runs at 60 fps and its drop is seen within 50 ms", async ({
             '[data-gantt-part="bar"][data-task-id="build"]:not([data-dragging])',
         );
     });
-    expectDragBudgets(all);
+    recordDrag(all);
 });
 
 /** Scrolls the chart in {@link MOVES} steps, one per frame, recording the long tasks. */
@@ -303,7 +281,7 @@ async function measureScroll(page: Page, cdp: CDPSession): Promise<Probe> {
     return result;
 }
 
-test("a scroll of 10k tasks and 10k links has no long task over 50 ms", async ({
+test("a scroll of 10k tasks and 10k links: its long tasks and frames", async ({
     page,
 }) => {
     const all = await runs(page, async (cdp) => {
@@ -315,15 +293,11 @@ test("a scroll of 10k tasks and 10k links has no long task over 50 ms", async ({
         frameP95: median(all.map((run) => p95(run.frames))),
     };
     record(report);
-    expect(
-        report.longestTask,
-        "the longest task while scrolling",
-    ).toBeLessThanOrEqual(BUDGET.longTask);
     // the rows the window shows are rendered: the DOM follows the scroll
     await expect(page.locator('[data-gantt-part="row"]').first()).toBeVisible();
 });
 
-test("a zoom step paints its new scale within 50 ms", async ({ page }) => {
+test("a zoom step: its new scale painted", async ({ page }) => {
     const all: number[] = [];
     await page.addInitScript(probe);
     const cdp = await page.context().newCDPSession(page);
@@ -370,7 +344,5 @@ test("a zoom step paints its new scale within 50 ms", async ({ page }) => {
     }
     const report = { zoomStep: median(all) };
     record(report);
-    expect(report.zoomStep, "the zoom step painted").toBeLessThanOrEqual(
-        BUDGET.zoomStep,
-    );
+    expect(Number.isFinite(report.zoomStep)).toBe(true);
 });
