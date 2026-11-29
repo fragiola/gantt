@@ -1,0 +1,39 @@
+---
+title: ProgressHandle
+description: A part of a bar that drag() takes a press on to set the task's progress, dragged along the bar. Place it at the progress yourself.
+---
+
+`ProgressHandle` is a `div` inside `Gantt.Bar`. A press and drag on it sets the progress from the pointer's place along the bar; the drop runs one `task.set-progress`.
+
+It comes from `@fragiola/gantt-react/drag`, with `drag()`.
+
+## Behaviour
+
+- Place it yourself, at the progress's end (`inset-inline-start: calc(var(--progress) * 100%)` from the bar's state).
+- `Gantt.Progress` follows it while it is dragged.
+- It is `aria-hidden`: set a progress from your own control with `task.set-progress`.
+
+It renders `data-gantt-part="progress-handle"`.
+
+## Usage
+
+```tsx
+import { Gantt } from "@fragiola/gantt-react";
+import { drag, ProgressHandle } from "@fragiola/gantt-react/drag";
+import type { CSSProperties } from "react";
+
+<Gantt.Bar style={(state) => ({ "--progress": state.progress }) as CSSProperties}>
+    <Gantt.Progress />
+    <ProgressHandle className="progress-handle" />
+</Gantt.Bar>;
+```
+
+## Props
+
+`ProgressHandleProps`; it also takes the [common props](/docs/api/root#common-props).
+
+| prop | type | description |
+| --- | --- | --- |
+| `children` | `ReactNode` | a grip of yours |
+
+Its state, `ProgressHandleState`, is empty.

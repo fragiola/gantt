@@ -1,0 +1,36 @@
+---
+title: LinkPreview
+description: The link being drawn, a path in the links' layer from its task's end to the pointer or to the target's end, marked when it is refused.
+---
+
+`LinkPreview` is rendered once inside `Gantt.Root` (with a `Gantt.Links`). While a link is drawn it renders a `path` in the links' SVG (a portal), and nothing otherwise.
+
+It comes from `@fragiola/gantt-react/linking`, with `linking()`.
+
+## Behaviour
+
+- It runs from its task's end to the pointer, or along the route to the target's end once one is aimed at.
+- `data-refused` when `model.can("link.add")` refuses the target; `data-task-id` is the predecessor.
+- `pointer-events: none`; style its stroke yourself.
+
+It renders `data-gantt-part="link-preview"`.
+
+## Usage
+
+```tsx
+import { linking, LinkPreview } from "@fragiola/gantt-react/linking";
+
+<LinkPreview className={(state) => (state.preview.refused ? "preview refused" : "preview")} />;
+```
+
+## Props
+
+`LinkPreviewProps`: no props of its own; it takes the [common props](/docs/api/root#common-props) and every SVG attribute.
+
+## State
+
+`LinkPreviewState`: what its `className`, `style` and `render` functions receive.
+
+| field | type | description |
+| --- | --- | --- |
+| `preview` | `LinkPreview` | the engine's preview: `fromTaskId`, `fromEnd`, `toTaskId`, `toEnd`, `points`, `refused` |

@@ -1,0 +1,48 @@
+---
+title: Reorder and indent
+description: Drag a row by its list cell to move its whole branch before, after or inside another, or move and indent it with Alt and the arrow keys.
+---
+
+`reorder()` (`@fragiola/gantt-react/reorder`) moves a task with its whole branch among its
+siblings, into a summary, or out of one.
+
+<Example id="reorder-and-indent" />
+
+## By pointer
+
+A drag that starts on a row's list cell (`Gantt.Cell`) moves the row. While it runs, the
+`DropIndicator` shows where it lands: a line before or after the target row
+(`data-drop-position="before"` or `"after"`), or over a summary it would go inside (`"inside"`),
+`data-refused` when the move is refused (into its own descendants). The release runs one
+`task.reorder`.
+
+```tsx
+import { Gantt } from "@fragiola/gantt-react";
+import { DropIndicator, reorder } from "@fragiola/gantt-react/reorder";
+
+const features = [reorder()] as const;
+
+<Gantt.Root defaultDocument={plan} features={features} aria-label="Plan">
+    <Gantt.Rows>{row}</Gantt.Rows>
+    <DropIndicator className="drop-line" />
+</Gantt.Root>;
+```
+
+```css
+.drop-line { border-block-start: 2px solid royalblue; }
+.drop-line[data-drop-position="inside"] { border: 2px dashed royalblue; }
+.drop-line[data-refused] { border-color: crimson; }
+```
+
+## By keyboard
+
+On a focused row: Alt+Up and Alt+Down move it among its siblings, Alt+Right indents it under its
+previous sibling (which must be a summary: a task is never turned into one), Alt+Left outdents it
+after its parent. In a right-to-left chart Right and Left follow the reading order.
+
+## The commands
+
+- `task.reorder` `{ taskId, to: { parentId?, index } }` moves the branch;
+- `task.indent` and `task.outdent` `{ taskId }`;
+- moving a task into its own descendants is refused (`descendant`). The lower-level `moveTask`
+  applies a move to a state of your own.

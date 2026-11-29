@@ -1,0 +1,63 @@
+---
+title: Dragging and resizing
+description: Move a bar, resize it from either end and drag its progress, by pointer, touch or keyboard; the chart previews the candidate and the drop runs one command.
+---
+
+`drag()` (`@fragiola/gantt-react/drag`) moves a bar by its body, resizes it by a `ResizeHandle`
+and sets its progress by a `ProgressHandle`. Place the handles yourself inside the bar.
+
+<Example id="drag-resize-progress" />
+
+```tsx
+import { Gantt } from "@fragiola/gantt-react";
+import { DragPreview, drag, ProgressHandle, ResizeHandle } from "@fragiola/gantt-react/drag";
+
+const features = [drag({ longPressDelay: 400 })] as const;
+
+function bar() {
+    return (
+        <Gantt.Bar className="bar">
+            <Gantt.Progress className="progress" />
+            <ResizeHandle edge="start" className="handle start" />
+            <ResizeHandle edge="end" className="handle end" />
+            <ProgressHandle className="progress-handle" />
+        </Gantt.Bar>
+    );
+}
+
+<Gantt.Root defaultDocument={plan} features={features} aria-label="Plan">
+    {/* the scale, the rows (with bar()), the links */}
+    <DragPreview className="tooltip">{({ preview }) => `${preview.start} → ${preview.end ?? ""}`}</DragPreview>
+</Gantt.Root>;
+```
+
+## While dragging
+
+- A mouse drag starts after 4 pixels; a touch needs a long press (`longPressDelay`, 500 ms) unless
+  the bar's cell has the focus. A press that never becomes a drag is a click (`onTaskClick`).
+- The model is not changed. The dragged bar, its links and its summaries follow the engine's
+  preview; the bar has `data-dragging`, and `data-refused` when the candidate breaks a rule.
+- Times snap to `settings.snap` (to working time with `workingTime()`); a resize from the start
+  moves freely over many cells; near an edge the chart scrolls.
+- Escape, a lost pointer capture or a cancelled pointer cancels; nothing changes.
+
+## The drop
+
+The release runs **one** command: `task.move` for the body, `task.resize` for a handle,
+`task.set-progress` for the progress handle. Middleware sees it, undo records it, a refused one
+leaves the task where it was. Moving a summary moves its whole branch.
+
+## Edit rules
+
+A task's flags decide what a gesture may do: `movable`, `resizable`, its `editable`, then
+`settings.readonly`. The commands enforce them, so a refused drop changes nothing, and the parts
+show them (`data-readonly`).
+
+<Example id="readonly" />
+
+## By keyboard
+
+On a focused timeline cell: Space grabs the bar (`data-grabbed`), Left and Right move it one snap
+step, Shift+Left and Shift+Right resize its end, Alt+Shift+Left and Alt+Shift+Right its start,
+Enter drops (the same command as a pointer drop), Escape cancels. Each step emits an `announce`
+event for your live region.

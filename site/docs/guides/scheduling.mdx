@@ -1,0 +1,46 @@
+---
+title: Auto-scheduling
+description: Schedule tasks as soon as their links allow, with a signed lag and manual tasks; every command reschedules only the changed tasks' successors.
+---
+
+`scheduling()` (`@fragiola/gantt-react/scheduling`) keeps every task as early as its links allow.
+For each link the successor's start (or end) is at least the predecessor's end (or start) plus the
+link's `lag`, in minutes (working minutes with `workingTime()`), and a negative lag is a lead.
+
+<Example id="auto-scheduling" />
+
+```tsx
+import { createGanttModel } from "@fragiola/gantt-react";
+import { scheduling } from "@fragiola/gantt-react/scheduling";
+
+const model = createGanttModel(
+    {
+        version: 1,
+        tasks: [
+            { id: "design", type: "task", start: "2026-12-01", end: "2026-12-04" },
+            { id: "build", type: "task", start: "2026-12-01", end: "2026-12-08" },
+        ],
+        links: [{ id: "l", fromTaskId: "design", toTaskId: "build", type: "finish-to-start", lag: 1440 }],
+    },
+    { features: [scheduling({ mode: "push", scheduleOnLoad: true })] },
+);
+
+model.get("task-by", { id: "build" })?.start; // "2026-12-05": a day after design ends
+```
+
+## After every command
+
+A rule runs after every command and reschedules **only the successors of what changed**, in
+topological order, in the same step: one commit, one event, one undo entry. Moving `design` a day
+later moves `build` a day later.
+
+- `mode: "push"` (default) only pushes successors later; `"strict"` also pulls them back to their
+  earliest date.
+- A task with `manual: true` is never moved.
+- Links cannot form a cycle (`link.add` refuses one), so every pass ends.
+
+## A full pass
+
+`project.schedule` reschedules every task (with an optional `mode`), and `scheduleOnLoad` does it
+when the model loads. It returns the moved tasks' ids. The pass is linear in tasks and links; the
+`schedule` function export runs the same pass over a state of your own.

@@ -1,0 +1,97 @@
+---
+title: The JSON document
+description: "The v1 document: tasks in a flat array with their parent, links between them, and the settings, each field with its meaning and its rules."
+---
+
+A chart is a `GanttDocument`: JSON-shaped, frozen once loaded, validated by `createGanttModel`
+and `validateGantt`, and given back by `model.get("gantt-json")`.
+
+```json
+{
+    "version": 1,
+    "tasks": [
+        { "id": "launch", "type": "summary" },
+        { "id": "design", "parentId": "launch", "type": "task", "start": "2026-12-01", "end": "2026-12-04", "progress": 0.5 },
+        { "id": "release", "type": "milestone", "start": "2026-12-11" }
+    ],
+    "links": [{ "id": "l1", "fromTaskId": "design", "toTaskId": "release", "type": "finish-to-start" }],
+    "settings": { "timeZone": "UTC", "cellWidth": 40 }
+}
+```
+
+## The document
+
+| field | description |
+| --- | --- |
+| `version` | `1` |
+| `tasks` | every task, in a flat array: sibling order is array order |
+| `links` | the dependency links (optional) |
+| `settings` | the settings (optional) |
+
+## A task
+
+`GanttTask<T>` is its own fields (`TaskFlags` included) and its kind and data, narrowed by your
+`GanttTypes` registry (`AnyTypes` when you declare none):
+
+| field | description |
+| --- | --- |
+| `id` | a string, unique (generated at load when absent) |
+| `parentId` | its parent, a summary; absent at the root |
+| `type` | a `TaskType`: `"task"`, `"summary"` or `"milestone"` |
+| `start` | `YYYY-MM-DD` or RFC 3339; absent on a summary (derived) |
+| `end` | exclusive; a task's only (after `start`) |
+| `progress` | 0–1 |
+| `expanded` | a summary's, default `true` |
+| `manual` | never moved by `scheduling()` |
+| `kind` | its kind in your registry |
+| `data` | your data, typed by its kind |
+| `baseline` | `{ start, end }`, with `baselines()` only |
+| `editable` | `false`: no editing command may change it |
+| `movable` | may it move |
+| `resizable` | may it be resized |
+| `linkable` | may links be added to it |
+| `deletable` | may it be removed |
+
+A flag absent defers to the task's `editable`, then to `settings.readonly`. A summary's dates are
+derived from its descendants (dates written on one are an issue); a summary with no dated
+descendant has no bar.
+
+## A link
+
+`GanttLink`:
+
+| field | description |
+| --- | --- |
+| `id` | a string, unique |
+| `fromTaskId` | the predecessor |
+| `toTaskId` | the successor |
+| `type` | a `LinkType`: `"finish-to-start"`, `"start-to-start"`, `"finish-to-finish"` or `"start-to-finish"` |
+| `lag` | signed minutes, with `scheduling()` only |
+
+A self-link, a duplicate (same from, to and type), a cycle and a missing task are issues, never
+repaired.
+
+## The settings
+
+`GanttSettings`, each optional:
+
+| field | description |
+| --- | --- |
+| `timeZone` | the display zone, IANA or `"UTC"` (default) |
+| `locale` | BCP 47, for the scale's labels (default `en-US`) |
+| `firstDayOfWeek` | 0 = Sunday (default 1) |
+| `scales` | the scale rows, top to bottom (default month over day) |
+| `cellWidth` | pixels per cell of the lowest row (default 40) |
+| `rowHeight` | pixels per row (default 36) |
+| `snap` | what moves and resizes snap to (default the lowest row) |
+| `range` | the span shown, a `GanttRange` (`start`, `end`); derived when absent |
+| `readonly` | refuses every editing command |
+| `workingTime` | with `workingTime()` only: `WorkingTimeSettings` |
+
+`WorkingTimeSettings`:
+
+| field | description |
+| --- | --- |
+| `weekdays` | the working days, 0 = Sunday |
+| `hours` | the working hours of a working day, `{ from, to }` as `HH:mm`; the whole day when absent |
+| `exceptions` | dates that differ from their weekday: `{ date, working, hours? }` |

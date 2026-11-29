@@ -1,0 +1,45 @@
+---
+title: ResizeHandle
+description: A part of a bar that drag() takes a press on to resize the task from its start or its end. Place it at the edge yourself.
+---
+
+`ResizeHandle` is a `div` inside `Gantt.Bar` (`data-edge="start"` or `"end"`). A press and drag on it resizes the task from that edge; the drop runs one `task.resize`.
+
+It comes from `@fragiola/gantt-react/drag`, with `drag()`.
+
+## Behaviour
+
+- Place it at the bar's edge yourself (`position: absolute`, a few pixels wide, `cursor: ew-resize`).
+- A resize from the start moves freely over many cells; both snap to `settings.snap`.
+- It is `aria-hidden`: the keyboard resizes a grabbed bar with Shift+arrows (its end) and Alt+Shift+arrows (its start).
+
+It renders `data-gantt-part="resize-handle"`.
+
+## Usage
+
+```tsx
+import { Gantt } from "@fragiola/gantt-react";
+import { drag, ResizeHandle } from "@fragiola/gantt-react/drag";
+
+<Gantt.Bar>
+    <ResizeHandle edge="start" className="handle start" />
+    <ResizeHandle edge="end" className="handle end" />
+</Gantt.Bar>;
+```
+
+## Props
+
+`ResizeHandleProps`; it also takes the [common props](/docs/api/root#common-props).
+
+| prop | type | description |
+| --- | --- | --- |
+| `edge` | `"start" \| "end"` | the edge it moves: the task's `start` or its `end` |
+| `children` | `ReactNode` | a grip of yours |
+
+## State
+
+`ResizeHandleState`: what its `className`, `style` and `render` functions receive.
+
+| field | type | description |
+| --- | --- | --- |
+| `edge` | `"start" \| "end"` | the edge it moves |

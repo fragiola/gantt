@@ -1,0 +1,42 @@
+---
+title: DragPreview
+description: "What a drag shows besides the bar that follows it: an element over the candidate span, for a ghost or a tooltip of the candidate dates."
+---
+
+`DragPreview` is rendered once, anywhere inside `Gantt.Root`. While a bar is dragged or grabbed, it renders a `div` over the candidate span in the rows' layer (a portal), and nothing otherwise.
+
+It comes from `@fragiola/gantt-react/drag`, with `drag()`.
+
+## Behaviour
+
+- It is placed at the candidate's row and span (structural style), `pointer-events: none`.
+- Its children are nodes, or a function of its state: the preview's candidate `start` and `end` (document values), its `mode` (`data-mode`: `move`, `start`, `end`, `progress`), `refused` (`data-refused`) and `grabbed` (`data-grabbed`).
+- It is `aria-hidden`: the keyboard drag announces through `onAnnounce`.
+
+It renders `data-gantt-part="drag-preview"`.
+
+## Usage
+
+```tsx
+import { drag, DragPreview } from "@fragiola/gantt-react/drag";
+
+<DragPreview className="tooltip">
+    {({ preview }) => `${preview.start} → ${preview.end ?? ""}`}
+</DragPreview>;
+```
+
+## Props
+
+`DragPreviewProps`; it also takes the [common props](/docs/api/root#common-props).
+
+| prop | type | description |
+| --- | --- | --- |
+| `children` | `ReactNode \| ((state: DragPreviewState) => ReactNode)` | its content: nodes, or a function of the preview |
+
+## State
+
+`DragPreviewState`: what its `className`, `style` and `render` functions receive.
+
+| field | type | description |
+| --- | --- | --- |
+| `preview` | `DragPreview` | the engine's preview: `taskId`, `mode`, `start`, `end`, `progress`, `bar`, `links`, `ancestors`, `refused`, `grabbed` |

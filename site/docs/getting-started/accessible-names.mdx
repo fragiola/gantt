@@ -1,0 +1,74 @@
+---
+title: Accessible names and the keyboard
+description: The names a chart needs from you (the treegrid, its rows and its cells), the one tab stop and the keys, and the announcements you word yourself.
+---
+
+The chart is one [APG treegrid](https://www.w3.org/WAI/ARIA/apg/patterns/treegrid/): the root has
+`role="treegrid"`, each visible task is a `row` with its level, position and expanded state, and
+its list cells and timeline cell are `gridcell`s. The library sets **no accessible name and no
+text**: the names are yours.
+
+<Example id="selection" />
+
+## The names you give
+
+- **The treegrid**: `aria-label` (or `aria-labelledby`) on `Gantt.Root`: "Release plan".
+- **A row**: its cells' content is what a screen reader hears. Put the task's name in the first
+  list cell, as text (visually hidden if you like).
+- **The timeline cell**: it holds the bar, which is a picture. Give the cell a name that says
+  what the bar shows: `aria-label="Build, 4 to 11 December, 60% done"`.
+- **The scale**: its rows are header rows (`role="row"`, `columnheader` cells): write each cell's
+  label as text. A list header (`role="columnheader"`) is yours, through `Gantt.ScaleRow`'s
+  `render`.
+- **Icon buttons** of your toolbar or your rows need `aria-label`.
+
+The toggle, the handles, the previews and the links' SVG are `aria-hidden`: every one has a
+keyboard equivalent on the cells.
+
+## One tab stop
+
+Tab enters the chart once: on the focused cell, or the first row's first cell. The keys then move
+a roving focus (`tabindex="0"` on one cell, `data-focused` on it and on its row):
+
+| key | does |
+| --- | --- |
+| Up / Down | the previous or next row, same column |
+| Page Up / Page Down | a page of rows |
+| Ctrl+Home / Ctrl+End | the first or last row |
+| Home / End | the row's first or last cell (End is the timeline cell) |
+| Right | expands a collapsed summary, or moves to the next cell; from the list's last cell, into the timeline cell |
+| Left | collapses an expanded summary, moves to the previous cell, or to the parent row |
+
+The features add their keys ([Keyboard](/docs/guides/keyboard)): Space on the timeline cell grabs
+a bar, Enter starts a link, Alt+arrows move and indent a row, Space toggles a selection.
+
+## Announcements
+
+A keyboard drag or a link drawn by keyboard emits an `announce` engine event (`onAnnounce` on the
+root) with what happened and the task's dates. Word it in your language and put it in a live region
+of yours:
+
+```tsx
+import { Gantt } from "@fragiola/gantt-react";
+import { useState } from "react";
+
+export function Announced({ model }: { model: Parameters<typeof Gantt.Root>[0]["model"] }) {
+    const [message, setMessage] = useState("");
+    return (
+        <>
+            <Gantt.Root
+                model={model}
+                aria-label="Plan"
+                onAnnounce={(event) =>
+                    setMessage(
+                        event.kind === "move" ? `Moved to ${event.start}` : event.kind,
+                    )
+                }
+            >
+                {/* … */}
+            </Gantt.Root>
+            <div role="status" aria-live="polite">{message}</div>
+        </>
+    );
+}
+```

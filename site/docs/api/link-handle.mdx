@@ -1,0 +1,44 @@
+---
+title: LinkHandle
+description: A part of a bar that linking() takes a press on to draw a link from the task's start or finish. Place it at that end yourself.
+---
+
+`LinkHandle` is a `div` inside `Gantt.Bar` (`data-end="start"` or `"finish"`). A press and drag on it draws a link to another bar; the two ends give the link's type.
+
+It comes from `@fragiola/gantt-react/linking`, with `linking()`.
+
+## Behaviour
+
+- Release on another bar's handle, or its body (the nearer end): the drop runs one `link.add`, unless `model.can` refuses it (a self-link, a duplicate, a cycle).
+- It is `aria-hidden`: Enter on a focused timeline cell starts a link by keyboard.
+
+It renders `data-gantt-part="link-handle"`.
+
+## Usage
+
+```tsx
+import { Gantt } from "@fragiola/gantt-react";
+import { LinkHandle, linking } from "@fragiola/gantt-react/linking";
+
+<Gantt.Bar>
+    <LinkHandle end="start" className="dot start" />
+    <LinkHandle end="finish" className="dot finish" />
+</Gantt.Bar>;
+```
+
+## Props
+
+`LinkHandleProps`; it also takes the [common props](/docs/api/root#common-props).
+
+| prop | type | description |
+| --- | --- | --- |
+| `end` | `"start" \| "finish"` | the task's end the link leaves from (or arrives at) |
+| `children` | `ReactNode` | a mark of yours |
+
+## State
+
+`LinkHandleState`: what its `className`, `style` and `render` functions receive.
+
+| field | type | description |
+| --- | --- | --- |
+| `end` | `"start" \| "finish"` | its end |

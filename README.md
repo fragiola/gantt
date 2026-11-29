@@ -12,7 +12,8 @@ dependencies, opt-in features, virtualised rows and time axis.
 | package | what it is |
 | --- | --- |
 | `@fragiola/gantt` | the framework-free core: the document, the model and its commands, the time scale, the layout, the engine and the opt-in features (`/selection`, `/drag`, `/linking`, `/zoom`, `/working-time`, `/scheduling`, `/critical-path`, `/baselines`, `/reorder`) |
-| `@fragiola/gantt-react`, `-vue`, `-angular` | the `Gantt.*` primitives, from their Epics |
+| `@fragiola/gantt-react` | the `Gantt.*` primitives and their hooks for React, one entry per feature with its parts, and the whole core re-exported |
+| `@fragiola/gantt-vue`, `-angular` | the `Gantt.*` primitives, from their Epics |
 
 The library is documented on [fragiola.com/gantt](https://fragiola.com/gantt) once it is ready; it
 is not published on npm yet.
@@ -22,6 +23,9 @@ is not published on npm yet.
 ```sh
 pnpm install
 pnpm check && pnpm typecheck && pnpm test && pnpm build && pnpm size && pnpm bench
+pnpm dev                                   # the playground: the examples, scenarios, fixtures
+pnpm e2e                                   # every Playwright suite (after pnpm build)
+pnpm site:export --base /gantt --out out   # the fragiola.com export (contract v1.8)
 ```
 
 The rules every change follows are in [`AGENTS.md`](AGENTS.md).

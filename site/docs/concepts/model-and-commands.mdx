@@ -1,0 +1,78 @@
+---
+title: The model and commands
+description: The chart is a JSON document in a model; every change is a command through one bus, and every question is a key on run, can, check, get or is.
+---
+
+The model (`createGanttModel`) holds the chart's state: a frozen, JSON-shaped object of tasks,
+links, settings and the view. It needs no DOM: it runs in Node, in a worker, in a test. A screen
+attaches an [engine](/docs/concepts/model-and-engine) to it; an assistant or a server may use it
+alone.
+
+<Example id="toolbar" />
+
+## Five verbs
+
+| verb | does |
+| --- | --- |
+| `model.run(command, payload)` | changes the chart: one command, through the middleware chain; returns `{ ok: true, value }` or `{ ok: false, error }`, never throws |
+| `model.can(command, payload)` | whether `run` would succeed now (nothing committed) |
+| `model.check(command, payload)` | what `run` would return, without committing |
+| `model.get(key, payload?)` | reads: a task, the rows, a bar, a link's path, the scale's cells, the JSON |
+| `model.is(key, payload?)` | a yes/no question: is a task expanded, visible, is the chart read-only |
+
+Plus `use` (a middleware), `subscribe` (every commit) and `dispatch` (untrusted JSON, validated
+first). The full list is on [The command bus](/docs/api/command-bus); every command, with its
+payload and result, on [Commands](/docs/api/commands).
+
+```tsx
+import { createGanttModel } from "@fragiola/gantt-react";
+
+const model = createGanttModel({
+    version: 1,
+    tasks: [{ id: "a", type: "task", start: "2026-12-01", end: "2026-12-03" }],
+});
+
+model.run("task.move", { taskId: "a", delta: { days: 2 } });
+model.can("task.resize", { taskId: "a", edge: "end", to: "2026-12-01" }); // false: end ≤ start
+model.get("task-by", { id: "a" }); // { id: "a", start: "2026-12-03", end: "2026-12-05", … }
+```
+
+## The rules live in the commands
+
+A gesture never writes the state: it runs a command, and the command applies the rules. A task's
+own flag wins (`movable: false`), then its `editable`, then `settings.readonly`; a refused command
+is `{ ok: false, error: { code: "refused", reason: "movable" } }`, and `model.can` answers the same,
+so a menu disables what it cannot do. Moving a summary moves its whole branch; resizing a summary
+or a milestone is refused; `link.add` refuses a self-link, a duplicate and a cycle. Nonsense is
+refused, never repaired.
+
+## Middleware
+
+`model.use(middleware)` sees every command, from a drag, a key, your code or `dispatch`. Return a
+result to veto it, change its payload, or call `next()`:
+
+```tsx
+import type { Middleware } from "@fragiola/gantt-react";
+
+// milestones are never removed, whoever asks
+const keepMilestones: Middleware = (context, next) => {
+    if (context.command === "task.remove") {
+        const { taskId } = context.payload as { taskId: string };
+        if (context.get("task-by", { id: taskId })?.type === "milestone") {
+            return { ok: false, error: { code: "vetoed", message: "milestones stay" } };
+        }
+    }
+    return next();
+};
+
+model.use(keepMilestones);
+```
+
+`model.subscribe(listener)` hears every commit, with its command, payload, result, the states
+before and after, and the `meta` the caller passed. Undo, persistence and syncing are built on it
+([Undo and redo](/docs/guides/undo), [Saving and restoring](/docs/guides/persistence)).
+
+## Batches
+
+`batch` runs several commands as one step: one commit, one event, one undo entry. A refused step
+refuses the batch.

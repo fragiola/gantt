@@ -1,0 +1,120 @@
+---
+title: Engine
+description: "createGanttEngine and the engine of one chart on screen: its verbs, its options, its host, its adapter, every key of get and is, and its events."
+---
+
+`createGanttEngine(model, options)` binds a model to one chart on screen. `Gantt.Root` creates
+and attaches it; you read it with `useGantt()` or a gantt ref. It changes the model only by
+running commands.
+
+```tsx
+import { useGantt } from "@fragiola/gantt-react";
+
+function Jump() {
+    const { engine } = useGantt();
+    return (
+        <button type="button" onClick={() => engine.run("scroll-to", { taskId: "build" })}>
+            Show the build
+        </button>
+    );
+}
+```
+
+## Members
+
+`GanttEngine<T, F>`:
+
+| member | description |
+| --- | --- |
+| `model` | its model |
+| `run` | a screen action below, never a command |
+| `can` | whether an action can run |
+| `check` | what `run` would return |
+| `get` | reads a key below |
+| `is` | asks a question below |
+| `subscribe` | listens to its events; returns the remover |
+| `adapter` | what only an adapter calls: the `EngineAdapter` |
+
+## Options
+
+`GanttEngineOptions`:
+
+| option | description |
+| --- | --- |
+| `host` | the host's members to use instead of the root's window's (tests) |
+| `overscanRows` | rows rendered beyond each edge (default 4) |
+| `overscanInline` | pixels of time beyond each edge (default 200) |
+| `columns` | the task list's column count (default 1) |
+| `scroll` | the offsets to start from, `{ inline, block }` (a replaced model's engine keeps its place) |
+
+`EngineHost`, the root's window's by default:
+
+| member | description |
+| --- | --- |
+| `frame` | runs a callback before the next paint |
+| `later` | runs a callback in some milliseconds; returns its canceller |
+| `ResizeObserver` | the observer the scroller is measured with |
+| `direction` | an element's computed direction |
+
+`EngineAdapter`:
+
+| member | description |
+| --- | --- |
+| `attach` | binds the engine to the root element: listeners, the observer, the measures |
+| `detach` | unbinds it; an active gesture cancels |
+| `configure` | `{ columns }` |
+
+## run
+
+`EngineActions`:
+
+| action | payload | does |
+| --- | --- | --- |
+| `"scroll-to"` | `{ taskId? , date? }` | scrolls a task's row and bar, or a date, into view |
+| `"focus-task"` | `{ taskId, column? }` | moves the roving focus |
+
+## get
+
+`EngineQueries`, and the features' engine keys:
+
+| key | result |
+| --- | --- |
+| `"viewport"` | the `Viewport`: `scrollInline`, `scrollBlock`, `width`, `height`, `header`, `list` |
+| `"window"` | the `GanttWindow`: `rowStart`, `rowEnd`, `timeStart`, `timeEnd`, overscan included |
+| `"visible-rows"` | the window's rows, `VisibleRow`s (`index`, `row`), the focused one pinned |
+| `"visible-cells"` | each scale row's cells in the window |
+| `"visible-links"` | the ids of the links in the window |
+| `"focus"` | the `Focus` (`taskId`, `column`), or `undefined` |
+| `"row-attributes-by"` | a row's record, the model's with the engine's state (`data-focused`, the features') |
+| `"bar-attributes-by"` | a bar's (`data-dragging`, …) |
+| `"gridcell-attributes-by"` | a list or timeline cell's: `role`, `aria-colindex`, `tabindex` |
+| `"root-attributes"` | the root's, with `aria-colcount` |
+| `"links-transform"` | the links layer's mirror in RTL |
+| `"drag-preview"` | `drag()`'s `DragPreview` |
+| `"link-preview"` | `linking()`'s `LinkPreview` |
+| `"drop-indicator"` | `reorder()`'s `DropIndicator` |
+
+## is
+
+| key | true when |
+| --- | --- |
+| `"task-focused"` | `{ taskId }` holds the focus |
+| `"rtl"` | the root is right-to-left |
+
+## Events
+
+`EngineEvent`:
+
+| event | when |
+| --- | --- |
+| `"change"` | the view changed (a scroll, a measure, the focus, a preview) |
+| `"task-click"` | a press on a task that did not become a gesture (`taskId`, `event`) |
+| `"link-click"` | a press on a link (`linkId`, `event`) |
+| `"announce"` | a keyboard gesture's step (`kind`, `taskId`, `start`, `end`, `linkId`) |
+
+## For a feature's engine part
+
+A feature's engine part receives an `EngineKit` (the model, the viewport, the axis, the focus,
+`point` for a `ContentPoint` of a client point, `target` for the `PartTarget` under an event,
+frames and timers) and returns an `EngineContribution`: keys, key handlers, presses returning a
+`Gesture` (`move`, `end`, `cancel`), taps, the wheel, attributes.

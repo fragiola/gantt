@@ -1,0 +1,57 @@
+---
+title: Gantt.ScaleRow
+description: "A row of the time scale: a header row as wide as the list and the axis, rendering only the cells in the engine's window."
+---
+
+`Gantt.ScaleRow` is one row of the scale (`role="row"`, `aria-rowindex`, `data-unit`). It calls your children function for each of its cells that meets the visible window, and positions them.
+
+## Behaviour
+
+- Its inline size is the list's width (measured) plus the axis's, so its cells line up with the bars.
+- Only the window's cells are rendered; a cell is the same object from one window to the next, so a scroll renders only the cells entering it. An upper row's first cell starts before the window.
+- Your list's header cells (a `role="columnheader"` with the column's name) go through `render`, before `props.children`.
+
+It renders `data-gantt-part="scale-row"`.
+
+## Usage
+
+```tsx
+import { Gantt, type ScaleCell } from "@fragiola/gantt-react";
+
+const label = (cell: ScaleCell) => cell.parts.map((part) => part.value).join("");
+
+function scaleCell(cell: ScaleCell) {
+    return <Gantt.ScaleCell cell={cell}>{label(cell)}</Gantt.ScaleCell>;
+}
+
+<Gantt.ScaleRow
+    index={index}
+    render={(props) => (
+        <div {...props}>
+            <div role="columnheader" className="list-header">Task</div>
+            {props.children}
+        </div>
+    )}
+>
+    {scaleCell}
+</Gantt.ScaleRow>;
+```
+
+## Props
+
+`ScaleRowProps`; it also takes the [common props](/docs/api/root#common-props).
+
+| prop | type | description |
+| --- | --- | --- |
+| `index` | `number` | its place among the scale rows: the `index` `Gantt.Scale` gives |
+| `children` | `(cell: ScaleCell) => ReactNode` | renders one cell (a `Gantt.ScaleCell`); pass a stable function |
+
+## State
+
+`ScaleRowState`: what its `className`, `style` and `render` functions receive.
+
+| field | type | description |
+| --- | --- | --- |
+| `index` | `number` | its place, 0 the top row |
+| `unit` | `string` | its unit: `hour`, `day`, `week`, `month`, `quarter` or `year` |
+| `step` | `number` | how many units a cell spans |

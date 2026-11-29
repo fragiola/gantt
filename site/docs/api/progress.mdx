@@ -1,0 +1,40 @@
+---
+title: Gantt.Progress
+description: A bar's progress as an inline size of its percentage, following the preview while the progress handle is dragged. Its look is yours.
+---
+
+`Gantt.Progress` shows the task's `progress` (0–1) as a `div` whose inline size is that percentage of the bar. Place it inside `Gantt.Bar`.
+
+## Behaviour
+
+- Its `inline-size` is `progress × 100%` (structural); its block size, colour and corners are yours.
+- While the progress handle is dragged it follows the preview.
+- It is `aria-hidden`: tell the progress as text in the row or the timeline cell's name.
+
+It renders `data-gantt-part="progress"`.
+
+## Usage
+
+```tsx
+import { Gantt } from "@fragiola/gantt-react";
+
+<Gantt.Bar>
+    <Gantt.Progress className="h-full rounded-[inherit] bg-palette-accent" />
+</Gantt.Bar>;
+```
+
+## Props
+
+`ProgressProps`; it also takes the [common props](/docs/api/root#common-props).
+
+| prop | type | description |
+| --- | --- | --- |
+| `children` | `ReactNode` | a label of yours |
+
+## State
+
+`ProgressState`: what its `className`, `style` and `render` functions receive.
+
+| field | type | description |
+| --- | --- | --- |
+| `progress` | `number` | the progress shown, 0–1 |

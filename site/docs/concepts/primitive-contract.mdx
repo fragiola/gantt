@@ -1,0 +1,61 @@
+---
+title: The primitive contract
+description: "What every part does the same way: render instead of asChild, ref as a prop, className and style from state, forwarded props, structural style only."
+---
+
+Every `Gantt.*` part, and every part of a feature entry, follows the same rules. Tests enforce
+each of them.
+
+## render, never asChild
+
+`render` replaces the element a part renders. An element is merged with the part's props:
+
+```tsx
+import { Gantt } from "@fragiola/gantt-react";
+
+<Gantt.Bar render={<button type="button" />} />;
+```
+
+A function receives the props to spread and the part's state:
+
+```tsx
+import { Gantt } from "@fragiola/gantt-react";
+
+<Gantt.Bar render={(props, state) => <div {...props} title={`${state.width}px`} />} />;
+```
+
+## ref is a plain prop
+
+`ref` is merged with the part's own (React 19): a ref object or a callback, inline or not.
+
+## Props are forwarded, handlers composed
+
+Every attribute you pass reaches the element. A handler you pass runs after the part's own
+(`onClick` on `Gantt.Toggle` runs after it toggled); class names are joined.
+
+## className and style take a value or a function
+
+```tsx
+import { Gantt } from "@fragiola/gantt-react";
+
+<Gantt.Row className={(state) => (state.selected ? "row selected" : "row")} style={(state) => ({ opacity: state.readonly ? 0.6 : 1 })} />;
+```
+
+## Structural style only
+
+A part writes only the style its layout needs: positions and sizes (`inset-inline-start`,
+`inline-size` of a bar), `position: sticky` on the list cells and the scale, `overflow: auto` on
+the root, `pointer-events` where hit-testing needs it. Your `style` never overrides those keys.
+Colours, borders, radii, fonts and spacing are yours. In a right-to-left page the engine mirrors
+the links' SVG with its own `transform`, which React never writes.
+
+## State through data-* and ARIA
+
+Boolean state is a `data-*` attribute present or absent (`data-selected`, `data-dragging`), never
+`"false"`; every element has its `data-gantt-part`
+([State and part attributes](/docs/concepts/state-attributes)).
+
+## No text, no names
+
+A part renders only its children. It sets no `aria-label` and no text: every name and every word
+is yours ([Accessible names and the keyboard](/docs/getting-started/accessible-names)).

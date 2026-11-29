@@ -1,0 +1,56 @@
+---
+title: Gantt.Links
+description: "The links' layer: one SVG over the rows, as wide as the axis, rendering only the links whose rows meet the window and calling your function per link."
+---
+
+`Gantt.Links` renders one `svg` over the rows and calls your children function once per visible link id. Place it inside `Gantt.Root`, after `Gantt.Rows`.
+
+## Behaviour
+
+- It is absolutely placed under the scale and after the list (both measured), as wide as the axis and as tall as the rows; `pointer-events: none` on the layer, a link is hit-tested itself.
+- Only the links whose rows meet the window are rendered (an interval index culls the rest).
+- Paths are logical points: in a right-to-left page the engine mirrors the layer with its own `transform`, which React never writes.
+- It is `aria-hidden`: the links are data your app tells. Add `<defs>` (an arrow marker) through `render`.
+
+It renders `data-gantt-part="links"`.
+
+## Usage
+
+```tsx
+import { Gantt } from "@fragiola/gantt-react";
+
+function link(linkId: string) {
+    return <Gantt.Link linkId={linkId} className="link" markerEnd="url(#arrow)" />;
+}
+
+<Gantt.Links
+    render={(props) => (
+        <svg {...props}>
+            <defs>
+                <marker id="arrow" viewBox="0 0 6 6" refX="6" refY="3" markerWidth="6" markerHeight="6" orient="auto">
+                    <path d="M0,0 L6,3 L0,6 z" />
+                </marker>
+            </defs>
+            {props.children}
+        </svg>
+    )}
+>
+    {link}
+</Gantt.Links>;
+```
+
+## Props
+
+`LinksProps`; it also takes the [common props](/docs/api/root#common-props).
+
+| prop | type | description |
+| --- | --- | --- |
+| `children` | `(linkId: string) => ReactNode` | renders one link by its id (a `Gantt.Link`); pass a stable function |
+
+## State
+
+`LinksState`: what its `className`, `style` and `render` functions receive.
+
+| field | type | description |
+| --- | --- | --- |
+| `linkCount` | `number` | the visible links' count |

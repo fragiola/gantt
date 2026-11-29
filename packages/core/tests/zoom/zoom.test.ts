@@ -76,4 +76,15 @@ describe("zoom() (D17)", () => {
             ),
         ).toBe(DEFAULT_LEVELS);
     });
+
+    it("keeps a cell width given at load at the level it is told to start at, when that level holds it", () => {
+        const at = (level: number, cellWidth: number) =>
+            createGanttModel(doc([], [], { cellWidth }), {
+                features: [zoom({ levels, level })],
+            }).get("zoom-level");
+        // 50 is held by both levels: the first would be chosen, the option wins and keeps it
+        expect(at(1, 50)).toEqual({ level: 1, cellWidth: 50 });
+        // 90 is not held by the level asked for: its own cell width
+        expect(at(1, 90)).toEqual({ level: 1, cellWidth: 30 });
+    });
 });

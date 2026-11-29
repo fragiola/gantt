@@ -1,0 +1,41 @@
+---
+title: Model and engine
+description: The model is the chart's data and rules; the engine is one chart on screen, holding the viewport, the virtual window, the focus and the gestures.
+---
+
+A chart has two halves:
+
+- **the model** (`createGanttModel`): the document, the commands and their rules, the summary
+  roll-up, the layout of rows and bars, the link paths and the scale's cells. Pure arithmetic over
+  a frozen state; no DOM.
+- **the engine** (`createGanttEngine(model)`): one chart on screen. It measures the scroller,
+  keeps the viewport and the virtual window, owns the treegrid's roving focus and keys, and turns
+  presses into gestures. It changes the model only by running commands.
+
+`Gantt.Root` creates the engine for its model and attaches it to its element. You rarely create
+one yourself; `useGantt()` and the gantt ref give you both.
+
+## What each holds
+
+| | model | engine |
+| --- | --- | --- |
+| state | tasks, links, settings, the range, the zoom level, the selection | the scroll offsets and the viewport's size, the focus, a gesture's preview |
+| reads | `model.get("rows")`, `"bar-by"`, `"link-path-by"`, `"scale-cells"` | `engine.get("window")`, `"visible-rows"`, `"visible-links"`, `"drag-preview"` |
+| changes | commands | screen actions: `scroll-to`, `focus-task` |
+| events | commits (`model.subscribe`) | `change`, `task-click`, `link-click`, `announce` (`engine.subscribe`) |
+
+View state that an assistant should be able to change without a screen (the range, the scales,
+the cell width, the zoom level) is model state. Scroll and size are the engine's.
+
+## During a gesture
+
+A drag never commits mid-gesture. The engine keeps the candidate as its own state
+(`engine.get("drag-preview")`: the bar's candidate span, its links' paths, its ancestors' spans),
+the parts render it, and the drop runs **one** command. A refused candidate is marked
+(`data-refused`) by asking `model.can`. So middleware, undo and persistence see one change per
+drop, never a frame.
+
+## One model, several charts
+
+A model may have several engines: two charts of one plan (a list-only and a chart-only view, a
+popout window). Each engine has its own scroll and focus; a command from one re-renders both.

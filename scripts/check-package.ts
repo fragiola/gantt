@@ -9,11 +9,16 @@
 // - the core's tarball exports every feature's subpath (`FEATURES` of `check-features.ts`), their
 //   `types` and `import` targets packed;
 // - the core's tarball installs in a scratch project outside the workspace, where Node imports its
-//   main entry and every feature entry, and loads a model with every feature and its engine.
+//   main entry and every feature entry, and loads a model with every feature and its engine;
+// - the React tarball installs in a scratch Vite + React app outside the workspace (the core's
+//   tarball standing in for its dependency), which imports every entry, renders a chart of every
+//   primitive and feature part typed by a registry, typechecks strictly (the published declarations
+//   included) and builds.
 //
-// A package other than the core fails until its Epic lists it here with its smoke app.
+// A package other than these fails until its Epic lists it here with its smoke app.
 import { execFileSync } from "node:child_process";
 import {
+    mkdirSync,
     mkdtempSync,
     readdirSync,
     readFileSync,
@@ -100,7 +105,7 @@ export function featureExportProblems(
 
 /** The packages/ directories this check does not know yet (an adapter before its smoke app). */
 export function unlistedPackages(dirs: readonly string[]): string[] {
-    return dirs.filter((dir) => dir !== "core");
+    return dirs.filter((dir) => dir !== "core" && dir !== "react");
 }
 
 function run(command: string, args: string[], cwd: string): void {
@@ -167,7 +172,7 @@ const model = createGanttModel(
         version: 1,
         tasks: [
             { id: "a", type: "task", start: "2026-12-01", end: "2026-12-03" },
-            { id: "b", type: "task", start: "2026-12-03", end: "2026-12-04" },
+            { id: "b", type: "task", start: "2026-12-03", end: "2026-12-04", kind: "phase" },
         ],
         links: [{ id: "l", fromTaskId: "a", toTaskId: "b", type: "finish-to-start" }],
     },
@@ -201,6 +206,168 @@ function coreSmoke(tarball: string): void {
     }
 }
 
+/**
+ * The React smoke app's main module: everything from the React package (the core included), each
+ * feature from its entry, a registry narrowing the tasks' data, every primitive and feature part.
+ */
+export function reactSmokeMain(): string {
+    const imports = FEATURES.map(
+        ({ subpath, factory }) =>
+            `import { ${factory} } from "@fragiola/gantt-react/${subpath}";`,
+    );
+    return `import {
+    createGanttModel,
+    Gantt,
+    type GanttTypes,
+    useGanttRef,
+    useGanttValue,
+} from "@fragiola/gantt-react";
+import { Baseline } from "@fragiola/gantt-react/baselines";
+import { DragPreview, ProgressHandle, ResizeHandle } from "@fragiola/gantt-react/drag";
+import { LinkHandle, LinkPreview } from "@fragiola/gantt-react/linking";
+import { DropIndicator } from "@fragiola/gantt-react/reorder";
+${imports.join("\n")}
+import { createRoot } from "react-dom/client";
+
+interface Types extends GanttTypes {
+    readonly kinds: { phase: { owner: string } };
+}
+
+const features = [${FEATURES.map(({ factory }) => `${factory}()`).join(", ")}] as const;
+const model = createGanttModel<Types, typeof features>(
+    {
+        version: 1,
+        tasks: [
+            { id: "a", type: "task", start: "2026-12-01", end: "2026-12-03", kind: "phase", data: { owner: "ana" } },
+            { id: "b", type: "task", start: "2026-12-03", end: "2026-12-04", kind: "phase" },
+        ],
+        links: [{ id: "l", fromTaskId: "a", toTaskId: "b", type: "finish-to-start" }],
+    },
+    { features },
+);
+
+function Level() {
+    const level = useGanttValue((m: typeof model) => m.get("zoom-level").level);
+    return <output>{level}</output>;
+}
+
+function App() {
+    const gantt = useGanttRef<Types, typeof features>();
+    return (
+        <Gantt.Root model={model} ganttRef={gantt} selected={[]} aria-label="Plan" style={{ height: 400 }}>
+            <Level />
+            <Gantt.Scale>
+                {(_row, index) => (
+                    <Gantt.ScaleRow index={index}>
+                        {(cell) => <Gantt.ScaleCell cell={cell}>{cell.parts.map((p) => p.value).join("")}</Gantt.ScaleCell>}
+                    </Gantt.ScaleRow>
+                )}
+            </Gantt.Scale>
+            <Gantt.Rows<Types>>
+                {(task) => (
+                    <Gantt.Row<Types> className={(state) => (state.selected ? "selected" : undefined)}>
+                        <Gantt.Cell>
+                            <Gantt.Toggle />
+                            {task.kind === "phase" ? task.data?.owner : task.id}
+                        </Gantt.Cell>
+                        <Gantt.TimelineCell>
+                            <Baseline />
+                            <Gantt.Bar render={(props, state) => <div {...props} title={String(state.width)} />}>
+                                <Gantt.Progress />
+                                <ResizeHandle edge="start" />
+                                <ResizeHandle edge="end" />
+                                <ProgressHandle />
+                                <LinkHandle end="finish" />
+                            </Gantt.Bar>
+                        </Gantt.TimelineCell>
+                    </Gantt.Row>
+                )}
+            </Gantt.Rows>
+            <Gantt.Links>{(linkId) => <Gantt.Link linkId={linkId} />}</Gantt.Links>
+            <DragPreview>{({ preview }) => preview.start}</DragPreview>
+            <LinkPreview />
+            <DropIndicator />
+        </Gantt.Root>
+    );
+}
+
+createRoot(document.getElementById("root") as HTMLElement).render(<App />);
+`;
+}
+
+/** The React smoke app's pins: the React package's own (its peers and its tools, exact). */
+function reactPins(): Record<string, string> {
+    return (
+        JSON.parse(
+            readFileSync(join(root, "packages/react/package.json"), "utf8"),
+        ) as { devDependencies: Record<string, string> }
+    ).devDependencies;
+}
+
+/** Installs the React tarball in a scratch Vite + React app, typechecks it and builds it. */
+function reactSmoke(core: string, react: string): void {
+    const app = mkdtempSync(join(tmpdir(), "gantt-smoke-react-"));
+    const pin = reactPins();
+    try {
+        const manifest = {
+            name: "gantt-smoke-react",
+            private: true,
+            type: "module",
+            dependencies: {
+                "@fragiola/gantt-react": `file:${react}`,
+                react: pin.react,
+                "react-dom": pin["react-dom"],
+            },
+            devDependencies: {
+                "@types/react": pin["@types/react"],
+                "@types/react-dom": pin["@types/react-dom"],
+                typescript: pin.typescript,
+                vite: pin.vite,
+            },
+        };
+        writeFileSync(join(app, "package.json"), JSON.stringify(manifest));
+        // the React tarball depends on the core at its own version, which the registry does not
+        // have: the packed core stands in for it (and the file keeps the app out of any workspace)
+        writeFileSync(
+            join(app, "pnpm-workspace.yaml"),
+            `overrides:\n  "@fragiola/gantt": "file:${core}"\n`,
+        );
+        writeFileSync(
+            join(app, "index.html"),
+            '<!doctype html>\n<html lang="en">\n<body>\n<div id="root"></div>\n<script type="module" src="/src/main.tsx"></script>\n</body>\n</html>\n',
+        );
+        // strict, with the published declarations checked too (no skipLibCheck)
+        writeFileSync(
+            join(app, "tsconfig.json"),
+            JSON.stringify({
+                compilerOptions: {
+                    target: "ES2022",
+                    lib: ["ES2022", "DOM", "DOM.Iterable"],
+                    module: "ESNext",
+                    moduleResolution: "bundler",
+                    jsx: "react-jsx",
+                    strict: true,
+                    noUncheckedIndexedAccess: true,
+                    verbatimModuleSyntax: true,
+                    noEmit: true,
+                    types: [],
+                },
+                include: ["src"],
+            }),
+        );
+        mkdirSync(join(app, "src"));
+        writeFileSync(join(app, "src/main.tsx"), reactSmokeMain());
+        run("pnpm", ["install", "--no-frozen-lockfile"], app);
+        run("pnpm", ["exec", "tsc", "--noEmit"], app);
+        run("pnpm", ["exec", "vite", "build", "--logLevel", "warn"], app);
+        console.log(
+            "check-package: react: the smoke app typechecks and builds",
+        );
+    } finally {
+        rmSync(app, { recursive: true, force: true, maxRetries: 5 });
+    }
+}
+
 function main() {
     const packs = mkdtempSync(join(tmpdir(), "gantt-pack-"));
     try {
@@ -212,13 +379,15 @@ function main() {
             );
         }
         const core = pack("core", packs);
-        const problems = lint("core", core);
+        const react = pack("react", packs);
+        const problems = [...lint("core", core), ...lint("react", react)];
         if (problems.length > 0) {
             throw new Error(
                 `The packed exports are wrong:\n${problems.join("\n")}`,
             );
         }
         coreSmoke(core);
+        reactSmoke(core, react);
         console.log("check-package: every package can be published");
     } finally {
         rmSync(packs, { recursive: true, force: true, maxRetries: 5 });

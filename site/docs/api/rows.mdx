@@ -1,0 +1,50 @@
+---
+title: Gantt.Rows
+description: "The rows' layer: as tall as every visible row, it renders only the rows in the engine's window and calls your function once per row."
+---
+
+`Gantt.Rows` is the treegrid's body (`role="rowgroup"`). It is as tall as every visible row (a task whose ancestors are expanded) and renders only the rows of the engine's window, overscan included.
+
+## Behaviour
+
+- Its children function receives the row's task (typed by your registry: `Gantt.Rows<Types>`) and its layout `Row` (`taskId`, `level`, `path`, `posinset`, `setsize`, `expandable`).
+- Each row's call subscribes to its own task: one `task.update` calls your function for that row only, a scroll only for the rows entering the window. A new function calls it for every visible row ([Composition](/docs/concepts/composition)).
+- The row with the roving focus stays rendered when it scrolls out.
+- It is the layer the previews of a drag and a row drag are portalled into.
+
+It renders `data-gantt-part="rows"`.
+
+## Usage
+
+```tsx
+import { Gantt, type GanttTask, type Row } from "@fragiola/gantt-react";
+
+function row(task: GanttTask<Types>, _row: Row) {
+    return (
+        <Gantt.Row<Types>>
+            <Gantt.Cell>{task.id}</Gantt.Cell>
+            <Gantt.TimelineCell>
+                <Gantt.Bar />
+            </Gantt.TimelineCell>
+        </Gantt.Row>
+    );
+}
+
+<Gantt.Rows<Types>>{row}</Gantt.Rows>;
+```
+
+## Props
+
+`RowsProps`; it also takes the [common props](/docs/api/root#common-props).
+
+| prop | type | description |
+| --- | --- | --- |
+| `children` | `(task: GanttTask<T>, row: Row) => ReactNode` | renders one row (a `Gantt.Row`); pass a stable function for the fewest re-renders |
+
+## State
+
+`RowsState`: what its `className`, `style` and `render` functions receive.
+
+| field | type | description |
+| --- | --- | --- |
+| `rowCount` | `number` | the visible rows' count (every row whose ancestors are expanded) |

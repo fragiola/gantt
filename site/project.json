@@ -1,0 +1,19 @@
+{
+    "contract": 1,
+    "slug": "gantt",
+    "title": "Gantt",
+    "description": "A headless, accessible Gantt chart for React: a task treegrid beside a virtual timeline, links, drag, scheduling.",
+    "frameworks": ["react"],
+    "defaultFramework": "react",
+    "repository": "https://github.com/fragiola/gantt",
+    "keywords": [
+        "gantt chart",
+        "headless ui",
+        "react",
+        "project planning",
+        "timeline",
+        "task dependencies",
+        "critical path",
+        "scheduling"
+    ]
+}

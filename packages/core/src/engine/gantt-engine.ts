@@ -218,9 +218,14 @@ export function createGanttEngine<
         }
     };
 
+    let seen: unknown[] = [];
     const windowOf = (): GanttWindow => {
         const h = rowHeight();
         const a = axis();
+        const inputs = [view, a, h, rows().length];
+        // the same view, axis and rows: the same window (a part's read is never a computation)
+        if (win && inputs.every((x, i) => x === seen[i])) return win;
+        seen = inputs;
         const next = {
             rowStart: Math.max(0, Math.floor(view.scrollBlock / h) - rowsAhead),
             rowEnd: Math.min(
@@ -350,8 +355,14 @@ export function createGanttEngine<
             return;
         if (take("guardKeydown", event) || take("keydown", event) || !focus)
             return;
+        // in a right-to-left page Left and Right follow the reading order (APG)
+        const key = rtl
+            ? ({ ArrowLeft: "ArrowRight", ArrowRight: "ArrowLeft" }[
+                  event.key
+              ] ?? event.key)
+            : event.key;
         const move = keyMove(
-            event.key,
+            key,
             event.ctrlKey || event.metaKey,
             focus,
             rows(),

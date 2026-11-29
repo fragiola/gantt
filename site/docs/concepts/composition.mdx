@@ -1,0 +1,77 @@
+---
+title: Composition
+description: The chart renders no markup for you. Its collection parts call your children functions per scale row, row and link, and you place the parts inside.
+---
+
+The library does not render a Gantt chart for you. It gives primitives and calls **your
+functions** to render each entity:
+
+- `Gantt.Scale` calls its children once per scale row: `(row, index) => …`;
+- `Gantt.ScaleRow` once per visible cell of that row: `(cell) => …`;
+- `Gantt.Rows` once per visible row: `(task, row) => …`, the task typed by your registry;
+- `Gantt.Links` once per visible link: `(linkId) => …`.
+
+Inside, you place the parts: a `Gantt.Row` holding its `Gantt.Cell`s and its
+`Gantt.TimelineCell`, which holds the `Gantt.Bar`, which holds a `Gantt.Progress` and the
+handles. Anything else (an avatar, a badge, a date) is your markup next to them.
+
+```tsx
+import { Gantt, type GanttTask, type Row } from "@fragiola/gantt-react";
+
+function row(task: GanttTask, row: Row) {
+    return (
+        <Gantt.Row>
+            <Gantt.Cell style={{ paddingInlineStart: row.level * 16 }}>
+                <Gantt.Toggle>▸</Gantt.Toggle>
+                {task.id}
+            </Gantt.Cell>
+            <Gantt.TimelineCell>
+                <Gantt.Bar>
+                    <Gantt.Progress />
+                </Gantt.Bar>
+            </Gantt.TimelineCell>
+        </Gantt.Row>
+    );
+}
+
+<Gantt.Rows>{row}</Gantt.Rows>;
+```
+
+## When a children function runs again
+
+A collection part calls your function for an entity again only when its arguments are other
+objects, or when the function itself is another one. The model keeps an unchanged task, row,
+cell and link id the same object, so:
+
+- one `task.update` calls the function for that task's row only;
+- a scroll calls it for the rows (and cells, and links) entering the window only;
+- a drag frame calls none: the dragged bar, its links and its summaries re-render themselves from
+  the engine's preview.
+
+The function is compared by identity. An inline arrow is a new function on every render of your
+component, so every visible row renders again each time; that is correct (state your function
+closes over is never stale), just more work. For the fewest renders, declare it **outside the
+component**, or keep it with `useCallback`:
+
+```tsx
+import { Gantt, type GanttTask } from "@fragiola/gantt-react";
+import { useCallback } from "react";
+
+function Plan({ highlight }: { highlight: string }) {
+    const row = useCallback(
+        (task: GanttTask) => (
+            <Gantt.Row data-highlight={task.id === highlight ? "" : undefined}>
+                {/* … */}
+            </Gantt.Row>
+        ),
+        [highlight],
+    );
+    return <Gantt.Rows>{row}</Gantt.Rows>;
+}
+```
+
+## Parts read their own slice
+
+Each part subscribes to what it shows (a row to its attributes, a bar to its geometry and its
+preview, a link to its path) and re-renders only when that changes. Your own components read the
+model the same way with `useGanttValue` ([Hooks](/docs/api/hooks)).

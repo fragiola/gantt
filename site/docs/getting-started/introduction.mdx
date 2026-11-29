@@ -1,0 +1,54 @@
+---
+title: Introduction
+description: What the Gantt package gives you (the task treegrid, the time scale, links, gestures, scheduling and accessibility) and what stays yours.
+---
+
+Fragiola Gantt (`@fragiola/gantt-react`) is a **headless**, accessible Gantt chart for React 19:
+project plans, release roadmaps, production schedules. It ships the behaviour of a Gantt chart and
+its accessibility as composable primitives over a framework-free core (`@fragiola/gantt`), which
+the React package re-exports, so an app installs one package.
+
+## What it gives you
+
+- **A task tree and a timeline.** Tasks, summary tasks whose dates roll up from their children,
+  and milestones, laid out in rows beside a multi-row time scale (hours to years)
+  ([The time scale](/docs/concepts/time-scale)).
+- **Dependency links.** Finish-to-start, start-to-start, finish-to-finish and start-to-finish,
+  routed as orthogonal paths; a cycle is refused ([Drawing links](/docs/guides/linking)).
+- **Interaction.** Move and resize bars, drag their progress, draw links, reorder and indent rows,
+  select tasks and zoom, by pointer, touch or keyboard. Each is an opt-in feature
+  ([Features](/docs/concepts/features)).
+- **Scheduling.** Working days, hours and exceptions, auto-scheduling over the links with a lag,
+  the critical path and slack, and baselines ([Auto-scheduling](/docs/guides/scheduling)).
+- **Accessibility.** The list and the timeline are one APG treegrid with one tab stop; drags and
+  links have keyboard equivalents, and their announcements are data you word
+  ([Accessible names and the keyboard](/docs/getting-started/accessible-names)).
+- **A model.** The chart is a JSON document, typed by your registry. Every change is a command
+  through a middleware chain, so you can veto, rewrite or record anything a drag, a key, a server
+  or an assistant does ([The model and commands](/docs/concepts/model-and-commands)).
+- **Size and speed.** Zero runtime dependencies, every feature on its own entry, and rows, time
+  cells and links virtualised ([Performance](/docs/concepts/performance)).
+
+## What stays yours
+
+The package ships **no CSS, no icons, no text, no menus, no editors and no tooltips**:
+
+- every visible word: a task's name is model data you render, and the scale's labels are `Intl`
+  parts you join;
+- every accessible name: the library sets no `aria-label`;
+- every pixel: the parts expose their state as `data-*` attributes and ARIA
+  ([State and part attributes](/docs/concepts/state-attributes)) and place themselves with
+  structural style only;
+- the app's policy: the task editor, the toolbar, the context menu, tooltips, a link's delete
+  button, the list and chart resizer, undo and redo, persistence. The [examples](/examples) show
+  each as copyable code.
+
+<Example id="getting-started" />
+
+## Where to go next
+
+<Cards>
+<Card title="Installation" href="/docs/getting-started/installation" description="One package for React 19, and the feature entries." />
+<Card title="Your first Gantt" href="/docs/getting-started/first-gantt" description="A typed project plan, from the document to the bars on screen." />
+<Card title="Composition" href="/docs/concepts/composition" description="Children functions per scale row, row and link: you own the markup." />
+</Cards>

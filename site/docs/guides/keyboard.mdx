@@ -1,0 +1,41 @@
+---
+title: Keyboard
+description: "Every key of the treegrid and of the features: moving the focus, expanding rows, grabbing and moving bars, drawing links, reordering and selecting."
+---
+
+The chart has one tab stop and a roving focus over its cells
+([Accessible names and the keyboard](/docs/getting-started/accessible-names)). Keys typed in your
+own fields inside the chart (an input, a select, a contenteditable) are yours: the engine ignores
+them.
+
+## The treegrid
+
+| key | does |
+| --- | --- |
+| Up / Down | the previous or next row |
+| Page Up / Page Down | a page of rows |
+| Ctrl+Home / Ctrl+End | the first or last row |
+| Home / End | the row's first or last cell |
+| Right | expands a collapsed summary, or the next cell (into the timeline cell) |
+| Left | collapses an expanded summary, the previous cell, or the parent row |
+
+## The features
+
+| feature | key | does |
+| --- | --- | --- |
+| `drag()` | Space on a timeline cell | grabs its bar (`data-grabbed`) |
+| | Left / Right | moves it one snap step |
+| | Shift+Left / Shift+Right | resizes its end |
+| | Alt+Shift+Left / Alt+Shift+Right | resizes its start |
+| | Enter / Escape | drops / cancels |
+| `linking()` | Enter on a timeline cell | starts a link from its finish |
+| | Up / Down, Left / Right | the target row, its end |
+| | Enter / Escape | creates / cancels |
+| `reorder()` | Alt+Up / Alt+Down | moves the row among its siblings |
+| | Alt+Right / Alt+Left | indents / outdents it |
+| `selection()` | Space on a list cell | toggles its task |
+| | Shift+Up / Shift+Down | extends the selection |
+| `zoom()` | Ctrl or Cmd + wheel | zooms at the pointer |
+
+Each keyboard gesture emits an `announce` engine event for your live region. A toolbar of yours
+can add shortcuts of its own: run the commands.

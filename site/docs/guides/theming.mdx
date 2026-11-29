@@ -1,0 +1,53 @@
+---
+title: Theming
+description: "A theme is values, not markup: custom properties for the chart's shapes and colours that your class names read, swapped by one attribute."
+---
+
+Because the parts ship no look, a theme is only a set of values your styles read. The examples
+show five themes over the same markup: Light, Dark, IDE, Paper and Terminal.
+
+<Example id="tooltips" />
+
+## Shape tokens
+
+Each theme sets custom properties on the element carrying it (the examples use
+`data-example-theme` on `<body>`):
+
+| token | what it shapes |
+| --- | --- |
+| `--gt-row-height` | the row height density, handed to `settings.rowHeight` |
+| `--gt-bar-height`, `--gt-bar-radius` | a bar's block size and corners |
+| `--gt-milestone-size` | a milestone's mark |
+| `--gt-link-width`, `--gt-link-dash`, `--gt-arrow-size` | the links' stroke, dash and arrow |
+| `--gt-progress-style`, `--gt-progress-height` | a fill over the bar, or a stripe at its foot |
+| `--gt-grid-width`, `--gt-grid-style` | the grid lines |
+| `--gt-font`, `--gt-size` | the face and its size |
+
+and colours per palette: `--gt-bar-bg`, `--gt-progress-bg`, `--gt-summary-bg`,
+`--gt-link-color`, `--gt-selected-bg`, `--gt-weekend-bg`, `--gt-today-bg`.
+
+## The row height is model state
+
+The engine places rows by arithmetic, so the row height lives in the model
+(`settings.rowHeight`), not only in CSS. Read the theme's token and set it:
+
+```tsx
+import { useGantt } from "@fragiola/gantt-react";
+import { useEffect } from "react";
+
+export function RowHeightFromTheme() {
+    const { model } = useGantt();
+    useEffect(() => {
+        const value = getComputedStyle(document.body).getPropertyValue("--gt-row-height");
+        const rowHeight = Number.parseInt(value, 10);
+        if (rowHeight > 0) model.run("settings.set", { settings: { rowHeight } });
+    }, [model]);
+    return null;
+}
+```
+
+## Weekend shading
+
+`workingTime()` marks a non-working scale cell `data-non-working`; without it, a day cell's
+`data-date` tells its weekday. Shade the timeline under them with a background of your rows, or
+paint the cells' columns through the scale.

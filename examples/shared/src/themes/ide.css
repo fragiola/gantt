@@ -1,0 +1,135 @@
+/* Theme "ide" — A dense code-editor planner: hairline grid, short square bars, thin links.
+
+   One file per theme, selected by data-example-theme="ide" on any element (the embed puts it
+   on <body>, as an app would). A theme only sets values; it styles no markup. It declares:
+     1. the Gantt shape tokens (--gt-*) that the class names of the examples read: the font and its size
+        (--gt-font, --gt-size), the frame’s radius (--gt-radius), the row height density
+        (--gt-row-height, an integer of pixels the examples hand to the model’s
+        `settings.rowHeight`), a bar’s block size and radius (--gt-bar-height, --gt-bar-radius), a
+        milestone’s size (--gt-milestone-size), the links’ stroke, dash and arrow
+        (--gt-link-width, --gt-link-dash, --gt-arrow-size), the progress look (--gt-progress-style:
+        `fill` paints the done part over the bar, `stripe` a band at its foot, and
+        --gt-progress-height its height), the grid lines (--gt-grid-width, --gt-grid-style), the
+        scale’s headers (--gt-header-weight, --gt-header-case), the frame’s shadow (--gt-shadow),
+        motion (--gt-motion) and the focus ring’s width (--gt-focus-width);
+     2. the Fragiola palettes the examples use, each with all SIX roles (base, soft, line,
+        contrast, accent, ring). A palette that omitted one would inherit it from the page and
+        leak across the theme boundary;
+     3. on every palette, the colours that depend on it: the grid lines (--gt-line), a bar
+        (--gt-bar-bg, --gt-bar-fg), its progress (--gt-progress-bg), a summary (--gt-summary-bg),
+        a link (--gt-link-color), a selected row (--gt-selected-bg), a weekend or non-working
+        column (--gt-weekend-bg, the weekend shading), today’s column (--gt-today-bg) and a
+        hovered row (--gt-hover-bg). They are declared per palette so that var(--palette-…)
+        resolves against the palette the element sits in.
+
+   Specificity: the palette rules are ":root [data-example-theme="ide"] .palette-x", which ties
+   with Fragiola’s own ":root[data-theme] .palette-x" and wins by coming later in the cascade, so
+   a theme overrides the page’s light/dark. */
+
+[data-example-theme="ide"] {
+    color-scheme: dark;
+    --palette-state-shift: 0.1;
+    --gt-font: "Segoe UI", ui-sans-serif, system-ui, sans-serif;
+    --gt-size: 0.8125rem;
+    --gt-radius: 0px;
+    --gt-row-height: 26;
+    --gt-bar-height: 0.875rem;
+    --gt-bar-radius: 2px;
+    --gt-milestone-size: 0.625rem;
+    --gt-link-width: 1px;
+    --gt-link-dash: none;
+    --gt-arrow-size: 4px;
+    --gt-progress-style: stripe;
+    --gt-progress-height: 3px;
+    --gt-grid-width: 1px;
+    --gt-grid-style: solid;
+    --gt-header-weight: 600;
+    --gt-header-case: uppercase;
+    --gt-shadow: none;
+    --gt-motion: 0ms;
+    --gt-focus-width: 1px;
+}
+
+:root [data-example-theme="ide"] .palette-surface,
+:root [data-example-theme="ide"].palette-surface {
+    --palette-base: oklch(0.2 0.006 260);
+    --palette-soft: oklch(0.26 0.008 260);
+    --palette-line: oklch(0.32 0.008 260);
+    --palette-contrast: oklch(0.9 0.005 260);
+    --palette-accent: oklch(0.82 0.006 260);
+    --palette-ring: var(--palette-accent);
+}
+
+:root [data-example-theme="ide"] .palette-raised,
+:root [data-example-theme="ide"].palette-raised {
+    --palette-base: oklch(0.235 0.006 260);
+    --palette-soft: oklch(0.19 0.006 260);
+    --palette-line: oklch(0.32 0.008 260);
+    --palette-contrast: oklch(0.92 0.005 260);
+    --palette-accent: oklch(0.8 0.006 260);
+    --palette-ring: var(--palette-accent);
+}
+
+:root [data-example-theme="ide"] .palette-blue,
+:root [data-example-theme="ide"].palette-blue {
+    --palette-base: oklch(0.55 0.16 245);
+    --palette-soft: oklch(0.3 0.08 245);
+    --palette-line: oklch(0.42 0.1 245);
+    --palette-contrast: oklch(0.99 0 0);
+    --palette-accent: oklch(0.75 0.13 245);
+    --palette-ring: var(--palette-accent);
+}
+
+:root [data-example-theme="ide"] .palette-orange,
+:root [data-example-theme="ide"].palette-orange {
+    --palette-base: oklch(0.72 0.15 60);
+    --palette-soft: oklch(0.3 0.07 60);
+    --palette-line: oklch(0.42 0.09 60);
+    --palette-contrast: oklch(0.18 0.03 60);
+    --palette-accent: oklch(0.8 0.13 60);
+    --palette-ring: var(--palette-accent);
+}
+
+:root [data-example-theme="ide"] .palette-green,
+:root [data-example-theme="ide"].palette-green {
+    --palette-base: oklch(0.68 0.15 150);
+    --palette-soft: oklch(0.3 0.07 150);
+    --palette-line: oklch(0.42 0.09 150);
+    --palette-contrast: oklch(0.15 0.03 150);
+    --palette-accent: oklch(0.76 0.13 150);
+    --palette-ring: var(--palette-accent);
+}
+
+:root [data-example-theme="ide"] .palette-danger,
+:root [data-example-theme="ide"].palette-danger {
+    --palette-base: oklch(0.66 0.18 25);
+    --palette-soft: oklch(0.3 0.08 25);
+    --palette-line: oklch(0.42 0.1 25);
+    --palette-contrast: oklch(0.14 0.03 25);
+    --palette-accent: oklch(0.76 0.15 25);
+    --palette-ring: var(--palette-accent);
+}
+
+:root [data-example-theme="ide"] .palette-purple,
+:root [data-example-theme="ide"].palette-purple {
+    --palette-base: oklch(0.68 0.16 300);
+    --palette-soft: oklch(0.3 0.08 300);
+    --palette-line: oklch(0.42 0.1 300);
+    --palette-contrast: oklch(0.14 0.03 300);
+    --palette-accent: oklch(0.78 0.14 300);
+    --palette-ring: var(--palette-accent);
+}
+
+:root [data-example-theme="ide"] [class*="palette-"],
+:root [data-example-theme="ide"][class*="palette-"] {
+    --gt-line: oklch(from var(--palette-line) l c h / 0.8);
+    --gt-bar-bg: oklch(from var(--palette-base) l c h / 0.35);
+    --gt-bar-fg: var(--palette-accent);
+    --gt-progress-bg: var(--palette-base);
+    --gt-summary-bg: var(--palette-accent);
+    --gt-link-color: var(--palette-line);
+    --gt-selected-bg: oklch(from var(--palette-line) l c h / 0.45);
+    --gt-weekend-bg: oklch(from var(--palette-soft) l c h / 0.55);
+    --gt-today-bg: oklch(from var(--palette-base) l c h / 0.12);
+    --gt-hover-bg: oklch(from var(--palette-soft) l c h / 0.6);
+}

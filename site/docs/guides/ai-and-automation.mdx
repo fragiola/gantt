@@ -1,0 +1,37 @@
+---
+title: AI and automation
+description: "An assistant drives the chart with the same commands a user does: list them as tool definitions, dispatch untrusted JSON, and veto with middleware."
+---
+
+Every change is a command with a JSON Schema and a description, so the chart is a tool an
+assistant can use without a screen.
+
+- `model.get("commands")` lists every command of the model and its features as a tool
+  definition: `name`, `description`, `payloadSchema`, `resultSchema`.
+- `model.dispatch({ command, payload })` runs untrusted JSON: validated first, then the same
+  rules as a click. An invalid payload is `invalid_payload` with the JSON path.
+- `model.check` tells whether a step would succeed, and why not, before it runs.
+- Middleware sees the assistant's commands as it sees a user's: veto, rewrite or record them.
+
+```tsx
+import { createGanttModel } from "@fragiola/gantt-react";
+import { zoom } from "@fragiola/gantt-react/zoom";
+
+const model = createGanttModel(plan, { features: [zoom()] });
+
+const tools = model.get("commands").map((info) => ({
+    name: info.name,
+    description: info.description,
+    input_schema: info.payloadSchema,
+}));
+
+// a tool call from the assistant
+const result = model.dispatch(
+    { command: "task.move", payload: { taskId: "build", delta: { days: 2 } } },
+    { meta: { source: "assistant" } },
+);
+```
+
+View state an assistant may change is model state too: the range (`view.set-range`) and the
+zoom level (`zoom.set`). Every command is on [Commands](/docs/api/commands), and the Fragiola MCP
+server gives an agent these docs ([set it up](/ai)).
