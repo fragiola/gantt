@@ -6,6 +6,7 @@ import {
     exportProblems,
     featureExportProblems,
     publishedExportsProblems,
+    reactSmokeMain,
     unlistedPackages,
     withoutSource,
 } from "../../scripts/check-package.ts";
@@ -71,8 +72,42 @@ describe("the package check", () => {
     });
 
     it("fails a package that is not the core until its Epic adds its smoke app", () => {
-        expect(unlistedPackages(["core"])).toEqual([]);
-        expect(unlistedPackages(["core", "react"])).toEqual(["react"]);
+        expect(unlistedPackages(["core", "react"])).toEqual([]);
+        expect(unlistedPackages(["core", "react", "vue"])).toEqual(["vue"]);
+    });
+
+    it("renders every primitive and feature part in the React smoke app, from its entries", () => {
+        const main = reactSmokeMain();
+        expect(main).toContain('from "@fragiola/gantt-react"');
+        for (const { subpath, factory } of FEATURES) {
+            expect(main).toContain(
+                `import { ${factory} } from "@fragiola/gantt-react/${subpath}";`,
+            );
+        }
+        for (const part of [
+            "Gantt.Root",
+            "Gantt.Scale",
+            "Gantt.ScaleRow",
+            "Gantt.ScaleCell",
+            "Gantt.Rows",
+            "Gantt.Row",
+            "Gantt.Cell",
+            "Gantt.Toggle",
+            "Gantt.TimelineCell",
+            "Gantt.Bar",
+            "Gantt.Progress",
+            "Gantt.Links",
+            "Gantt.Link",
+            "Baseline",
+            "ResizeHandle",
+            "ProgressHandle",
+            "LinkHandle",
+            "DragPreview",
+            "LinkPreview",
+            "DropIndicator",
+        ]) {
+            expect(main).toContain(`<${part}`);
+        }
     });
 
     it("imports the main entry and every feature entry in the smoke project", () => {
