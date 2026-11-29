@@ -20,11 +20,8 @@ import { exportedNames } from "../../../scripts/exported-names.ts";
 // its classes in styles.ts, Vue's own copy of the React example's (so every framework looks the
 // same). The kit is the React kit, importing the Angular package, its hooks written as injection
 // functions.
-//
-// Angular may hold a subset of the examples while they are being ported: that every example exists
-// in every framework is not checked here, but by `COMPLETE_FRAMEWORKS`
-// (examples/shared/e2e/available.ts), whose specs fail for a missing example once Angular is listed
-// there.
+// Angular is one of `COMPLETE_FRAMEWORKS` (examples/shared/e2e/available.ts): it holds every
+// example of examples/react, and a spec of a missing one fails.
 
 const APP = examplesApp("angular");
 const VUE = examplesApp("vue");
@@ -103,8 +100,7 @@ describe("the Angular examples", () => {
 
     it("are examples of examples/react, with the same ids, all in the manifest", () => {
         const reactSlugs = listExampleSlugs(REACT);
-        expect(slugs.length).toBeGreaterThan(0);
-        expect(slugs.filter((slug) => !reactSlugs.includes(slug))).toEqual([]);
+        expect(slugs).toEqual([...reactSlugs].sort());
         expect(examples.map((example) => example.slug).sort()).toEqual(slugs);
     });
 
