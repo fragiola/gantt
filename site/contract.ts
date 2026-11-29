@@ -2,7 +2,7 @@
 // From Primitives (fragiola/primitives, site/contract.ts), same author and licence (itself from Tree's
 // and Dockable's).
 //
-// The site export contract, v1.8 (fragiola/www CONTRACT.md): its types, and the checks this repo
+// The site export contract, v1.9 (fragiola/www CONTRACT.md): its types, and the checks this repo
 // runs on what it exports. `www` runs the same checks on every build; running them here first
 // means an export that `www` would reject never leaves this repo.
 //
@@ -12,16 +12,18 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
 
-/** v1.1 to v1.8 keep the file format: `project.json` keeps `"contract": 1`. */
+/** v1.1 to v1.9 keep the file format: `project.json` keeps `"contract": 1`. */
 export const CONTRACT = 1;
 /**
  * The version this repo implements (guidelines docs/site.md). v1.3's overlay messages are the
  * embeds' (examples/react/src/embed/overlay-promotion.ts: nothing in the export's files); v1.4 to v1.6 add only what this export does not use (sidebar icons, `adapters`,
  * `create`: a `/create` link stays refused, as `project.json` declares no `create`); v1.7 adds the
  * reserved `/ai` link; v1.8 adds the optional `bases`, checked when declared (this project is on
- * one base and declares none).
+ * one base and declares none); v1.9 adds the optional `blocks` and a manifest example's `block`,
+ * which this project does not use (a `/blocks` link stays refused, as `project.json` declares no
+ * `blocks`).
  */
-export const CONTRACT_VERSION = "1.8";
+export const CONTRACT_VERSION = "1.9";
 
 /**
  * Where `www`'s contract is: `www/CONTRACT.md` beside the nearest ancestor of `from` that has one
@@ -38,7 +40,7 @@ export function findWwwContract(
     }
 }
 
-/** The version a contract file states in its title (`# Site export contract, v1.8`). */
+/** The version a contract file states in its title (`# Site export contract, v1.9`). */
 export function contractVersionOf(source: string): string | undefined {
     return /^# Site export contract, v(\d+\.\d+)\s*$/m.exec(source)?.[1];
 }
@@ -63,7 +65,7 @@ export function additiveSince(source: string, ours: string): string[] {
 /**
  * The contract version to export against: `www`'s, read from its `CONTRACT.md` when it is checked
  * out, otherwise the version this export implements (`CONTRACT_VERSION`, pinned for CI). A newer
- * `www` whose every newer version is additive (a v1.8 export stays valid) is the same contract.
+ * `www` whose every newer version is additive (an export of ours stays valid) is the same contract.
  */
 export function contractVersion(file: string | undefined): {
     version: string;
@@ -967,6 +969,8 @@ export function validateSite(site: Site): string[] {
         if (path === "/ai") return undefined;
         if (path.startsWith("/ai/"))
             return `"${href}": the AI agents docs are linked as /ai (optionally /ai#anchor), nothing below it`;
+        // `/create` (v1.6) and `/blocks` (v1.9) fall through to "no page": this project declares
+        // neither `create` nor `blocks` (§3.3)
         const example = /^\/examples\/([^/]+)$/.exec(path);
         if (example) {
             return exampleIds.has(example[1] ?? "")

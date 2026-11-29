@@ -20,7 +20,7 @@ and thin adapters that only render and wire.
 | later | `@fragiola/gantt-angular` | the `Gantt` directives over the core, from its Epic (#16) | the core, Angular as a peer |
 | `apps/playground` | private | the dev shell (the examples in place, scenarios, the Inspector) and the unstyled fixtures (bare, interaction, stress) its Playwright suite drives | |
 | `examples/shared`, `examples/react`, `examples/vue` | private | the examples' metadata, the five themes, the embed protocol, the manifest and every Playwright spec; the React embed app with the 23 examples and the vendored Fragiola UI; the Vue embed app with the same 23 examples and its kit over Reka UI | |
-| `site` | private | the site export (contract v1.8): `project.json`, `examples.json`, `export.ts`, `contract.ts`, `dev.ts`, `dev-proxy.ts`, `docs/`, and the repository's script tests | |
+| `site` | private | the site export (contract v1.9): `project.json`, `examples.json`, `export.ts`, `contract.ts`, `dev.ts`, `dev-proxy.ts`, `docs/`, and the repository's script tests | |
 
 ## Non-negotiable rules
 
@@ -240,7 +240,7 @@ From Epic #6. Each was settled before the code; the names below are the final on
 - **D26 Ecosystem decisions** written in `../guidelines` by this Epic: the part and position
   attributes of a tree that is also a timeline; logical link geometry; one treegrid, one scroll
   owner and sticky list cells; the working-time and scheduling model; a size gate (`size-budgets.json`,
-  superseded on 2026-11-29: no budgets, the guidelines revised); contract v1.8; the gantt row and dev port 5197.
+  superseded on 2026-11-29: no budgets, the guidelines revised); contract v1.8 (v1.9 since Issue #22); the gantt row and dev port 5197.
 - **D27 Toolchain**, pinned to the newest sibling (`../calendar`) and re-checked as published at
   least 7 days before: pnpm 12.21.0, Node >= 24, TypeScript 7.0.2, tsdown 0.23.7, Vite 8.3.8,
   Vitest 5.1.0, Biome 2.6.7, jsdom 31.0.1, publint 0.3.25, `@arethetypeswrong/cli` 0.18.5,
@@ -356,7 +356,7 @@ owner) is not needed.
 | `pnpm dev` | the playground (`apps/playground`, port 5173, `PLAYGROUND_PORT`): the examples in place with the five themes and their source, the scenarios with the Inspector, links to the fixtures |
 | `pnpm e2e` | every Playwright suite, one app at a time (the playground's, then examples/react's against a production build of its embed: run `pnpm build` first) |
 | `pnpm --filter examples-react dev` | the embed alone (port 5197, `PORT`; `?id=<slug>&theme=<name>`) |
-| `pnpm site:export --base /gantt --out <dir>` | the site export (contract v1.8): builds the packages and the embed, writes the docs, the manifest and the project files, validates them; exits non-zero on any violation |
+| `pnpm site:export --base /gantt --out <dir>` | the site export (contract v1.9): builds the packages and the embed, writes the docs, the manifest and the project files, validates them; exits non-zero on any violation |
 | `pnpm site:dev [--base /gantt] [--port 5197]` | the embed's dev server (hot reload, the packages' sources) behind one Node proxy (`site/dev-proxy.ts`) on port 5197, which `www` in dev proxies under `/gantt/embed/**`; it serves `manifest.json` and refuses another base |
 
 ## CI
@@ -488,9 +488,11 @@ is reused).
   it starts at holds it. Two core reads made O(1) for the parts' slices: a derived state's settings
   are resolved once, and the engine's window is kept while the view, the axis and the rows are the
   same. The core main entry measured 16.78 KB (a report).
-- **The site export implements contract v1.8** and accepts a newer `www` contract whose every newer
-  version says it is additive (`additiveSince`, `site/contract.ts`): `www` is at v1.9 (Blocks),
-  under which a v1.8 export stays valid.
+- **The site export implements contract v1.9** (Issue #22, Epic #23: `CONTRACT_VERSION` `"1.9"`,
+  `www`'s current revision) and accepts a newer `www` contract whose every newer version says it is
+  additive (`additiveSince`, `site/contract.ts`). v1.9 adds the optional `project.json` `blocks`
+  (a Blocks page) and a manifest example's `block`; the gantt uses neither, so a `/blocks` link is
+  refused like `/create` ("no page", tested).
 - **The examples copy Calendar's infrastructure** (the embed, overlay promotion, the vendored
   Fragiola UI and its vendor script, the manifest, the theme machinery), each file headed with its
   provenance; their content (the 23 examples, the themes' `--gt-*` shape tokens, the specs) is

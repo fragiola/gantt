@@ -8,7 +8,7 @@
 // fail when the sources and the pages drift apart:
 //
 // - the pages: every `.mdx` but the landing in the sidebar exactly once, every path a page, the
-//   frontmatter's lengths (contract v1.8 §3.2), no `#` heading, no skipped level, only the
+//   frontmatter's lengths (contract v1.9 §3.2), no `#` heading, no skipped level, only the
 //   contract's components, every internal link to a page (and anchor) that exists;
 // - the frameworks: every React snippet followed by its Vue one in `<Framework>` blocks, no shared
 //   code block naming one framework's package, and each framework's checks below read the page as
