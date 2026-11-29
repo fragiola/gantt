@@ -281,11 +281,16 @@ export function createGanttModel<
                 const refused = rules(d, false);
                 if (refused) ran = { result: refused, payload: ran.payload };
             }
+        } catch (error) {
+            if (!dryRun) running--;
+            throw error;
         } finally {
             if (dryRun) dry--;
-            else running--;
         }
-        if (!ran.result.ok || dryRun) return ran.result;
+        if (!ran.result.ok || dryRun) {
+            if (!dryRun) running--;
+            return ran.result;
+        }
         const before = committed;
         committed = d.finish();
         if (committed !== before) {
@@ -301,6 +306,7 @@ export function createGanttModel<
             meta: options.meta,
             ...(command === "batch" ? { commands: steps } : {}),
         };
+        // a command a listener runs is queued after this one: every listener hears the commits in order
         let thrown: { error: unknown } | undefined;
         for (const listener of [...listeners]) {
             try {
@@ -309,6 +315,7 @@ export function createGanttModel<
                 thrown ??= { error };
             }
         }
+        running--;
         if (thrown) throw thrown.error;
         return ran.result;
     }

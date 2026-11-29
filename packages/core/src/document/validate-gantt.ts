@@ -21,6 +21,9 @@ export class GanttValidationError extends Error {
     }
 }
 
+/** The fields each feature owns, by kind: built on first use. */
+let owned: Map<string, [string, string][]> | undefined;
+
 /** The issues of fields owned by a feature that is not installed, into `issues`. */
 export function featureFieldIssues(
     value: object,
@@ -29,14 +32,18 @@ export function featureFieldIssues(
     path: string,
     issues: ValidationIssue[] = [],
 ): ValidationIssue[] {
-    for (const [feature, keys] of Object.entries(FEATURE_KEYS)) {
-        for (const key of keys[kind] ?? []) {
-            if (key in value && !installed.has(feature)) {
-                issues.push({
-                    path: at(path, key),
-                    message: requires(feature),
-                });
+    if (!owned) {
+        owned = new Map();
+        for (const [feature, keys] of Object.entries(FEATURE_KEYS)) {
+            for (const k of ["tasks", "links", "settings"] as const) {
+                for (const key of keys[k] ?? [])
+                    owned.set(k, [...(owned.get(k) ?? []), [feature, key]]);
             }
+        }
+    }
+    for (const [feature, key] of owned.get(kind) ?? []) {
+        if (key in value && !installed.has(feature)) {
+            issues.push({ path: at(path, key), message: requires(feature) });
         }
     }
     return issues;
@@ -59,25 +66,22 @@ export function taskIssues(
 ): ValidationIssue[] {
     const push = (key: string, message: string) =>
         issues.push({ path: at(path, key), message });
-    const { type, start, end, baseline } = task;
+    const { type, baseline } = task;
+    let from: number | undefined;
     for (const key of ["start", "end"] as const) {
         const text = task[key];
+        const value = text === undefined ? undefined : parseValue(text, zone);
         if (text === undefined) {
             if (type === "task" || (key === "start" && type === "milestone"))
                 push(key, "is required");
         } else if (type === "summary") push(key, "is derived on a summary");
         else if (key === "end" && type === "milestone")
             push(key, "is not allowed on a milestone");
-        else if (parseValue(text, zone) === undefined) {
+        else if (value === undefined)
             push(key, "must be a date YYYY-MM-DD or an RFC 3339 date-time");
-        } else if (
-            key === "end" &&
-            start !== undefined &&
-            !rangeOk({ start, end: text }, zone)
-        ) {
-            if (parseValue(start, zone) !== undefined)
-                push(key, "must be after start");
-        }
+        else if (key === "end" && from !== undefined && value <= from)
+            push(key, "must be after start");
+        from = value;
     }
     if (
         baseline &&
@@ -86,7 +90,6 @@ export function taskIssues(
     ) {
         push("baseline", "must be a valid range");
     }
-    void end;
     return issues;
 }
 

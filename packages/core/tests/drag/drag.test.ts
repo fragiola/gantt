@@ -240,7 +240,12 @@ describe("drag() by keyboard (D15)", () => {
         const commands: string[] = [];
         m.model.subscribe((event) => commands.push(event.command));
         m.key("Enter");
-        expect(commands).toEqual(["task.resize"]);
+        // moved, then resized at both ends: one batch, one step
+        expect(commands).toEqual(["batch"]);
+        expect(m.model.get("task-by", { id: "a" })).toMatchObject({
+            start: "2026-12-02",
+            end: "2026-12-06",
+        });
         expect(
             said.map((event) => event.type === "announce" && event.kind),
         ).toEqual(["grab", "move", "move", "move", "move", "drop"]);

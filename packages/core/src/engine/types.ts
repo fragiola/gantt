@@ -118,6 +118,8 @@ export interface EngineKit {
     timeout(callback: () => void, ms: number): () => void;
     /** one value per engine for the features that share it (a gesture session) */
     shared<V>(key: string, create: () => V): V;
+    /** runs `stop` when the root is detached (an active gesture cancels); returns its remover */
+    onDetach(stop: () => void): () => void;
     /** drops the click that follows a gesture's release */
     swallow(): void;
 }

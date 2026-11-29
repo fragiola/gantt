@@ -97,7 +97,9 @@ export function zoom(options: ZoomOptions = {}): GanttFeature<"zoom"> {
                     width >= level.minCellWidth &&
                     width <= level.maxCellWidth,
             );
-            const level = options.level ?? Math.max(found, 0);
+            const level = levels[options.level ?? -1]
+                ? (options.level as number)
+                : Math.max(found, 0);
             const at = levels[level] as ZoomLevel;
             return freeze({
                 level,

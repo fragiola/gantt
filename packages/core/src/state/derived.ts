@@ -71,6 +71,10 @@ export interface Derived {
 
 const BUCKET = 32;
 
+/** The day of an instant in a zone (an empty project's range follows it). */
+const q0 = (now: number, zone: string) =>
+    Math.floor(toWallClock(now, zone) / DAY);
+
 type Entry = [GanttLink, number, number];
 
 /** What one derived state keeps, and hands on to the next commit's where it stays valid. */
@@ -81,7 +85,7 @@ interface Caches {
     rowAt?: Map<string, number>;
     range?: { key: string; span: Span };
     axis?: { key: string; axis: Axis };
-    bars: WeakMap<object, { axis: Axis; row: number; bar: Bar }>;
+    bars: WeakMap<object, { axis: Axis; row: number; zone: string; bar: Bar }>;
     paths: Map<string, { link: GanttLink; a: Bar; b: Bar; path: LinkPath }>;
     buckets?: {
         rows: readonly Row[];
@@ -224,7 +228,7 @@ export function derive(
             const all = dv.summary("");
             const key = given
                 ? `${given.start}|${given.end}|${zone}`
-                : `${all?.start}|${all?.end}|${top.unit}|${top.step}|${s.firstDayOfWeek}`;
+                : `${all?.start ?? q0(now(), zone)}|${all?.end}|${top.unit}|${top.step}|${s.firstDayOfWeek}`;
             if (c.range?.key !== key) {
                 let span: Span;
                 if (given) {
@@ -288,7 +292,13 @@ export function derive(
             const a = dv.axis();
             const key = task.type === "summary" ? span : task;
             const memo = c.bars.get(key);
-            if (memo && memo.axis === a && memo.row === row) return memo.bar;
+            if (
+                memo &&
+                memo.axis === a &&
+                memo.row === row &&
+                memo.zone === zone
+            )
+                return memo.bar;
             const inlineStart = xOf(a, span.start);
             const bar = freeze({
                 taskId,
@@ -297,7 +307,7 @@ export function derive(
                 row,
                 kind: task.type,
             });
-            c.bars.set(key, { axis: a, row, bar });
+            c.bars.set(key, { axis: a, row, zone, bar });
             return bar;
         },
         path(link) {

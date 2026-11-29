@@ -143,6 +143,7 @@ export function createGanttEngine<
     const m = model as unknown as GanttModel<GanttTypes>;
     const listeners = new Set<(event: EngineEvent) => void>();
     const shared = new Map<string, unknown>();
+    const detaching = new Set<() => void>();
     const kept = new Map<string, Attributes>();
     let root: HTMLElement | undefined;
     let host: EngineHost | undefined;
@@ -319,6 +320,10 @@ export function createGanttEngine<
             if (!shared.has(key)) shared.set(key, create());
             return shared.get(key) as V;
         },
+        onDetach(stop) {
+            detaching.add(stop);
+            return () => detaching.delete(stop);
+        },
         swallow() {
             swallow = true;
         },
@@ -385,6 +390,8 @@ export function createGanttEngine<
         }
     };
     const onPointer = (event: PointerEvent) => {
+        // a click a gesture's release did not produce is the user's
+        swallow = false;
         rect = root?.getBoundingClientRect();
         const t = target(event.target);
         for (const part of t ? parts : []) {
@@ -608,6 +615,7 @@ export function createGanttEngine<
                 for (const part of parts) part.attached?.(element);
             },
             detach() {
+                for (const stop of [...detaching]) stop();
                 for (const stop of cleanup) stop();
                 cleanup = [];
                 for (const part of parts) part.detached?.();

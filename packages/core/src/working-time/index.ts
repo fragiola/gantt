@@ -23,7 +23,14 @@ const intervals = (
     hours?: readonly { readonly from: string; readonly to: string }[],
 ) =>
     hours
-        ? hours.map((h): Interval => [minutesOf(h.from), minutesOf(h.to)])
+        ? hours
+              .map(
+                  (h): Interval => [
+                      minutesOf(h.from),
+                      Math.min(1440, minutesOf(h.to)),
+                  ],
+              )
+              .filter(([from, to]) => from < to)
         : WHOLE;
 
 const made = new WeakMap<object, TimeOps>();
@@ -34,14 +41,11 @@ export function workingTimeOps(
 ): TimeOps {
     const memo = made.get(settings);
     if (memo) return memo;
-    if (
-        !settings.weekdays.length &&
-        !settings.exceptions?.some((e) => e.working)
-    ) {
-        // no working time at all: time counts as on a calendar
+    const week = intervals(settings.hours);
+    if (!settings.weekdays.length || !week.length) {
+        // no working week (whatever its exceptions): time counts as on a calendar
         return workingTimeOps({ weekdays: [0, 1, 2, 3, 4, 5, 6] });
     }
-    const week = intervals(settings.hours);
     const mask = new Set(settings.weekdays);
     const exceptions = new Map<number, readonly Interval[]>();
     for (const e of settings.exceptions ?? []) {

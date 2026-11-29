@@ -54,7 +54,7 @@ export function scaleCells(
             start < hi;
             start = nextOf(start, unit, step)
         ) {
-            const key = `${row}|${unit}|${step}|${start}`;
+            const key = `${locale}|${row}|${unit}|${step}|${start}`;
             let cell = cache.get(key);
             if (!cell) {
                 scaleWork.cells++;

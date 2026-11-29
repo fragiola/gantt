@@ -42,6 +42,7 @@ export function useGestures(kit: EngineKit, longPress = LONG_PRESS): void {
                 target.addEventListener(type, listener);
                 stops.push(() => target.removeEventListener(type, listener));
             };
+            stops.push(kit.onDetach(() => finish("cancel")));
             const finish = (how: "end" | "cancel") => {
                 if (done) return;
                 done = true;

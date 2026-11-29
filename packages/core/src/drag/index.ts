@@ -66,22 +66,54 @@ function dragEngine(kit: EngineKit, longPress?: number): EngineContribution {
         const zone = settings().timeZone;
         const value = (t: number, of?: string) =>
             formatValue(t, zone, isDay(of ?? task.start ?? ""));
+        const both =
+            mode !== "progress" &&
+            task.type !== "milestone" &&
+            start !== own.start &&
+            end !== own.end &&
+            end - start !== own.end - own.start;
+        // a keyboard drag that moved and resized drops both, as one step
         const [command, payload] =
             mode === "progress"
                 ? (["task.set-progress", { taskId, progress }] as const)
-                : mode === "move"
-                  ? (["task.move", { taskId, start: value(start) }] as const)
-                  : ([
-                        "task.resize",
+                : both
+                  ? ([
+                        "batch",
                         {
-                            taskId,
-                            edge: mode,
-                            to: value(
-                                mode === "start" ? start : end,
-                                mode === "end" ? task.end : task.start,
-                            ),
+                            // the edge that moves away from the other first, so the span never inverts
+                            commands: [
+                                {
+                                    command: "task.resize",
+                                    payload: {
+                                        taskId,
+                                        edge: "start",
+                                        to: value(start),
+                                    },
+                                },
+                                {
+                                    command: "task.resize",
+                                    payload: {
+                                        taskId,
+                                        edge: "end",
+                                        to: value(end, task.end),
+                                    },
+                                },
+                            ][start > own.start ? "reverse" : "slice"](),
                         },
-                    ] as const);
+                    ] as const)
+                  : mode === "move"
+                    ? (["task.move", { taskId, start: value(start) }] as const)
+                    : ([
+                          "task.resize",
+                          {
+                              taskId,
+                              edge: mode,
+                              to: value(
+                                  mode === "start" ? start : end,
+                                  mode === "end" ? task.end : task.start,
+                              ),
+                          },
+                      ] as const);
         const bar = span(taskId, start, end);
         const row = m.get("row-index-by", { taskId });
         const h = m.get("row-height");

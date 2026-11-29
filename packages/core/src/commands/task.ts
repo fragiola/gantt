@@ -158,6 +158,11 @@ export const taskUpdate = onTask(
     "editable",
     (task, { taskId, fields }, d) => {
         const next = merge(task, fields);
+        // dates written by an update are a move or a resize: their flags decide too
+        const denied =
+            (next.start !== task.start && permit(d, task, "movable")) ||
+            (next.end !== task.end && permit(d, task, "resizable"));
+        if (denied) return denied;
         return next.type !== task.type && d.index().kids.get(taskId)?.length
             ? refuse("has-children", taskId)
             : next.type === "summary" &&
@@ -183,6 +188,14 @@ export const taskMove = {
             const ids = (
                 task.type === "summary" ? descendantsOf(d, task.id) : [task.id]
             ).filter((id) => d.task(id)?.type !== "summary");
+            // every task a summary's move takes along must be movable too
+            for (const id of ids) {
+                const denied =
+                    id === task.id
+                        ? undefined
+                        : permit(d, d.task(id), "movable");
+                if (denied) return denied;
+            }
             const spans = ids.map((id) =>
                 spanOf(d.task(id) as GanttTask, zone),
             );
@@ -267,6 +280,13 @@ export const taskRemove = {
         "deletable",
         (_, { taskId }, d) => {
             const gone = new Set([taskId, ...descendantsOf(d, taskId)]);
+            for (const id of gone) {
+                const denied =
+                    id === taskId
+                        ? undefined
+                        : permit(d, d.task(id), "deletable");
+                if (denied) return denied;
+            }
             const linkIds: string[] = [];
             const links: GanttLink[] = [];
             for (const link of d.links) {

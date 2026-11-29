@@ -173,8 +173,11 @@ export function scheduling(
             const seeds = new Set(d.moved.keys());
             if (d.linksChanged) {
                 const old = new Set(d.base.links);
-                for (const link of d.links)
-                    if (!old.has(link)) seeds.add(link.toTaskId);
+                for (const link of d.links) {
+                    if (!old.delete(link)) seeds.add(link.toTaskId);
+                }
+                // a removed link frees its successor: strict mode pulls it back
+                for (const link of old) seeds.add(link.toTaskId);
             }
             if (seeds.size > 0) schedule(d, time, mode, seeds);
             return undefined;
