@@ -6,9 +6,9 @@
 #   Checks            Biome, the source layout and the generated command reference (`pnpm check`),
 #                     TypeScript, the unit tests (the deterministic work-count tests among them),
 #                     the build (with the .d.ts check and the features' bundle guard), the size
-#                     gate (`pnpm size`: the bundle report, then size-budgets.json, failing over a
-#                     budget), then the benchmarks of the hot paths (`pnpm bench`, a report in the
-#                     job summary: timings are noisy on shared runners, so they never gate).
+#                     report (`pnpm size`, in the job summary), then the benchmarks of the hot
+#                     paths (`pnpm bench`, a report in the job summary). Both are reports: no size
+#                     or timing ever fails the build.
 #   Package           `pnpm check:package`: builds and packs every package with pnpm, lints the
 #                     tarballs (dist-only exports, publint, attw), installs the core's tarball in a
 #                     scratch project and imports every entry. A package other than the core fails
@@ -60,7 +60,7 @@ jobs:
 
       - run: pnpm build
 
-      # a gate: fails over a budget of size-budgets.json (the report goes to the job summary)
+      # a report: the bundle sizes, in the job summary (never a gate)
       - run: pnpm size
 
       # a report: the hot paths' timings, in the job summary
