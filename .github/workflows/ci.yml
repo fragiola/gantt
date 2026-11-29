@@ -24,7 +24,7 @@
 #   E2E               the playground's suite and each examples app's (a matrix), in Playwright's
 #                     image (no browser install), when Changes selects them; the examples' perf
 #                     spec (budgets doubled in CI) runs last, alone.
-#   Site export       fragiola.com builds /gantt from `pnpm site:export` (contract v1.8,
+#   Site export       fragiola.com builds /gantt from `pnpm site:export` (contract v1.9,
 #                     fragiola/www CONTRACT.md), built and validated the way www's deploy runs it:
 #                     it fails on anything www would reject.
 #   Trigger www build on a push to main only, asks fragiola/www to rebuild fragiola.com (a
