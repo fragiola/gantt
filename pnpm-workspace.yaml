@@ -10,3 +10,10 @@ packages:
 # Dependencies allowed to run install scripts (pnpm refuses an ignored build script in CI).
 allowBuilds:
   esbuild: true
+
+# Fragiola UI's vendored components (examples/react, copied from Calendar's vendoring) run on
+# Fragiola Primitives, the ecosystem's own package, at the version they were vendored against: the
+# release-age gate (seven days) is waived for it alone, by name and exact version, as in Calendar.
+minimumReleaseAgeExclude:
+  - "@fragiola/primitives-react@0.2.0"
+  - "@fragiola/primitives@0.2.0"
