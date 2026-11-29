@@ -29,19 +29,16 @@ decision for the maintainer, never an implementation detail.
    translated snippets. The model, API, primitives and implementation are Fragiola's own. Upstream
    tests and issues describe behaviour that our own tests reproduce ([`docs/survey.md`](docs/survey.md)).
    `packages/core/tests/guard.test.ts` fails on a header claiming a port.
-2. **Lightweight and fast are the main requirements**, weighed above feature count and
-   convenience (`../guidelines/architecture/size-and-performance.md`):
-   - zero runtime dependencies in the core; ESM only, `"sideEffects": false`; every optional
-     behaviour an opt-in feature on its subpath, so an unused feature costs zero bytes;
-   - every entry has a gzip budget in `size-budgets.json`, checked by `pnpm size` in CI: **going
-     over fails the build**;
-   - work proportional to the change, never to the state; fine-grained identity so adapters
-     re-render only what changed; no layout reads in hot paths; pointer and scroll work batched
-     on `requestAnimationFrame` of the root's `defaultView`; rows, time cells and links virtualised;
-   - every hot path has a bench (`pnpm bench`) with a target and a deterministic work-count test;
-   - a feature that cannot meet the budgets is redesigned, made opt-in or moved to "later", never
-     shipped over budget. **Raising a budget or a target is the maintainer's decision**, recorded
-     here.
+2. **Light and fast, as a habit** (`../guidelines/architecture/size-and-performance.md`): no
+   duplication (one code path per behaviour, reuse the core's), no heavy logic where simple logic
+   works, zero runtime dependencies in the core, ESM only, `"sideEffects": false`, every optional
+   behaviour an opt-in feature on its subpath so an unused feature is tree-shaken; work
+   proportional to the change, never to the state; fine-grained identity so adapters re-render
+   only what changed; no layout reads in hot paths; pointer and scroll work batched on
+   `requestAnimationFrame` of the root's `defaultView`; rows, time cells and links virtualised.
+   There are **no numeric size or timing limits** and no size gate: `pnpm size` and `pnpm bench`
+   are reports. Work never stops, is refused or waits on a question because of its size; the
+   deterministic work-count tests guard the hot paths' behaviour.
 3. **Core rules** (`packages/core/tests/guard.test.ts`): no framework import, no global `document`,
    `window`, `requestAnimationFrame`, `ResizeObserver`, timers or `crypto` (everything through the
    root's `ownerDocument` / `defaultView`), no `Date` object (strict parsers and `Date.UTC`
@@ -238,8 +235,8 @@ From Epic #6. Each was settled before the code; the names below are the final on
   next midnight through the root's `defaultView`.
 - **D26 Ecosystem decisions** written in `../guidelines` by this Epic: the part and position
   attributes of a tree that is also a timeline; logical link geometry; one treegrid, one scroll
-  owner and sticky list cells; the working-time and scheduling model; `size-budgets.json` as the
-  first real size gate; contract v1.8; the gantt row and dev port 5197.
+  owner and sticky list cells; the working-time and scheduling model; a size gate (`size-budgets.json`,
+  superseded on 2026-11-29: no budgets, the guidelines revised); contract v1.8; the gantt row and dev port 5197.
 - **D27 Toolchain**, pinned to the newest sibling (`../calendar`) and re-checked as published at
   least 7 days before: pnpm 12.21.0, Node >= 24, TypeScript 7.0.2, tsdown 0.23.7, Vite 8.3.8,
   Vitest 5.1.0, Biome 2.6.7, jsdom 31.0.1, publint 0.3.25, `@arethetypeswrong/cli` 0.18.5,
@@ -278,58 +275,34 @@ From Epic #6. Each was settled before the code; the names below are the final on
   clears that.
 - **Keys typed in the app's own fields** (`input`, `textarea`, `select`, contenteditable) are
   theirs: the engine ignores them (E34).
-- **The size gate bundles each entry** with the build's rolldown (one scope, as an app's bundler
-  ships it), minified and gzipped; a feature counts what it adds to the main entry.
+- **The size gate bundled each entry** with the build's rolldown, minified and gzipped (superseded
+  on 2026-11-29: the gate, its budgets and that measure were removed; `pnpm size` is the report).
 
-### Size: the main budget is 17 KB (maintainer decision, 2026-11-29)
+### Size budgets: superseded (maintainer decision, 2026-11-29)
 
-The main entry measures **16.6 KB** (bundled, min + gzip): the model (`createGanttModel` and
-everything it needs) is 13.6 KB and the engine adds 2.9 KB. The first budget was 14 KB; trimming
-(shared command paths, schema builders, short messages, the gesture machinery out of the main entry)
-did not reach it. The maintainer raised the main budget to 17 KB. A separate `/engine` entry was
-discarded: every adapter imports the engine, so it would only move the same bytes under another
-label. Cutting scope from the main entry was discarded too. Any further raise is again the
-maintainer's decision (ground rule 2).
+Epic #6 shipped per-entry gzip budgets (`size-budgets.json`, a gate in `pnpm size`, the main entry
+raised to 17 KB) and per-bench timing targets. The ecosystem guidelines were revised on 2026-11-29:
+light and fast is a habit, not a number (ground rule 2). The budgets, the gate and the targets were
+removed (Epic #19); the main entry measured 16.6 KB (bundled, min + gzip) at the time.
 
-## Budgets and hot paths
+## Hot paths
 
-**Size** (`size-budgets.json`, minified + gzip, `pnpm size` fails over budget). A main entry counts
-every chunk it imports; a feature entry counts what it adds to the main entry.
+At 10k tasks and 10k links, each hot path has a bench in `packages/core/tests/**/*.bench.ts` (a
+report: it prints its median) and, where the domain allows, a deterministic work-count test, which
+is the test that guards it:
 
-| entry | budget |
+| hot path | work-count test |
 | --- | --- |
-| `@fragiola/gantt` main | ≤ 17 KB |
-| `/drag` | ≤ 3 KB |
-| `/linking` | ≤ 2.5 KB |
-| `/reorder` | ≤ 2.5 KB |
-| `/scheduling` | ≤ 4 KB |
-| `/working-time` | ≤ 2 KB |
-| `/zoom` | ≤ 1.5 KB |
-| `/critical-path` | ≤ 1.5 KB |
-| `/selection` | ≤ 1.5 KB |
-| `/baselines` | ≤ 1 KB |
-
-The adapter budgets (React ≤ 6 KB, Vue ≤ 7 KB, Angular ≤ 8 KB per main entry, the core excluded)
-arrive with their Epics.
-
-**Hot paths**, at 10k tasks and 10k links (the median, about 2× a developer machine). Each has a
-bench in `packages/core/tests/**/*.bench.ts` and a deterministic work-count test. Measured on the
-Epic's developer machine: load 27 ms, scale cells 0.12 ms, window layout 0.2 ms, drag frame 0.8 ms
-(jsdom dispatch included), task update 0.02 ms, zoom step 0.12 ms, `project.schedule` 40 ms,
-critical path 21 ms. On CI (`CI` set) the benches report and the work counts gate:
-
-| hot path | target | work-count test |
-| --- | --- | --- |
-| model load | ≤ 30 ms | |
-| scale cells of a 3-row scale, 4000 px | ≤ 0.5 ms | cells = those in the window + one per upper row |
-| layout of the visible window | ≤ 4 ms | items visited ≤ window rows + candidate links |
-| one drag frame | ≤ 4 ms of core work | the preview touches only the bar, its links and its ancestors |
-| one task update | ≤ 1 ms | tasks visited ≤ ancestors + their children rescans; never O(n) |
-| one scroll frame | | links visited ≤ candidates from the interval index |
-| zoom step | ≤ 8 ms | |
-| `project.schedule` over 10k chained tasks | ≤ 50 ms | linear: visits = T + L |
-| incremental schedule after one move | | visits = the successor closure only |
-| critical path at 10k | ≤ 50 ms | memoised: a second read visits 0 |
+| model load | |
+| scale cells of a 3-row scale, 4000 px | cells = those in the window + one per upper row |
+| layout of the visible window | items visited ≤ window rows + candidate links |
+| one drag frame | the preview touches only the bar, its links and its ancestors |
+| one task update | tasks visited ≤ ancestors + their children rescans; never O(n) |
+| one scroll frame | links visited ≤ candidates from the interval index |
+| zoom step | |
+| `project.schedule` over 10k chained tasks | linear: visits = T + L |
+| incremental schedule after one move | visits = the successor closure only |
+| critical path at 10k | memoised: a second read visits 0 |
 
 ## Commands
 
@@ -342,9 +315,9 @@ critical path 21 ms. On CI (`CI` set) the benches report and the work counts gat
 | `pnpm check:fix` | Biome check with auto-fix |
 | `pnpm typecheck` | `pnpm -r typecheck` (TypeScript 7, no emit) |
 | `pnpm test` | Vitest: the core's suite once per forced host zone (`core (TZ=UTC)`, `America/Sao_Paulo`, `America/New_York`, `Europe/London`, `Australia/Lord_Howe`, `Pacific/Apia`; node, jsdom per file with a docblock), and `site` (the repository's script tests) |
-| `pnpm bench` | the hot paths' benches (`packages/core/tests/**/*.bench.ts`, the `core (TZ=UTC) (bench)` project): each prints its median and fails over its target |
+| `pnpm bench` | the hot paths' benches (`packages/core/tests/**/*.bench.ts`, the `core (TZ=UTC) (bench)` project): each prints its median, a report that never fails for time |
 | `pnpm build` | `pnpm -r build` (tsdown), then `scripts/check-dts.ts` (no `any` in the built declarations) and `scripts/check-features.ts` (the bundle guard) |
-| `pnpm size` | the bundle report (`scripts/size-report.ts`), then **the size gate** (`scripts/size-budgets.ts` over `size-budgets.json`: each entry bundled by rolldown, minified, gzipped); after `pnpm build` |
+| `pnpm size` | the bundle report (`scripts/size-report.ts`: every built file raw, gzip and min + gzip), a report that never fails for size; after `pnpm build` |
 | `pnpm check:package` | builds and packs the packages with pnpm, checks the packed `exports` (dist-only, the repo's without the source condition), runs `publint --strict` and `attw --profile esm-only`, checks every feature subpath is packed, and installs the core's tarball in a scratch project that imports every entry and loads a model with every feature |
 | `pnpm changeset` | adds a changeset: every PR that changes what a package ships carries one; every package is in one `fixed` group (`@fragiola/*`) |
 | `pnpm release:version` | `changeset version`: only a release workflow runs it (none: the library is published on fragiola.com only for now, not on npm) |
@@ -354,9 +327,9 @@ critical path 21 ms. On CI (`CI` set) the benches report and the work counts gat
 `.github/workflows/ci.yml` (its comment header describes every job) runs on pull requests and on a
 manual run only: the push trigger arrives with the `Trigger www build` job in the React Epic.
 
-- **Checks:** `pnpm check`, `typecheck`, `test` (the work-count tests gate here), `build`, `size`
-  (**a gate**), then `bench` (a report copied into the job summary: timings are noisy on shared
-  runners).
+- **Checks:** `pnpm check`, `typecheck`, `test` (the work-count tests gate here), `build`, `size` (a
+  report in the job summary), then `bench` (a report copied into the job summary). Neither ever
+  fails for size or time.
 - **Package:** `pnpm check:package`.
 - **Changesets:** `pnpm changeset status --since=origin/<base>`, pull requests only, skipped for
   `changeset-release/*`.
@@ -376,14 +349,13 @@ packages/core/      @fragiola/gantt   src/<domain>/ (document, dates, scale, sch
                                       scheduling, critical-path, baselines, reorder); tests/ mirroring
                                       src/, tests/types/ (type fixtures), tests/guard.test.ts, the
                                       benches (*.bench.ts); scripts/generate-command-docs.ts
-site/               site              tests/ (layout, e2e selection, CI workflow, bundle guard, size
-                                      gate, package check); docs/api/commands.mdx (generated)
+site/               site              tests/ (layout, e2e selection, CI workflow, bundle guard, package
+                                      check); docs/api/commands.mdx (generated)
 scripts/                              check-layout, check-dts, check-features, check-package,
                                       e2e-suites, source-condition, exported-names, built-files,
-                                      minify, size-report, size-budgets
+                                      minify, size-report
 docs/                                 survey.md (the reference's behaviour notes, our own words)
 .changeset/                           config.json and the pending changesets
-size-budgets.json                     the size gate's budgets (bytes, min + gzip)
 ```
 
 ## Provenance

@@ -114,7 +114,7 @@ Each entry: what the reference did (from its changelog or its UI sources), then 
 - **E22.** Zoom by laptop trackpad was too fast. **Fragiola:** wheel deltas are normalised by mode and coalesced once per frame with a capped rate (D17); a burst of small deltas gives a bounded step.
 - **E23.** Moving between zoom levels misbehaved, and levels picked up custom scale units. **Fragiola:** crossing a `cellWidth` bound switches to the next configured level, and a level has only the scales it declares (D17).
 - **E24.** An explicit `cellWidth` could not be set while default zoom was on. **Fragiola:** with `zoom()`, a `settings.cellWidth` given at load is honoured as the current level's width.
-- **E25.** Zooming and scrolling long scales was slow and could crash; horizontal scroll triggered excess data requests. **Fragiola:** scale cells are produced only for the window (D10, D11), and the zoom step meets its 8 ms target at 10k tasks.
+- **E25.** Zooming and scrolling long scales was slow and could crash; horizontal scroll triggered excess data requests. **Fragiola:** scale cells are produced only for the window (D10, D11), and a zoom step's work is bounded by the window, not by the 10k tasks.
 
 ### Drag, resize and linking
 
@@ -148,7 +148,7 @@ Each entry: what the reference did (from its changelog or its UI sources), then 
 
 - **E42.** Non-working highlighting worked only with day and hour as the smallest unit. **Fragiola:** every scale row gets `nonWorking` (D18); a cell is non-working when all of it is non-working, tested on hour, day and week rows.
 - **E43.** Scheduling looped forever (with cycles, and with summary progress automation). **Fragiola:** cycles are refused by `link.add` and are a validation issue (D3, D8), so every pass terminates (D19).
-- **E44.** Projects with long task chains failed to load. **Fragiola:** `project.schedule` over 10k chained tasks is linear (visits = T + L) and within 50 ms (D19).
+- **E44.** Projects with long task chains failed to load. **Fragiola:** `project.schedule` over 10k chained tasks is linear (visits = T + L) (D19).
 - **E45.** Setting a link lag broke task dates, and clearing it did not reschedule. **Fragiola:** `link.update` that sets or clears `lag` reschedules the successor closure in the same step.
 - **E46.** Lag mixed calendar and working units. **Fragiola:** with `workingTime()`, lag is counted in working time only; without it, in calendar time only (D19).
 - **E47.** One edit was recorded as several undo steps; the initial scheduling pass was in history; replay rescheduled again. **Fragiola:** a command and its scheduling are one event (D19), and `scheduleOnLoad` is part of load, not a command event.
