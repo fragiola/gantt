@@ -1,5 +1,5 @@
 // The CI workflow's shape (guidelines repository.md#ci), as tests: its triggers, its jobs and their
-// steps, the size gate and the bench report, and no browser install. Shaped like Calendar's
+// steps, the size and bench reports, and no browser install. Shaped like Calendar's
 // (fragiola/calendar, site/tests/ci-workflow.test.ts), same author and licence.
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -75,7 +75,7 @@ describe("the CI workflow", () => {
         ]);
     });
 
-    it("checks, typechecks, tests, builds, gates the size, then reports the benches", () => {
+    it("checks, typechecks, tests, builds, then reports the sizes and the benches", () => {
         const checks = jobs(workflow).get("checks")?.body ?? "";
         expect(runs(checks)).toEqual([
             "pnpm install --frozen-lockfile",
@@ -89,13 +89,13 @@ describe("the CI workflow", () => {
         expect(checks).toContain('>> "$GITHUB_STEP_SUMMARY"');
     });
 
-    it("makes `pnpm size` a gate over size-budgets.json, and `pnpm bench` vitest's bench", () => {
+    it("makes `pnpm size` the size report only, and `pnpm bench` vitest's bench", () => {
         const scripts = (
             JSON.parse(read("package.json")) as {
                 scripts: Record<string, string>;
             }
         ).scripts;
-        expect(scripts.size).toContain("node scripts/size-budgets.ts");
+        expect(scripts.size).toBe("node scripts/size-report.ts");
         expect(scripts.bench).toMatch(/^vitest bench --run\b/);
     });
 

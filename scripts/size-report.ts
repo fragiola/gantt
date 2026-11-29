@@ -1,7 +1,7 @@
 // Reports the packages' bundle sizes: every `packages/*/dist/*.js` (and an Angular package's
 // `dist/fesm2022/*.mjs`), raw, gzip and minified + gzip (rolldown's minifier), with the chunks each
 // file imports. A report: it prints a markdown table (to `$GITHUB_STEP_SUMMARY` too, in CI) and
-// exits 0; the gate is scripts/size-budgets.ts, which `pnpm size` runs next. From Calendar
+// exits 0: sizes are never a gate (guidelines: architecture/size-and-performance.md). From Calendar
 // (fragiola/calendar, scripts/size-report.ts, itself from Data Grid), same author and licence.
 import { appendFileSync, existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -53,7 +53,7 @@ async function main() {
     if (summary) appendFileSync(summary, report);
 }
 
-// a report, never a gate: whatever fails, the gate (size-budgets.ts) still runs
+// a report, never a gate: whatever fails, it exits 0
 await main().catch((error: unknown) => {
     console.error("size report failed:", error);
 });
