@@ -16,6 +16,8 @@ Put `dir="rtl"` on the root (or an ancestor), and:
 
 <Example id="rtl" />
 
+<Framework name="react">
+
 ```tsx
 import { Gantt } from "@fragiola/gantt-react";
 
@@ -23,6 +25,20 @@ import { Gantt } from "@fragiola/gantt-react";
     {/* the same scale, rows and links */}
 </Gantt.Root>;
 ```
+
+</Framework>
+
+<Framework name="vue">
+
+```vue
+<template>
+    <Gantt.Root :model="model" dir="rtl" lang="ar" aria-label="خطة المشروع">
+        <!-- the same scale, rows and links -->
+    </Gantt.Root>
+</template>
+```
+
+</Framework>
 
 Write your styles with logical properties (`inset-inline-start`, `padding-inline`,
 `border-inline-end`) and one stylesheet serves both directions. The scale's labels come from

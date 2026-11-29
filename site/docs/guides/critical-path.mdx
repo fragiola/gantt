@@ -3,16 +3,16 @@ title: The critical path
 description: Find the tasks whose delay delays the project, and every task's slack, with a forward and a backward pass computed only when you ask.
 ---
 
-`criticalPath()` (`@fragiola/gantt-react/critical-path`) requires `scheduling()`. It computes,
-when asked and memoised on the state, the tasks with no slack: delaying one of them delays the
-project's end.
+`criticalPath()` (`@fragiola/gantt-react/critical-path`, `@fragiola/gantt-vue/critical-path`)
+requires `scheduling()`. It computes, when asked and memoised on the state, the tasks with no slack:
+delaying one of them delays the project's end.
 
 <Example id="auto-scheduling" />
 
-```tsx
-import { createGanttModel } from "@fragiola/gantt-react";
-import { criticalPath } from "@fragiola/gantt-react/critical-path";
-import { scheduling } from "@fragiola/gantt-react/scheduling";
+```ts
+import { createGanttModel } from "@fragiola/gantt";
+import { criticalPath } from "@fragiola/gantt/critical-path";
+import { scheduling } from "@fragiola/gantt/scheduling";
 
 const model = createGanttModel(plan, { features: [scheduling(), criticalPath()] });
 

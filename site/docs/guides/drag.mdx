@@ -3,10 +3,13 @@ title: Dragging and resizing
 description: Move a bar, resize it from either end and drag its progress, by pointer, touch or keyboard; the chart previews the candidate and the drop runs one command.
 ---
 
-`drag()` (`@fragiola/gantt-react/drag`) moves a bar by its body, resizes it by a `ResizeHandle`
-and sets its progress by a `ProgressHandle`. Place the handles yourself inside the bar.
+`drag()` (`@fragiola/gantt-react/drag`, `@fragiola/gantt-vue/drag`) moves a bar by its body, resizes
+it by a `ResizeHandle` and sets its progress by a `ProgressHandle`. Place the handles yourself
+inside the bar.
 
 <Example id="drag-resize-progress" />
+
+<Framework name="react">
 
 ```tsx
 import { Gantt } from "@fragiola/gantt-react";
@@ -31,10 +34,48 @@ function bar() {
 </Gantt.Root>;
 ```
 
+</Framework>
+
+<Framework name="vue">
+
+```vue
+<script setup lang="ts">
+import { Gantt } from "@fragiola/gantt-vue";
+import { DragPreview, drag, ProgressHandle, ResizeHandle } from "@fragiola/gantt-vue/drag";
+import { plan } from "./plan";
+
+const features = [drag({ longPressDelay: 400 })] as const;
+</script>
+
+<template>
+    <Gantt.Root :default-document="plan" :features="features" aria-label="Plan">
+        <!-- the scale, the links -->
+        <Gantt.Rows v-slot="{ task }">
+            <Gantt.Row>
+                <Gantt.Cell>{{ task.id }}</Gantt.Cell>
+                <Gantt.TimelineCell>
+                    <Gantt.Bar class="bar">
+                        <Gantt.Progress class="progress" />
+                        <ResizeHandle edge="start" class="handle start" />
+                        <ResizeHandle edge="end" class="handle end" />
+                        <ProgressHandle class="progress-handle" />
+                    </Gantt.Bar>
+                </Gantt.TimelineCell>
+            </Gantt.Row>
+        </Gantt.Rows>
+        <!-- once, anywhere inside the root: it teleports into the rows' layer -->
+        <DragPreview class="tooltip" v-slot="{ preview }">{{ preview.start }} → {{ preview.end ?? "" }}</DragPreview>
+    </Gantt.Root>
+</template>
+```
+
+</Framework>
+
 ## While dragging
 
 - A mouse drag starts after 4 pixels; a touch needs a long press (`longPressDelay`, 500 ms) unless
-  the bar's cell has the focus. A press that never becomes a drag is a click (`onTaskClick`).
+  the bar's cell has the focus. A press that never becomes a drag is a click (`onTaskClick`,
+  `@task-click` in Vue).
 - The model is not changed. The dragged bar, its links and its summaries follow the engine's
   preview; the bar has `data-dragging`, and `data-refused` when the candidate breaks a rule.
 - Times snap to `settings.snap` (to working time with `workingTime()`); a resize from the start

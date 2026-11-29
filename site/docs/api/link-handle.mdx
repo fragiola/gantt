@@ -5,7 +5,7 @@ description: A part of a bar that linking() takes a press on to draw a link from
 
 `LinkHandle` is a `div` inside `Gantt.Bar` (`data-end="start"` or `"finish"`). A press and drag on it draws a link to another bar; the two ends give the link's type.
 
-It comes from `@fragiola/gantt-react/linking`, with `linking()`.
+It comes from `@fragiola/gantt-react/linking` (in Vue, `@fragiola/gantt-vue/linking`), with `linking()`.
 
 ## Behaviour
 
@@ -15,6 +15,8 @@ It comes from `@fragiola/gantt-react/linking`, with `linking()`.
 It renders `data-gantt-part="link-handle"`.
 
 ## Usage
+
+<Framework name="react">
 
 ```tsx
 import { Gantt } from "@fragiola/gantt-react";
@@ -26,18 +28,56 @@ import { LinkHandle, linking } from "@fragiola/gantt-react/linking";
 </Gantt.Bar>;
 ```
 
+</Framework>
+
+<Framework name="vue">
+
+```vue
+<script setup lang="ts">
+import { Gantt } from "@fragiola/gantt-vue";
+import { LinkHandle } from "@fragiola/gantt-vue/linking";
+</script>
+
+<template>
+    <Gantt.Bar>
+        <LinkHandle end="start" class="dot start" />
+        <LinkHandle end="finish" class="dot finish" />
+    </Gantt.Bar>
+</template>
+```
+
+</Framework>
+
 ## Props
 
 `LinkHandleProps`; it also takes the [common props](/docs/api/root#common-props).
+
+<Framework name="react">
 
 | prop | type | description |
 | --- | --- | --- |
 | `end` | `"start" \| "finish"` | the task's end the link leaves from (or arrives at) |
 | `children` | `ReactNode` | a mark of yours |
 
+</Framework>
+
+<Framework name="vue">
+
+| prop | type | description |
+| --- | --- | --- |
+| `end` | `"start" \| "finish"` | the task's end the link leaves from (or arrives at) |
+
+`LinkHandleSlots`, its slots besides `#render`:
+
+| slot | scope | description |
+| --- | --- | --- |
+| `#default` | `LinkHandleState` | a mark of yours |
+
+</Framework>
+
 ## State
 
-`LinkHandleState`: what its `className`, `style` and `render` functions receive.
+`LinkHandleState`: what its `className`, `style` and `render` functions (React) and its slots (Vue) receive.
 
 | field | type | description |
 | --- | --- | --- |

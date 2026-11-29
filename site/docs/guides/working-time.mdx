@@ -3,14 +3,15 @@ title: Working time
 description: "Working days, hours and exceptions: durations count working time, moves keep the working duration, and non-working scale cells are marked."
 ---
 
-`workingTime()` (`@fragiola/gantt-react/working-time`) reads `settings.workingTime`: the working
-weekdays, optionally the working hours of a day, and exceptions (a holiday, a working Saturday).
+`workingTime()` (`@fragiola/gantt-react/working-time`, `@fragiola/gantt-vue/working-time`) reads
+`settings.workingTime`: the working weekdays, optionally the working hours of a day, and exceptions
+(a holiday, a working Saturday).
 
 <Example id="working-time" />
 
-```tsx
-import { createGanttModel } from "@fragiola/gantt-react";
-import { workingTime } from "@fragiola/gantt-react/working-time";
+```ts
+import { createGanttModel } from "@fragiola/gantt";
+import { workingTime } from "@fragiola/gantt/working-time";
 
 const model = createGanttModel(
     {

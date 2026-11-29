@@ -7,7 +7,7 @@ description: "A list cell of a row: a gridcell sticky at the inline start, one s
 
 ## Behaviour
 
-- It is `position: sticky` at the inline start, so the list stays in view while the timeline scrolls. Give each cell after the first its offset (`style={{ insetInlineStart: 240 }}`): your `insetInlineStart` wins, the rest of the structural style does not.
+- It is `position: sticky` at the inline start, so the list stays in view while the timeline scrolls. Give each cell after the first its offset (`style={{ insetInlineStart: 240 }}`, in Vue `style="inset-inline-start: 240px"`): your `insetInlineStart` wins, the rest of the structural style does not.
 - Set `column` on every cell after the first, and the root's `columns` to the count.
 - One cell (or timeline cell) of the chart is the tab stop (`tabindex="0"`), the others `-1`; the focused one has `data-focused`. Right and Left move between them ([Keyboard](/docs/guides/keyboard)).
 - With `reorder()`, a drag that starts on it moves the row.
@@ -15,6 +15,8 @@ description: "A list cell of a row: a gridcell sticky at the inline start, one s
 It renders `data-gantt-part="cell"`.
 
 ## Usage
+
+<Framework name="react">
 
 ```tsx
 import { Gantt } from "@fragiola/gantt-react";
@@ -28,18 +30,54 @@ import { Gantt } from "@fragiola/gantt-react";
 </Gantt.Row>;
 ```
 
+</Framework>
+
+<Framework name="vue">
+
+```vue
+<template>
+    <Gantt.Row>
+        <Gantt.Cell class="name">{{ task.id }}</Gantt.Cell>
+        <Gantt.Cell :column="1" class="start" style="inset-inline-start: 220px">
+            {{ task.start }}
+        </Gantt.Cell>
+        <Gantt.TimelineCell />
+    </Gantt.Row>
+</template>
+```
+
+</Framework>
+
 ## Props
 
 `CellProps`; it also takes the [common props](/docs/api/root#common-props).
+
+<Framework name="react">
 
 | prop | type | description |
 | --- | --- | --- |
 | `column` | `number` | its column in the list (default 0): set it on every cell after the first |
 | `children` | `ReactNode` | its content |
 
+</Framework>
+
+<Framework name="vue">
+
+| prop | type | description |
+| --- | --- | --- |
+| `column` | `number` | its column in the list (default 0): set it on every cell after the first |
+
+`CellSlots<T>`, its slots besides `#render`:
+
+| slot | scope | description |
+| --- | --- | --- |
+| `#default` | `CellState<T>` | its content, with its state |
+
+</Framework>
+
 ## State
 
-`CellState`: what its `className`, `style` and `render` functions receive.
+`CellState`: what its `className`, `style` and `render` functions (React) and its slots (Vue) receive.
 
 | field | type | description |
 | --- | --- | --- |

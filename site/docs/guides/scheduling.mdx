@@ -3,15 +3,16 @@ title: Auto-scheduling
 description: Schedule tasks as soon as their links allow, with a signed lag and manual tasks; every command reschedules only the changed tasks' successors.
 ---
 
-`scheduling()` (`@fragiola/gantt-react/scheduling`) keeps every task as early as its links allow.
-For each link the successor's start (or end) is at least the predecessor's end (or start) plus the
-link's `lag`, in minutes (working minutes with `workingTime()`), and a negative lag is a lead.
+`scheduling()` (`@fragiola/gantt-react/scheduling`, `@fragiola/gantt-vue/scheduling`) keeps every
+task as early as its links allow. For each link the successor's start (or end) is at least the
+predecessor's end (or start) plus the link's `lag`, in minutes (working minutes with
+`workingTime()`), and a negative lag is a lead.
 
 <Example id="auto-scheduling" />
 
-```tsx
-import { createGanttModel } from "@fragiola/gantt-react";
-import { scheduling } from "@fragiola/gantt-react/scheduling";
+```ts
+import { createGanttModel } from "@fragiola/gantt";
+import { scheduling } from "@fragiola/gantt/scheduling";
 
 const model = createGanttModel(
     {

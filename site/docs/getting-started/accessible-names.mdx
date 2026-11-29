@@ -19,7 +19,7 @@ text**: the names are yours.
   what the bar shows: `aria-label="Build, 4 to 11 December, 60% done"`.
 - **The scale**: its rows are header rows (`role="row"`, `columnheader` cells): write each cell's
   label as text. A list header (`role="columnheader"`) is yours, through `Gantt.ScaleRow`'s
-  `render`.
+  `render` (in Vue, its `#start` slot).
 - **Icon buttons** of your toolbar or your rows need `aria-label`.
 
 The toggle, the handles, the previews and the links' SVG are `aria-hidden`: every one has a
@@ -45,8 +45,10 @@ a bar, Enter starts a link, Alt+arrows move and indent a row, Space toggles a se
 ## Announcements
 
 A keyboard drag or a link drawn by keyboard emits an `announce` engine event (`onAnnounce` on the
-root) with what happened and the task's dates. Word it in your language and put it in a live region
-of yours:
+root, `@announce` in Vue) with what happened and the task's dates. Word it in your language and put
+it in a live region of yours:
+
+<Framework name="react">
 
 ```tsx
 import { Gantt } from "@fragiola/gantt-react";
@@ -72,3 +74,30 @@ export function Announced({ model }: { model: Parameters<typeof Gantt.Root>[0]["
     );
 }
 ```
+
+</Framework>
+
+<Framework name="vue">
+
+```vue title="announced.vue"
+<script setup lang="ts">
+import { type EngineEvent, Gantt, type GanttModel } from "@fragiola/gantt-vue";
+import { ref } from "vue";
+
+defineProps<{ model: GanttModel }>();
+
+const message = ref("");
+const announce = (event: Extract<EngineEvent, { type: "announce" }>) => {
+    message.value = event.kind === "move" ? `Moved to ${event.start}` : event.kind;
+};
+</script>
+
+<template>
+    <Gantt.Root :model="model" aria-label="Plan" @announce="announce">
+        <!-- … -->
+    </Gantt.Root>
+    <div role="status" aria-live="polite">{{ message }}</div>
+</template>
+```
+
+</Framework>

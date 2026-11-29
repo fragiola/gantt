@@ -3,7 +3,7 @@ title: Gantt.Row
 description: One visible task's row of the treegrid, placed at its index, holding its list cells and its timeline cell, with ARIA and state attributes.
 ---
 
-`Gantt.Row` is one task's `role="row"`, inside `Gantt.Rows`' children function. Put its `Gantt.Cell`s and its `Gantt.TimelineCell` inside it.
+`Gantt.Row` is one task's `role="row"`, inside `Gantt.Rows`' children function (in Vue, its slot). Put its `Gantt.Cell`s and its `Gantt.TimelineCell` inside it.
 
 ## Behaviour
 
@@ -13,6 +13,8 @@ description: One visible task's row of the treegrid, placed at its index, holdin
 It renders `data-gantt-part="row"`.
 
 ## Usage
+
+<Framework name="react">
 
 ```tsx
 import { Gantt } from "@fragiola/gantt-react";
@@ -28,17 +30,59 @@ import { Gantt } from "@fragiola/gantt-react";
 </Gantt.Row>;
 ```
 
+</Framework>
+
+<Framework name="vue">
+
+```vue
+<template>
+    <Gantt.Rows v-slot="{ task, row }">
+        <Gantt.Row>
+            <!-- a class from the state: the render slot (or `.row[data-selected]` in your CSS) -->
+            <template #render="{ props, state, children }">
+                <div v-bind="props" :class="state.selected ? 'row selected' : 'row'">
+                    <component :is="children" />
+                </div>
+            </template>
+            <Gantt.Cell :style="{ paddingInlineStart: `${8 + 16 * (row.level - 1)}px` }">
+                <Gantt.Toggle>▸</Gantt.Toggle>
+                {{ task.id }}
+            </Gantt.Cell>
+            <Gantt.TimelineCell>
+                <Gantt.Bar />
+            </Gantt.TimelineCell>
+        </Gantt.Row>
+    </Gantt.Rows>
+</template>
+```
+
+</Framework>
+
 ## Props
 
 `RowProps`; it also takes the [common props](/docs/api/root#common-props).
+
+<Framework name="react">
 
 | prop | type | description |
 | --- | --- | --- |
 | `children` | `ReactNode` | its `Gantt.Cell`s and its `Gantt.TimelineCell` |
 
+</Framework>
+
+<Framework name="vue">
+
+`RowSlots<T>`, its slots besides `#render`:
+
+| slot | scope | description |
+| --- | --- | --- |
+| `#default` | `RowState<T>` | its `Gantt.Cell`s and its `Gantt.TimelineCell`, with its state |
+
+</Framework>
+
 ## State
 
-`RowState`: what its `className`, `style` and `render` functions receive.
+`RowState`: what its `className`, `style` and `render` functions (React) and its slots (Vue) receive.
 
 | field | type | description |
 | --- | --- | --- |

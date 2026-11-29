@@ -10,11 +10,13 @@ description: A task's bar in its timeline cell, positioned on the time axis; dur
 - Its block position and size in the row are yours (CSS); its inline geometry is the model's (`model.get("bar-by")`).
 - A milestone's bar has no inline size: center your mark on its start. A summary's spans its descendants. A task without dates (a summary with no dated descendant) renders nothing.
 - During a drag (`drag()`) the dragged bar and its ancestors' bars follow the engine's preview, so a drag frame re-renders only them and their links; the bar has `data-dragging` (`data-grabbed` by keyboard), `data-refused` when the candidate is refused.
-- With `drag()` a press on its body moves it; a press that does not become a gesture is the root's `onTaskClick`.
+- With `drag()` a press on its body moves it; a press that does not become a gesture is the root's `onTaskClick` (in Vue, `@task-click`).
 
 It renders `data-gantt-part="bar"`.
 
 ## Usage
+
+<Framework name="react">
 
 ```tsx
 import { Gantt } from "@fragiola/gantt-react";
@@ -25,17 +27,47 @@ import { Gantt } from "@fragiola/gantt-react";
 </Gantt.Bar>;
 ```
 
+</Framework>
+
+<Framework name="vue">
+
+```vue
+<template>
+    <!-- `.bar[data-summary]` in your CSS; the default slot has the state too -->
+    <Gantt.Bar v-slot="{ progress }" class="bar">
+        <Gantt.Progress class="progress" />
+        <span class="label">{{ task.id }} ({{ Math.round(progress * 100) }}%)</span>
+    </Gantt.Bar>
+</template>
+```
+
+</Framework>
+
 ## Props
 
 `BarProps`; it also takes the [common props](/docs/api/root#common-props).
+
+<Framework name="react">
 
 | prop | type | description |
 | --- | --- | --- |
 | `children` | `ReactNode` | a progress, handles, a label |
 
+</Framework>
+
+<Framework name="vue">
+
+`BarSlots<T>`, its slots besides `#render`:
+
+| slot | scope | description |
+| --- | --- | --- |
+| `#default` | `BarState<T>` | a progress, handles, a label, with its state |
+
+</Framework>
+
 ## State
 
-`BarState`: what its `className`, `style` and `render` functions receive.
+`BarState`: what its `className`, `style` and `render` functions (React) and its slots (Vue) receive.
 
 | field | type | description |
 | --- | --- | --- |

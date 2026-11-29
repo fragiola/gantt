@@ -3,17 +3,19 @@ title: Gantt.Scale
 description: "The time scale's header: a rowgroup sticky at the block start, which calls your children function once per scale row, top first."
 ---
 
-`Gantt.Scale` is the header of the timeline: the scale's rows, as the treegrid's header rows. It renders a `div` (`role="rowgroup"`) and calls your children function once per row of `settings.scales` (or the zoom level's).
+`Gantt.Scale` is the header of the timeline: the scale's rows, as the treegrid's header rows. It renders a `div` (`role="rowgroup"`) and calls your children function (in Vue, its default slot) once per row of `settings.scales` (or the zoom level's).
 
 ## Behaviour
 
 - It is `position: sticky` at the block start, above the rows (structural style), and at least as wide as the root.
-- Its children function receives the scale row (`{ unit, step }`) and its index, and runs again only when the scales change or you pass another function.
+- Its children function (in Vue, its default slot: `v-slot="{ unit, index }"`) receives the scale row (`{ unit, step }`) and its index, and runs again only when the scales change or you pass another function.
 - The engine measures its block size: the rows' window starts under it.
 
 It renders `data-gantt-part="scale"`.
 
 ## Usage
+
+<Framework name="react">
 
 ```tsx
 import { Gantt, type ScaleRow } from "@fragiola/gantt-react";
@@ -25,17 +27,47 @@ function scaleRow(_row: ScaleRow, index: number) {
 <Gantt.Scale className="scale">{scaleRow}</Gantt.Scale>;
 ```
 
+</Framework>
+
+<Framework name="vue">
+
+```vue
+<template>
+    <Gantt.Scale class="scale" v-slot="{ index }">
+        <Gantt.ScaleRow :index="index" v-slot="{ cell }">
+            <Gantt.ScaleCell :cell="cell" />
+        </Gantt.ScaleRow>
+    </Gantt.Scale>
+</template>
+```
+
+</Framework>
+
 ## Props
 
 `ScaleProps`; it also takes the [common props](/docs/api/root#common-props).
+
+<Framework name="react">
 
 | prop | type | description |
 | --- | --- | --- |
 | `children` | `(row: ScaleRow, index: number) => ReactNode` | renders one scale row (a `Gantt.ScaleRow`), top first; pass a stable function |
 
+</Framework>
+
+<Framework name="vue">
+
+`ScaleSlots`, its slots besides `#render`:
+
+| slot | scope | description |
+| --- | --- | --- |
+| `#default` | `{ unit: ScaleRow, index: number }` | renders one scale row (a `Gantt.ScaleRow`), top first: `unit` is the scale row (`{ unit, step }`) |
+
+</Framework>
+
 ## State
 
-`ScaleState`: what its `className`, `style` and `render` functions receive.
+`ScaleState`: what its `className`, `style` and `render` functions (React) and its slots (Vue) receive.
 
 | field | type | description |
 | --- | --- | --- |

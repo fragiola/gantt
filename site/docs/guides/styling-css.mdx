@@ -4,7 +4,8 @@ description: Style the chart with a stylesheet keyed off data-gantt-part and the
 ---
 
 The parts render no class name of their own. Select them by their part and their state, or give
-them a `className` (a value, or a function of the part's state).
+them a `className` (a value, or a function of the part's state; in Vue, a plain `class`, and the
+state from a slot).
 
 <Example id="summaries-and-milestones" />
 
@@ -49,13 +50,36 @@ A bar is positioned along the time axis (`inset-inline-start`, `inline-size`); i
 and size in the row are yours. A milestone's bar has no inline size: center your mark on its
 start.
 
-## With className functions
+## Classes from state
+
+<Framework name="react">
 
 ```tsx
 import { Gantt } from "@fragiola/gantt-react";
 
 <Gantt.Bar className={(state) => (state.summary ? "bar summary" : state.milestone ? "bar milestone" : "bar")} />;
 ```
+
+</Framework>
+
+<Framework name="vue">
+
+A `class` is a value: a class that depends on the state comes from a slot's state (the
+default slot's scope, or `#render`'s `state`):
+
+```vue
+<template>
+    <Gantt.Bar>
+        <template #render="{ props, state, children }">
+            <div v-bind="props" :class="state.summary ? 'bar summary' : state.milestone ? 'bar milestone' : 'bar'">
+                <component :is="children" />
+            </div>
+        </template>
+    </Gantt.Bar>
+</template>
+```
+
+</Framework>
 
 ## What you cannot override
 

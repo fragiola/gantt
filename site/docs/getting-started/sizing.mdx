@@ -11,6 +11,8 @@ width follows its container.
 
 ## The root
 
+<Framework name="react">
+
 ```tsx
 import { Gantt } from "@fragiola/gantt-react";
 
@@ -18,6 +20,20 @@ import { Gantt } from "@fragiola/gantt-react";
     {/* the scale, the rows, the links */}
 </Gantt.Root>;
 ```
+
+</Framework>
+
+<Framework name="vue">
+
+```vue
+<template>
+    <Gantt.Root :model="model" aria-label="Plan" style="height: 100%">
+        <!-- the scale, the rows, the links -->
+    </Gantt.Root>
+</template>
+```
+
+</Framework>
 
 The engine measures the scroller through its window's `ResizeObserver`: a change of the root's
 size renders the rows and cells the new window holds, nothing else.
@@ -37,6 +53,8 @@ The list cells (`Gantt.Cell`) are `position: sticky` at the inline start, so the
 view while the timeline scrolls. Their width is yours: set it in your CSS. With more than one
 column, give each cell after the first its sticky offset:
 
+<Framework name="react">
+
 ```tsx
 import { Gantt } from "@fragiola/gantt-react";
 
@@ -47,10 +65,27 @@ import { Gantt } from "@fragiola/gantt-react";
 </Gantt.Row>;
 ```
 
-and tell the root the column count (`columns={2}`): it sets `aria-colcount` and where the
-timeline cell's column is. The engine measures the list's width from where the timeline cells
-start, so the scale's cells and the links' layer line up with the bars whatever your CSS says. A
-resizer between the list and the chart is a width you change (the `display-modes` recipe).
+</Framework>
+
+<Framework name="vue">
+
+```vue
+<template>
+    <Gantt.Row>
+        <Gantt.Cell style="width: 200px"><!-- the name --></Gantt.Cell>
+        <Gantt.Cell :column="1" style="width: 80px; inset-inline-start: 200px"><!-- the start --></Gantt.Cell>
+        <Gantt.TimelineCell><!-- the bar --></Gantt.TimelineCell>
+    </Gantt.Row>
+</template>
+```
+
+</Framework>
+
+and tell the root the column count (`columns={2}`, in Vue `:columns="2"`): it sets `aria-colcount`
+and where the timeline cell's column is. The engine measures the list's width from where the
+timeline cells start, so the scale's cells and the links' layer line up with the bars whatever your
+CSS says. A resizer between the list and the chart is a width you change (the `display-modes`
+recipe).
 
 ## Scrolling from code
 

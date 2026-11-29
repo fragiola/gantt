@@ -6,8 +6,8 @@ description: A scale is rows of units and steps over a range; the lowest row's c
 `settings.scales` lists the scale's rows, top to bottom: `{ unit, step }`, with `unit` one of
 `hour`, `day`, `week`, `month`, `quarter`, `year`. The default is months over days.
 
-```tsx
-import { createGanttModel } from "@fragiola/gantt-react";
+```ts
+import { createGanttModel } from "@fragiola/gantt";
 
 const model = createGanttModel({
     version: 1,

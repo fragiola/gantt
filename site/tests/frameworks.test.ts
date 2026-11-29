@@ -20,9 +20,9 @@ import {
     readProject,
 } from "../sources.ts";
 
-// The export handles any number of frameworks (the gantt ships React now, Vue and Angular with their Epics): one
-// manifest and one embed per framework of project.json, each from its own app. A fake Vue app (two
-// examples) stands in for a framework that ships a subset.
+// The export handles any number of frameworks (the gantt ships React and Vue, Angular joins with its
+// Epic): one manifest and one embed per framework of project.json, each from its own app. A fake
+// Vue app (two examples) stands in for a framework that ships a subset.
 
 let dirs: string[] = [];
 afterEach(() => {
@@ -55,8 +55,9 @@ const appOf = (vue: ExamplesApp) => (framework: Framework) =>
 describe("the frameworks of project.json", () => {
     it("are known frameworks; an unknown one throws", () => {
         // another framework is one more app and one more name
-        // React today; Vue and Angular join with their Epics
-        expect(frameworksOf(readProject())).toEqual(["react"]);
+        // React and Vue today, React the default; Angular joins with its Epic
+        expect(frameworksOf(readProject())).toEqual(["react", "vue"]);
+        expect(readProject().defaultFramework).toBe("react");
         expect(frameworksOf({ frameworks: ["react", "vue"] })).toEqual([
             "react",
             "vue",
@@ -105,6 +106,24 @@ describe("the frameworks of project.json", () => {
         expect(vue?.examples[0]?.files).toEqual(["getting-started/index.vue"]);
         expect(vue?.examples[0]?.packages).toEqual(["@fragiola/gantt-vue"]);
         expect(manifests.get("react")?.examples.length ?? 0).toBeGreaterThan(2);
+    });
+
+    it("ship every example in Vue, each with its own files and the Vue package", async () => {
+        const manifests = await buildManifests(["react", "vue"]);
+        const react = manifests.get("react")?.examples ?? [];
+        const vue = manifests.get("vue")?.examples ?? [];
+        expect(vue.map((e) => e.id)).toEqual(react.map((e) => e.id));
+        for (const example of vue) {
+            expect(example.files[0], example.id).toBe(
+                `${example.id}/index.vue`,
+            );
+            expect(example.packages, example.id).toContain(
+                "@fragiola/gantt-vue",
+            );
+            expect(example.packages, example.id).not.toContain(
+                "@fragiola/gantt-react",
+            );
+        }
     });
 
     it("validate as an export with several frameworks, each embed checked on its own", async () => {

@@ -3,14 +3,18 @@ title: Hooks
 description: The root hook, a value read from the model and the engine, the gantt ref, and the part hooks each primitive is built on, for your own elements.
 ---
 
-The hooks are the layer under the primitives. `useGantt` and `useGanttValue` read the nearest
-`Gantt.Root`; the gantt ref reaches it from outside; each part hook gives a primitive's state and
-what goes on its element, for an element of yours.
+The hooks are the layer under the primitives; in Vue they are composables of the same names,
+called in `setup`. `useGantt` and `useGanttValue` read the nearest `Gantt.Root`; the gantt ref
+reaches it from outside; each part hook gives a primitive's state and what goes on its element,
+for an element of yours.
 
 ## `useGantt`
 
 The nearest root's model and engine, seen with the registry and the features you name. They are
-the same objects while the root's model stays; read what you show with `useGanttValue`.
+the same objects while the root's model stays (another model remounts the root); read what you
+show with `useGanttValue`.
+
+<Framework name="react">
 
 ```tsx
 import { type AnyTypes, useGantt } from "@fragiola/gantt-react";
@@ -23,6 +27,29 @@ function ZoomIn() {
     return <button type="button" onClick={() => model.run("zoom.in", {})}>Zoom in</button>;
 }
 ```
+
+</Framework>
+
+<Framework name="vue">
+
+A child cannot infer the root's types through injection: name them as type arguments. The model
+and the engine are not reactive; they never change for a component.
+
+```vue title="zoom-in.vue"
+<script setup lang="ts">
+import { type AnyTypes, useGantt } from "@fragiola/gantt-vue";
+// features.ts: export const features = [zoom()] as const;
+import type { features } from "./features";
+
+const { model } = useGantt<AnyTypes, typeof features>();
+</script>
+
+<template>
+    <button type="button" @click="model.run('zoom.in', {})">Zoom in</button>
+</template>
+```
+
+</Framework>
 
 `UseGanttResult`:
 
@@ -37,6 +64,8 @@ A value read from the nearest root's model and engine, read again after every ch
 while equal (arrays and records compared entry by entry): the component re-renders only when it
 changes. Read only what you show.
 
+<Framework name="react">
+
 ```tsx
 import { useGanttValue } from "@fragiola/gantt-react";
 
@@ -46,7 +75,29 @@ function TaskCount() {
 }
 ```
 
+</Framework>
+
+<Framework name="vue">
+
+It returns a `ComputedRef`, unwrapped by the template:
+
+```vue title="task-count.vue"
+<script setup lang="ts">
+import { useGanttValue } from "@fragiola/gantt-vue";
+
+const count = useGanttValue((model) => model.get("rows").length);
+</script>
+
+<template>
+    <output>{{ count }} rows</output>
+</template>
+```
+
+</Framework>
+
 ## `useGanttRef`
+
+<Framework name="react">
 
 A gantt ref kept by your component, which re-renders when the `Gantt.Root` it is given to (as
 `ganttRef`) mounts or unmounts: read `gantt.current` in render (a toolbar beside the chart) or in
@@ -68,7 +119,36 @@ function Toolbar() {
 }
 ```
 
+</Framework>
+
+<Framework name="vue">
+
+A gantt ref for your component: pass it as the root's `gantt-ref`, and read `gantt.value` in the
+template (a toolbar beside the chart, which re-renders when the root mounts or unmounts) or in
+handlers. `value` is reactive, but the gantt ref is not a Vue ref: a template does not unwrap it,
+so the template writes `gantt.value` too.
+
+```vue title="toolbar.vue"
+<script setup lang="ts">
+import { Gantt, useGanttRef } from "@fragiola/gantt-vue";
+import { plan } from "./plan";
+
+const gantt = useGanttRef();
+</script>
+
+<template>
+    <button type="button" @click="gantt.value?.engine.run('scroll-to', { date: '2026-12-01' })">
+        Today
+    </button>
+    <Gantt.Root :gantt-ref="gantt" :default-document="plan" aria-label="Plan" />
+</template>
+```
+
+</Framework>
+
 `GanttRef` and `GanttHandle`:
+
+<Framework name="react">
 
 | field | type | description |
 | --- | --- | --- |
@@ -76,7 +156,21 @@ function Toolbar() {
 | `model` | `GanttModel<T, F>` | the handle's model |
 | `engine` | `GanttEngine<T, F>` | the handle's engine |
 
+</Framework>
+
+<Framework name="vue">
+
+| field | type | description |
+| --- | --- | --- |
+| `value` | `GanttHandle \| null` | the root's model and engine while it is mounted, `null` otherwise (reactive) |
+| `model` | `GanttModel<T, F>` | the handle's model |
+| `engine` | `GanttEngine<T, F>` | the handle's engine |
+
+</Framework>
+
 ## `createGanttRef`
+
+<Framework name="react">
 
 A gantt ref made outside React (a module, a test): the same `GanttRef`, without the re-render on
 attach.
@@ -88,7 +182,25 @@ export const gantt = createGanttRef();
 // <Gantt.Root ganttRef={gantt}>…</Gantt.Root>; later: gantt.current?.model.run(…)
 ```
 
+</Framework>
+
+<Framework name="vue">
+
+A gantt ref made anywhere (a module, a test, `setup`): the same `GanttRef` as `useGanttRef`'s,
+its `value` reactive wherever it is read.
+
+```ts title="gantt.ts"
+import { createGanttRef } from "@fragiola/gantt-vue";
+
+export const gantt = createGanttRef();
+// <Gantt.Root :gantt-ref="gantt">…</Gantt.Root>; later: gantt.value?.model.run(…)
+```
+
+</Framework>
+
 ## `useRow`
+
+<Framework name="react">
 
 The part hook of `Gantt.Row`, inside `Gantt.Rows`' children function: `{ state, part }`, its
 `state` the row's (`RowState`) and `part.props` and `part.style` what goes on your element.
@@ -106,21 +218,89 @@ function MyRow({ children }: { children: React.ReactNode }) {
 }
 ```
 
+</Framework>
+
+<Framework name="vue">
+
+The part composable of `Gantt.Row`, in a component inside `Gantt.Rows`' slot: `{ state, props }`
+(a `PartComposableResult<RowState<T>>`), two computed refs: `state` the row's, `props` what goes
+on your element (`v-bind="props"`, a `PartElementProps` with its structural `style`).
+
+```vue title="my-row.vue"
+<script setup lang="ts">
+import { useRow } from "@fragiola/gantt-vue";
+
+const { state, props } = useRow();
+</script>
+
+<template>
+    <li v-bind="props" :aria-selected="state.selected">
+        <slot />
+    </li>
+</template>
+```
+
+</Framework>
+
 ## `useCell`
+
+<Framework name="react">
 
 The part hook of `Gantt.Cell` (`useCell(column)`) and of `Gantt.TimelineCell` (`useCell()`):
 `{ state, part }`.
 
+</Framework>
+
+<Framework name="vue">
+
+The part composable of `Gantt.Cell` (`useCell(() => column)`, a getter) and of
+`Gantt.TimelineCell` (`useCell()`): `{ state, props }`.
+
+</Framework>
+
 ## `useBar`
+
+<Framework name="react">
 
 The part hook of `Gantt.Bar`: `{ state, part }`, or `undefined` for a task without a bar. Its
 `part.style` follows a drag's preview.
 
+</Framework>
+
+<Framework name="vue">
+
+The part composable of `Gantt.Bar`: `{ state, props }`, whose values are `undefined` for a task
+without a bar. Its `props.value.style` follows a drag's preview.
+
+</Framework>
+
 ## `useLink`
+
+<Framework name="react">
 
 The part hook of `Gantt.Link` (`useLink(linkId)`): `{ state, part }` (`part.props.d` is the
 path), or `undefined` for a link without a path.
 
+</Framework>
+
+<Framework name="vue">
+
+The part composable of `Gantt.Link` (`useLink(() => linkId)`, a getter): `{ state, props }`
+(`props.value.d` is the path), whose values are `undefined` for a link without a path.
+
+</Framework>
+
 ## `useScaleCell`
 
+<Framework name="react">
+
 The part hook of `Gantt.ScaleCell` (`useScaleCell(cell)`): `{ state, part }`.
+
+</Framework>
+
+<Framework name="vue">
+
+The part composable of `Gantt.ScaleCell` (`useScaleCell(() => cell)`, a getter):
+`{ state, props }`.
+
+</Framework>

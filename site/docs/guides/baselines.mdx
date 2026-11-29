@@ -3,10 +3,12 @@ title: Baselines
 description: Keep each task's planned span as a baseline and draw it under the bar, to see how the plan moved since it was set.
 ---
 
-`baselines()` (`@fragiola/gantt-react/baselines`) adds a task field, `baseline: { start, end }`,
-two commands, and the `Baseline` part.
+`baselines()` (`@fragiola/gantt-react/baselines`, `@fragiola/gantt-vue/baselines`) adds a task
+field, `baseline: { start, end }`, two commands, and the `Baseline` part.
 
 <Example id="baselines" />
+
+<Framework name="react">
 
 ```tsx
 import { Gantt } from "@fragiola/gantt-react";
@@ -23,6 +25,36 @@ function timeline() {
     );
 }
 ```
+
+</Framework>
+
+<Framework name="vue">
+
+```vue
+<script setup lang="ts">
+import { Gantt } from "@fragiola/gantt-vue";
+import { Baseline, baselines } from "@fragiola/gantt-vue/baselines";
+import { plan } from "./plan";
+
+const features = [baselines()] as const;
+</script>
+
+<template>
+    <Gantt.Root :default-document="plan" :features="features" aria-label="Plan">
+        <Gantt.Rows v-slot="{ task }">
+            <Gantt.Row>
+                <Gantt.Cell>{{ task.id }}</Gantt.Cell>
+                <Gantt.TimelineCell>
+                    <Baseline class="baseline" />
+                    <Gantt.Bar class="bar" />
+                </Gantt.TimelineCell>
+            </Gantt.Row>
+        </Gantt.Rows>
+    </Gantt.Root>
+</template>
+```
+
+</Framework>
 
 - `project.set-baseline` snapshots every task's current span (or the `taskIds` you give) in one
   step; `task.set-baseline` sets or, with `null`, removes one task's.

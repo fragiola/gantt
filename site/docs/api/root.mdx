@@ -24,13 +24,17 @@ one `div` with the children you give it: the scale, the rows, the links, the pre
   `aria-colcount` (`columns` plus the timeline cell), `data-readonly` with `settings.readonly`.
   Its name is yours: `aria-label` or `aria-labelledby`.
 - **Engine events become callbacks.** A press that did not become a gesture is `onTaskClick` or
-  `onLinkClick`; a keyboard gesture's step is `onAnnounce`.
+  `onLinkClick` (Vue: `@task-click`, `@link-click`); a keyboard gesture's step is `onAnnounce`
+  (`@announce`).
 - **A feature's controlled props.** With `selection()`, `selected` runs `selection.set` when it
-  changes and `onSelectedChange` hears every change; without it, both are type errors.
+  changes and `onSelectedChange` hears every change (Vue: `v-model:selected` and
+  `@selected-change`); without it, both are type errors.
 
 It renders `data-gantt-part="root"`.
 
 ## Usage
+
+<Framework name="react">
 
 ```tsx
 import { type AnyTypes, Gantt, useGanttRef } from "@fragiola/gantt-react";
@@ -63,9 +67,63 @@ export function Plan() {
 }
 ```
 
+</Framework>
+
+<Framework name="vue">
+
+A template cannot pass type arguments: `typedGantt<T, F>()` gives the same components typed by
+your registry and features, so `v-model:selected` compiles only with `selection()` installed.
+
+```vue title="plan.vue"
+<script setup lang="ts">
+import { type AnyTypes, typedGantt, useGanttRef } from "@fragiola/gantt-vue";
+import { drag } from "@fragiola/gantt-vue/drag";
+import { selection } from "@fragiola/gantt-vue/selection";
+import { ref } from "vue";
+import { plan } from "./plan";
+
+const features = [selection(), drag()] as const;
+const Gantt = typedGantt<AnyTypes, typeof features>();
+const gantt = useGanttRef<AnyTypes, typeof features>();
+const selected = ref<readonly string[]>([]);
+const open = (taskId: string) => console.log(taskId);
+</script>
+
+<template>
+    <Gantt.Root
+        v-model:selected="selected"
+        :default-document="plan"
+        :features="features"
+        :gantt-ref="gantt"
+        :columns="2"
+        aria-label="Release plan"
+        style="height: 480px"
+        @task-click="(event) => open(event.taskId)"
+    >
+        <Gantt.Scale v-slot="{ index }">
+            <Gantt.ScaleRow :index="index" v-slot="{ cell }"><Gantt.ScaleCell :cell="cell" /></Gantt.ScaleRow>
+        </Gantt.Scale>
+        <Gantt.Rows v-slot="{ task }">
+            <Gantt.Row>
+                <Gantt.Cell>{{ task.id }}</Gantt.Cell>
+                <Gantt.Cell :column="1" style="inset-inline-start: 200px">{{ task.start }}</Gantt.Cell>
+                <Gantt.TimelineCell><Gantt.Bar /></Gantt.TimelineCell>
+            </Gantt.Row>
+        </Gantt.Rows>
+        <Gantt.Links v-slot="{ linkId }"><Gantt.Link :link-id="linkId" /></Gantt.Links>
+    </Gantt.Root>
+</template>
+```
+
+Another `model` remounts the chart (a new engine), keeping its scroll position.
+
+</Framework>
+
 ## Props
 
 `RootBaseProps`, and the [common props](#common-props).
+
+<Framework name="react">
 
 | prop | type | description |
 | --- | --- | --- |
@@ -87,20 +145,79 @@ export function Plan() {
 `RootProps<T, F>` is `RootBaseProps<T, F>` with `RootFeatureProps<F>`: a feature's own props
 compile only when the feature is installed.
 
+</Framework>
+
+<Framework name="vue">
+
+`RootBaseProps<T, F>`, written in kebab-case in a template:
+
+| prop | type | description |
+| --- | --- | --- |
+| `model` | `GanttModel<T, F>` | the model. Give it, or let the root create one from the props below; another model remounts the chart (its scroll kept) |
+| `default-document` | `GanttDocumentInput<T>` | the document of the model the root creates (read once, at mount) |
+| `features` | `F` | the features of the model the root creates: `[drag(), linking()]`, each from its entry |
+| `now` | `() => number` | the clock of the model the root creates, epoch ms ("today") |
+| `create-id` | `CreateId` | the id generator of the model the root creates |
+| `columns` | `number` | the task list's column count: its `Gantt.Cell`s before the timeline cell (default 1) |
+| `overscan-rows` | `number` | rows rendered beyond each edge of the viewport (default 4) |
+| `overscan-inline` | `number` | pixels of time rendered beyond each edge (default 200) |
+| `host` | `Partial<EngineHost>` | the frames, timers and observer the engine uses instead of the window's (tests) |
+| `gantt-ref` | `GanttRef<T, F>` | access to the model and the engine from outside the root (`useGanttRef`, `createGanttRef`) |
+
+| slot | scope | description |
+| --- | --- | --- |
+| `#default` | `RootState` | the scale, the rows, the links, the previews, your own elements |
+
+The events, `RootEngineEmits`:
+
+| event | payload | description |
+| --- | --- | --- |
+| `@task-click` | `{ type: "task-click", taskId, event }` | a press on a task's row or bar that did not become a gesture |
+| `@link-click` | `{ type: "link-click", linkId, event }` | a press on a link that did not become a gesture |
+| `@announce` | `{ kind, taskId, start, end, linkId }` | what a keyboard gesture did, for your live region |
+
+`typedGantt<T, F>()` returns the namespace as a `TypedGantt<T, F>` (the same components as
+`Gantt`, each a `GanttComponent<Props, Slots, Emits>`): its `Gantt.Root` takes `RootProps<T, F>`
+(`RootBaseProps<T, F>` with `RootFeatureProps<F>`), its slots are `RootSlots` and its events
+`RootEmits<F>` (`RootEngineEmits`, and `RootSelectionEmits` with `selection()`).
+
+</Framework>
+
 ## Selection props
 
 `RootSelectionProps`, with `selection()` only.
+
+<Framework name="react">
 
 | prop | type | description |
 | --- | --- | --- |
 | `selected` | `readonly string[]` | controlled selection: a new list runs `selection.set` |
 | `onSelectedChange` | `(taskIds: readonly string[]) => void` | called with the selected task ids after every change |
 
+</Framework>
+
+<Framework name="vue">
+
+`v-model:selected` binds the prop and its `update:selected` event (`RootSelectionEmits`); it is
+the root's only controlled prop.
+
+| prop or event | type | description |
+| --- | --- | --- |
+| `selected` | `readonly string[]` | controlled selection (`v-model:selected`): a new list runs `selection.set` |
+| `@update:selected` | `(taskIds: readonly string[]) => void` | the selected task ids, after every change |
+| `@selected-change` | `(taskIds: readonly string[]) => void` | the same, for a listener beside `v-model` |
+
+</Framework>
+
 ## Common props
 
-`PrimitiveProps<State>`: every part, of the main entry and of the feature entries, takes them
-([The primitive contract](/docs/concepts/primitive-contract)). `DivPrimitiveProps` adds a `div`'s
-attributes, `SvgPrimitiveProps` an SVG element's.
+`PrimitiveProps`: every part, of the main entry and of the feature entries, takes them
+([The primitive contract](/docs/concepts/primitive-contract)).
+
+<Framework name="react">
+
+`PrimitiveProps<State>`; `DivPrimitiveProps` adds a `div`'s attributes, `SvgPrimitiveProps` an
+SVG element's.
 
 | prop | type | description |
 | --- | --- | --- |
@@ -110,6 +227,27 @@ attributes, `SvgPrimitiveProps` an SVG element's.
 | `ref` | `Ref<Element>` | merged with the part's own |
 
 Every other attribute is forwarded to the element; your handlers run after the part's own.
+
+</Framework>
+
+<Framework name="vue">
+
+`PrimitiveProps` (its `as`) and the `RenderSlot<State>` slot (its `#render`):
+
+| prop, slot or attribute | type | description |
+| --- | --- | --- |
+| `as` | `AsProp` | the tag or component rendered instead of the part's element (never `asChild`) |
+| `#render` | `RenderSlotProps<State>`: `{ props, state, children }` | replaces the element: bind `v-bind="props"` on yours and render `<component :is="children" />` inside it |
+| `class` | the attribute | joined with the part's; no function form: select the state's `data-*`, or use the `#render` slot's `state` |
+| `style` | the attribute | merged under the part's structural style: its structural keys win |
+| `ref` | a template ref | the part's component instance; its element is `$el` |
+
+The default slot receives the part's state too (`v-slot="state"`), except on the collection
+parts, whose default slot renders one entity (a `SlotFunction<Scope>`). Every other attribute
+falls through to the element (`ElementRef` is the function ref a part puts on it); your listeners
+(`@click`, `@keydown`) run after the part's own.
+
+</Framework>
 
 ## State
 

@@ -3,9 +3,9 @@ title: DropIndicator
 description: "Where a dragged row would land: a line before or after the target row, or over a summary it would go inside, marked when refused."
 ---
 
-`DropIndicator` is rendered once inside `Gantt.Root`. While a row is dragged by its list cell it renders a `div` in the rows' layer (a portal), and nothing otherwise.
+`DropIndicator` is rendered once inside `Gantt.Root`. While a row is dragged by its list cell it renders a `div` in the rows' layer (a portal; in Vue, a `Teleport`), and nothing otherwise.
 
-It comes from `@fragiola/gantt-react/reorder`, with `reorder()`.
+It comes from `@fragiola/gantt-react/reorder` (in Vue, `@fragiola/gantt-vue/reorder`), with `reorder()`.
 
 ## Behaviour
 
@@ -17,23 +17,56 @@ It renders `data-gantt-part="drop-indicator"`.
 
 ## Usage
 
+<Framework name="react">
+
 ```tsx
 import { DropIndicator, reorder } from "@fragiola/gantt-react/reorder";
 
 <DropIndicator className="drop-line" />;
 ```
 
+</Framework>
+
+<Framework name="vue">
+
+```vue
+<script setup lang="ts">
+import { DropIndicator } from "@fragiola/gantt-vue/reorder";
+</script>
+
+<template>
+    <!-- once, inside Gantt.Root: it teleports into the rows' layer -->
+    <DropIndicator class="drop-line" />
+</template>
+```
+
+</Framework>
+
 ## Props
 
 `DropIndicatorProps`; it also takes the [common props](/docs/api/root#common-props).
+
+<Framework name="react">
 
 | prop | type | description |
 | --- | --- | --- |
 | `children` | `ReactNode` | a mark of yours |
 
+</Framework>
+
+<Framework name="vue">
+
+`DropIndicatorSlots`, its slots besides `#render`:
+
+| slot | scope | description |
+| --- | --- | --- |
+| `#default` | `DropIndicatorState` | a mark of yours, with the indicator |
+
+</Framework>
+
 ## State
 
-`DropIndicatorState`: what its `className`, `style` and `render` functions receive.
+`DropIndicatorState`: what its `className`, `style` and `render` functions (React) and its slots (Vue) receive.
 
 | field | type | description |
 | --- | --- | --- |

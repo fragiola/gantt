@@ -14,6 +14,8 @@ It renders `data-gantt-part="scale-cell"`.
 
 ## Usage
 
+<Framework name="react">
+
 ```tsx
 import { Gantt, type ScaleCell } from "@fragiola/gantt-react";
 
@@ -26,18 +28,51 @@ function scaleCell(cell: ScaleCell) {
 }
 ```
 
+</Framework>
+
+<Framework name="vue">
+
+```vue
+<template>
+    <!-- `.cell[data-today]` in your CSS -->
+    <Gantt.ScaleCell :cell="cell" class="cell">
+        {{ cell.parts.map((part) => part.value).join("") }}
+    </Gantt.ScaleCell>
+</template>
+```
+
+</Framework>
+
 ## Props
 
 `ScaleCellProps`; it also takes the [common props](/docs/api/root#common-props).
+
+<Framework name="react">
 
 | prop | type | description |
 | --- | --- | --- |
 | `cell` | `ScaleCell` | the cell, from `Gantt.ScaleRow`'s children function |
 | `children` | `ReactNode` | its label: format `cell.parts` yourself |
 
+</Framework>
+
+<Framework name="vue">
+
+| prop | type | description |
+| --- | --- | --- |
+| `cell` | `ScaleCell` | the cell, from `Gantt.ScaleRow`'s slot |
+
+`ScaleCellSlots`, its slots besides `#render`:
+
+| slot | scope | description |
+| --- | --- | --- |
+| `#default` | `ScaleCellState` | its label, with its state: format `cell.parts` yourself |
+
+</Framework>
+
 ## State
 
-`ScaleCellState`: what its `className`, `style` and `render` functions receive.
+`ScaleCellState`: what its `className`, `style` and `render` functions (React) and its slots (Vue) receive.
 
 | field | type | description |
 | --- | --- | --- |

@@ -7,8 +7,8 @@ The chart is a JSON document. `model.get("gantt-json")` returns it (stably: the 
 loads into the same chart and gives the same JSON back), and `createGanttModel(json)` loads it,
 validated.
 
-```tsx
-import { createGanttModel, type GanttDocument, validateGantt } from "@fragiola/gantt-react";
+```ts
+import { createGanttModel, type GanttDocument, validateGantt } from "@fragiola/gantt";
 
 const KEY = "plan";
 

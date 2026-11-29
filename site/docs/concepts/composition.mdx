@@ -4,16 +4,33 @@ description: The chart renders no markup for you. Its collection parts call your
 ---
 
 The library does not render a Gantt chart for you. It gives primitives and calls **your
-functions** to render each entity:
+functions** to render each entity: children functions in React, the default scoped slot in Vue.
+
+<Framework name="react">
 
 - `Gantt.Scale` calls its children once per scale row: `(row, index) => …`;
 - `Gantt.ScaleRow` once per visible cell of that row: `(cell) => …`;
 - `Gantt.Rows` once per visible row: `(task, row) => …`, the task typed by your registry;
 - `Gantt.Links` once per visible link: `(linkId) => …`.
 
+</Framework>
+
+<Framework name="vue">
+
+- `Gantt.Scale` calls its slot once per scale row: `v-slot="{ unit, index }"`;
+- `Gantt.ScaleRow` once per visible cell of that row: `v-slot="{ cell }"` (and its `#start` slot
+  once, before the cells: your list's header);
+- `Gantt.Rows` once per visible row: `v-slot="{ task, row }"`, the task typed by your registry
+  through `typedGantt<Types>()`;
+- `Gantt.Links` once per visible link: `v-slot="{ linkId }"`.
+
+</Framework>
+
 Inside, you place the parts: a `Gantt.Row` holding its `Gantt.Cell`s and its
 `Gantt.TimelineCell`, which holds the `Gantt.Bar`, which holds a `Gantt.Progress` and the
 handles. Anything else (an avatar, a badge, a date) is your markup next to them.
+
+<Framework name="react">
 
 ```tsx
 import { Gantt, type GanttTask, type Row } from "@fragiola/gantt-react";
@@ -37,7 +54,31 @@ function row(task: GanttTask, row: Row) {
 <Gantt.Rows>{row}</Gantt.Rows>;
 ```
 
-## When a children function runs again
+</Framework>
+
+<Framework name="vue">
+
+```vue
+<template>
+    <Gantt.Rows v-slot="{ task, row }">
+        <Gantt.Row>
+            <Gantt.Cell :style="{ paddingInlineStart: `${row.level * 16}px` }">
+                <Gantt.Toggle>▸</Gantt.Toggle>
+                {{ task.id }}
+            </Gantt.Cell>
+            <Gantt.TimelineCell>
+                <Gantt.Bar>
+                    <Gantt.Progress />
+                </Gantt.Bar>
+            </Gantt.TimelineCell>
+        </Gantt.Row>
+    </Gantt.Rows>
+</template>
+```
+
+</Framework>
+
+## When a children function or slot runs again
 
 A collection part calls your function for an entity again only when its arguments are other
 objects, or when the function itself is another one. The model keeps an unchanged task, row,
@@ -47,6 +88,8 @@ cell and link id the same object, so:
 - a scroll calls it for the rows (and cells, and links) entering the window only;
 - a drag frame calls none: the dragged bar, its links and its summaries re-render themselves from
   the engine's preview.
+
+<Framework name="react">
 
 The function is compared by identity. An inline arrow is a new function on every render of your
 component, so every visible row renders again each time; that is correct (state your function
@@ -69,6 +112,34 @@ function Plan({ highlight }: { highlight: string }) {
     return <Gantt.Rows>{row}</Gantt.Rows>;
 }
 ```
+
+</Framework>
+
+<Framework name="vue">
+
+A template's slot is compiled again on every render of your component, but Vue marks one that
+reads only its scope and reactive state as **stable**: the part then calls it for an entity only
+when that entity changed, and each call re-renders on its own when a reactive value it read
+changes, so the state it reads is never stale. A slot under a `v-if` or a `v-for` is not stable:
+every visible row renders again with your component, which is correct, just more work. A render
+function's slots are new on every render too, unless you mark them `$stable: true`.
+
+```vue
+<script setup lang="ts">
+import { Gantt } from "@fragiola/gantt-vue";
+
+defineProps<{ highlight: string }>();
+</script>
+
+<template>
+    <!-- a stable slot: each row's call reads `highlight`, and renders again when it changes -->
+    <Gantt.Rows v-slot="{ task }">
+        <Gantt.Row :data-highlight="task.id === highlight ? '' : undefined"><!-- … --></Gantt.Row>
+    </Gantt.Rows>
+</template>
+```
+
+</Framework>
 
 ## Parts read their own slice
 

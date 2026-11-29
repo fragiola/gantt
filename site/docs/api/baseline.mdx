@@ -5,7 +5,7 @@ description: A task's baseline in its timeline cell, beside its bar, at the base
 
 `Baseline` draws the task's `baseline` (its planned span) inside `Gantt.TimelineCell`, beside the `Gantt.Bar`.
 
-It comes from `@fragiola/gantt-react/baselines`, with `baselines()`.
+It comes from `@fragiola/gantt-react/baselines` (in Vue, `@fragiola/gantt-vue/baselines`), with `baselines()`.
 
 ## Behaviour
 
@@ -15,6 +15,8 @@ It comes from `@fragiola/gantt-react/baselines`, with `baselines()`.
 It renders `data-gantt-part="baseline"`.
 
 ## Usage
+
+<Framework name="react">
 
 ```tsx
 import { Gantt } from "@fragiola/gantt-react";
@@ -26,17 +28,51 @@ import { Baseline, baselines } from "@fragiola/gantt-react/baselines";
 </Gantt.TimelineCell>;
 ```
 
+</Framework>
+
+<Framework name="vue">
+
+```vue
+<script setup lang="ts">
+import { Gantt } from "@fragiola/gantt-vue";
+import { Baseline } from "@fragiola/gantt-vue/baselines";
+</script>
+
+<template>
+    <Gantt.TimelineCell>
+        <Baseline class="baseline" />
+        <Gantt.Bar />
+    </Gantt.TimelineCell>
+</template>
+```
+
+</Framework>
+
 ## Props
 
 `BaselineProps`; it also takes the [common props](/docs/api/root#common-props).
+
+<Framework name="react">
 
 | prop | type | description |
 | --- | --- | --- |
 | `children` | `ReactNode` | a mark of yours |
 
+</Framework>
+
+<Framework name="vue">
+
+`BaselineSlots`, its slots besides `#render`:
+
+| slot | scope | description |
+| --- | --- | --- |
+| `#default` | `BaselineState` | a mark of yours, with its geometry |
+
+</Framework>
+
 ## State
 
-`BaselineState`: what its `className`, `style` and `render` functions receive.
+`BaselineState`: what its `className`, `style` and `render` functions (React) and its slots (Vue) receive.
 
 | field | type | description |
 | --- | --- | --- |

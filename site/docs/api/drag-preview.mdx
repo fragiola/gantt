@@ -3,19 +3,21 @@ title: DragPreview
 description: "What a drag shows besides the bar that follows it: an element over the candidate span, for a ghost or a tooltip of the candidate dates."
 ---
 
-`DragPreview` is rendered once, anywhere inside `Gantt.Root`. While a bar is dragged or grabbed, it renders a `div` over the candidate span in the rows' layer (a portal), and nothing otherwise.
+`DragPreview` is rendered once, anywhere inside `Gantt.Root`. While a bar is dragged or grabbed, it renders a `div` over the candidate span in the rows' layer (a portal; in Vue, a `Teleport`), and nothing otherwise.
 
-It comes from `@fragiola/gantt-react/drag`, with `drag()`.
+It comes from `@fragiola/gantt-react/drag` (in Vue, `@fragiola/gantt-vue/drag`), with `drag()`.
 
 ## Behaviour
 
 - It is placed at the candidate's row and span (structural style), `pointer-events: none`.
-- Its children are nodes, or a function of its state: the preview's candidate `start` and `end` (document values), its `mode` (`data-mode`: `move`, `start`, `end`, `progress`), `refused` (`data-refused`) and `grabbed` (`data-grabbed`).
-- It is `aria-hidden`: the keyboard drag announces through `onAnnounce`.
+- Its children are nodes, or a function of its state (in Vue, its default slot's scope): the preview's candidate `start` and `end` (document values), its `mode` (`data-mode`: `move`, `start`, `end`, `progress`), `refused` (`data-refused`) and `grabbed` (`data-grabbed`).
+- It is `aria-hidden`: the keyboard drag announces through `onAnnounce` (in Vue, `@announce`).
 
 It renders `data-gantt-part="drag-preview"`.
 
 ## Usage
+
+<Framework name="react">
 
 ```tsx
 import { drag, DragPreview } from "@fragiola/gantt-react/drag";
@@ -25,17 +27,50 @@ import { drag, DragPreview } from "@fragiola/gantt-react/drag";
 </DragPreview>;
 ```
 
+</Framework>
+
+<Framework name="vue">
+
+```vue
+<script setup lang="ts">
+import { DragPreview } from "@fragiola/gantt-vue/drag";
+</script>
+
+<template>
+    <!-- once, anywhere inside Gantt.Root: it teleports into the rows' layer -->
+    <DragPreview class="tooltip" v-slot="{ preview }">
+        {{ preview.start }} → {{ preview.end ?? "" }}
+    </DragPreview>
+</template>
+```
+
+</Framework>
+
 ## Props
 
 `DragPreviewProps`; it also takes the [common props](/docs/api/root#common-props).
+
+<Framework name="react">
 
 | prop | type | description |
 | --- | --- | --- |
 | `children` | `ReactNode \| ((state: DragPreviewState) => ReactNode)` | its content: nodes, or a function of the preview |
 
+</Framework>
+
+<Framework name="vue">
+
+`DragPreviewSlots`, its slots besides `#render`:
+
+| slot | scope | description |
+| --- | --- | --- |
+| `#default` | `DragPreviewState` | its content, with the preview (`v-slot="{ preview }"`) |
+
+</Framework>
+
 ## State
 
-`DragPreviewState`: what its `className`, `style` and `render` functions receive.
+`DragPreviewState`: what its `className`, `style` and `render` functions (React) and its slots (Vue) receive.
 
 | field | type | description |
 | --- | --- | --- |

@@ -7,13 +7,15 @@ description: "A summary row's expand toggle for the pointer. Hidden from assisti
 
 ## Behaviour
 
-- A click runs `task.set-expanded`; your `onClick` runs after it.
+- A click runs `task.set-expanded`; your `onClick` (in Vue, `@click`) runs after it.
 - It is `aria-hidden` and never focused: the keyboard expands with Right and collapses with Left on the row's cells, and the row's `aria-expanded` tells the state.
 - `data-expanded` when its summary is expanded; on a row that cannot expand (a task, a milestone) it has `data-disabled` and does nothing.
 
 It renders `data-gantt-part="toggle"`.
 
 ## Usage
+
+<Framework name="react">
 
 ```tsx
 import { Gantt } from "@fragiola/gantt-react";
@@ -27,17 +29,53 @@ import { ChevronRight } from "lucide-react";
 </Gantt.Cell>;
 ```
 
+</Framework>
+
+<Framework name="vue">
+
+```vue
+<script setup lang="ts">
+import { Gantt } from "@fragiola/gantt-vue";
+import { ChevronRight } from "@lucide/vue";
+</script>
+
+<template>
+    <Gantt.Cell>
+        <Gantt.Toggle class="toggle">
+            <ChevronRight aria-hidden="true" />
+        </Gantt.Toggle>
+        {{ task.id }}
+    </Gantt.Cell>
+</template>
+```
+
+</Framework>
+
 ## Props
 
 `ToggleProps`; it also takes the [common props](/docs/api/root#common-props).
+
+<Framework name="react">
 
 | prop | type | description |
 | --- | --- | --- |
 | `children` | `ReactNode` | its icon |
 
+</Framework>
+
+<Framework name="vue">
+
+`ToggleSlots`, its slots besides `#render`:
+
+| slot | scope | description |
+| --- | --- | --- |
+| `#default` | `ToggleState` | its icon, with its state (`v-slot="{ expanded }"`) |
+
+</Framework>
+
 ## State
 
-`ToggleState`: what its `className`, `style` and `render` functions receive.
+`ToggleState`: what its `className`, `style` and `render` functions (React) and its slots (Vue) receive.
 
 | field | type | description |
 | --- | --- | --- |

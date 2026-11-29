@@ -3,8 +3,8 @@ title: Reorder and indent
 description: Drag a row by its list cell to move its whole branch before, after or inside another, or move and indent it with Alt and the arrow keys.
 ---
 
-`reorder()` (`@fragiola/gantt-react/reorder`) moves a task with its whole branch among its
-siblings, into a summary, or out of one.
+`reorder()` (`@fragiola/gantt-react/reorder`, `@fragiola/gantt-vue/reorder`) moves a task with its
+whole branch among its siblings, into a summary, or out of one.
 
 <Example id="reorder-and-indent" />
 
@@ -15,6 +15,8 @@ A drag that starts on a row's list cell (`Gantt.Cell`) moves the row. While it r
 (`data-drop-position="before"` or `"after"`), or over a summary it would go inside (`"inside"`),
 `data-refused` when the move is refused (into its own descendants). The release runs one
 `task.reorder`.
+
+<Framework name="react">
 
 ```tsx
 import { Gantt } from "@fragiola/gantt-react";
@@ -27,6 +29,30 @@ const features = [reorder()] as const;
     <DropIndicator className="drop-line" />
 </Gantt.Root>;
 ```
+
+</Framework>
+
+<Framework name="vue">
+
+```vue
+<script setup lang="ts">
+import { Gantt } from "@fragiola/gantt-vue";
+import { DropIndicator, reorder } from "@fragiola/gantt-vue/reorder";
+import { plan } from "./plan";
+
+const features = [reorder()] as const;
+</script>
+
+<template>
+    <Gantt.Root :default-document="plan" :features="features" aria-label="Plan">
+        <Gantt.Rows v-slot="{ task }"><!-- a Gantt.Row of the task --></Gantt.Rows>
+        <!-- once, inside the root: it teleports into the rows' layer -->
+        <DropIndicator class="drop-line" />
+    </Gantt.Root>
+</template>
+```
+
+</Framework>
 
 ```css
 .drop-line { border-block-start: 2px solid royalblue; }

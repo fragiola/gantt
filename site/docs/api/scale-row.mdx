@@ -3,17 +3,19 @@ title: Gantt.ScaleRow
 description: "A row of the time scale: a header row as wide as the list and the axis, rendering only the cells in the engine's window."
 ---
 
-`Gantt.ScaleRow` is one row of the scale (`role="row"`, `aria-rowindex`, `data-unit`). It calls your children function for each of its cells that meets the visible window, and positions them.
+`Gantt.ScaleRow` is one row of the scale (`role="row"`, `aria-rowindex`, `data-unit`). It calls your children function (in Vue, its default slot) for each of its cells that meets the visible window, and positions them.
 
 ## Behaviour
 
 - Its inline size is the list's width (measured) plus the axis's, so its cells line up with the bars.
 - Only the window's cells are rendered; a cell is the same object from one window to the next, so a scroll renders only the cells entering it. An upper row's first cell starts before the window.
-- Your list's header cells (a `role="columnheader"` with the column's name) go through `render`, before `props.children`.
+- Your list's header cells (a `role="columnheader"` with the column's name) go through `render`, before `props.children` (in Vue, the `#start` slot, before the cells).
 
 It renders `data-gantt-part="scale-row"`.
 
 ## Usage
+
+<Framework name="react">
 
 ```tsx
 import { Gantt, type ScaleCell } from "@fragiola/gantt-react";
@@ -37,18 +39,65 @@ function scaleCell(cell: ScaleCell) {
 </Gantt.ScaleRow>;
 ```
 
+</Framework>
+
+<Framework name="vue">
+
+```vue
+<script setup lang="ts">
+import { Gantt, type ScaleCell } from "@fragiola/gantt-vue";
+
+defineProps<{ index: number }>();
+
+const label = (cell: ScaleCell) => cell.parts.map((part) => part.value).join("");
+</script>
+
+<template>
+    <Gantt.ScaleRow :index="index">
+        <!-- before the cells: the list's header -->
+        <template #start>
+            <div role="columnheader" class="list-header">Task</div>
+        </template>
+        <template #default="{ cell }">
+            <Gantt.ScaleCell :cell="cell">{{ label(cell) }}</Gantt.ScaleCell>
+        </template>
+    </Gantt.ScaleRow>
+</template>
+```
+
+</Framework>
+
 ## Props
 
 `ScaleRowProps`; it also takes the [common props](/docs/api/root#common-props).
+
+<Framework name="react">
 
 | prop | type | description |
 | --- | --- | --- |
 | `index` | `number` | its place among the scale rows: the `index` `Gantt.Scale` gives |
 | `children` | `(cell: ScaleCell) => ReactNode` | renders one cell (a `Gantt.ScaleCell`); pass a stable function |
 
+</Framework>
+
+<Framework name="vue">
+
+| prop | type | description |
+| --- | --- | --- |
+| `index` | `number` | its place among the scale rows: the `index` `Gantt.Scale`'s slot gives |
+
+`ScaleRowSlots`, its slots besides `#render`:
+
+| slot | scope | description |
+| --- | --- | --- |
+| `#default` | `{ cell: ScaleCell }` | renders one cell (a `Gantt.ScaleCell`) |
+| `#start` | `ScaleRowState` | what comes before the cells: your list's header cells |
+
+</Framework>
+
 ## State
 
-`ScaleRowState`: what its `className`, `style` and `render` functions receive.
+`ScaleRowState`: what its `className`, `style` and `render` functions (React) and its slots (Vue) receive.
 
 | field | type | description |
 | --- | --- | --- |
