@@ -5,7 +5,7 @@ description: A part of a bar that drag() takes a press on to resize the task fro
 
 `ResizeHandle` is a `div` inside `Gantt.Bar` (`data-edge="start"` or `"end"`). A press and drag on it resizes the task from that edge; the drop runs one `task.resize`.
 
-It comes from `@fragiola/gantt-react/drag`, with `drag()`.
+It comes from `@fragiola/gantt-react/drag` (in Vue, `@fragiola/gantt-vue/drag`), with `drag()`.
 
 ## Behaviour
 
@@ -17,6 +17,8 @@ It renders `data-gantt-part="resize-handle"`.
 
 ## Usage
 
+<Framework name="react">
+
 ```tsx
 import { Gantt } from "@fragiola/gantt-react";
 import { drag, ResizeHandle } from "@fragiola/gantt-react/drag";
@@ -27,18 +29,56 @@ import { drag, ResizeHandle } from "@fragiola/gantt-react/drag";
 </Gantt.Bar>;
 ```
 
+</Framework>
+
+<Framework name="vue">
+
+```vue
+<script setup lang="ts">
+import { Gantt } from "@fragiola/gantt-vue";
+import { ResizeHandle } from "@fragiola/gantt-vue/drag";
+</script>
+
+<template>
+    <Gantt.Bar>
+        <ResizeHandle edge="start" class="handle start" />
+        <ResizeHandle edge="end" class="handle end" />
+    </Gantt.Bar>
+</template>
+```
+
+</Framework>
+
 ## Props
 
 `ResizeHandleProps`; it also takes the [common props](/docs/api/root#common-props).
+
+<Framework name="react">
 
 | prop | type | description |
 | --- | --- | --- |
 | `edge` | `"start" \| "end"` | the edge it moves: the task's `start` or its `end` |
 | `children` | `ReactNode` | a grip of yours |
 
+</Framework>
+
+<Framework name="vue">
+
+| prop | type | description |
+| --- | --- | --- |
+| `edge` | `"start" \| "end"` | the edge it moves: the task's `start` or its `end` |
+
+`ResizeHandleSlots`, its slots besides `#render`:
+
+| slot | scope | description |
+| --- | --- | --- |
+| `#default` | `ResizeHandleState` | a grip of yours |
+
+</Framework>
+
 ## State
 
-`ResizeHandleState`: what its `className`, `style` and `render` functions receive.
+`ResizeHandleState`: what its `className`, `style` and `render` functions (React) and its slots (Vue) receive.
 
 | field | type | description |
 | --- | --- | --- |

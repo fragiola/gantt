@@ -7,8 +7,8 @@ description: Test the model in plain Node with commands, and the chart in a brow
 
 The model needs no DOM: test your rules, middleware and data with commands.
 
-```tsx
-import { createGanttModel } from "@fragiola/gantt-react";
+```ts
+import { createGanttModel } from "@fragiola/gantt";
 import { expect, it } from "vitest";
 
 it("refuses a move of a locked task", () => {

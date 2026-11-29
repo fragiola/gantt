@@ -31,6 +31,8 @@ and colours per palette: `--gt-bar-bg`, `--gt-progress-bg`, `--gt-summary-bg`,
 The engine places rows by arithmetic, so the row height lives in the model
 (`settings.rowHeight`), not only in CSS. Read the theme's token and set it:
 
+<Framework name="react">
+
 ```tsx
 import { useGantt } from "@fragiola/gantt-react";
 import { useEffect } from "react";
@@ -45,6 +47,29 @@ export function RowHeightFromTheme() {
     return null;
 }
 ```
+
+</Framework>
+
+<Framework name="vue">
+
+```vue title="row-height-from-theme.vue"
+<script setup lang="ts">
+import { useGantt } from "@fragiola/gantt-vue";
+import { onMounted } from "vue";
+
+// inside the root: it renders nothing
+const { model } = useGantt();
+onMounted(() => {
+    const value = getComputedStyle(document.body).getPropertyValue("--gt-row-height");
+    const rowHeight = Number.parseInt(value, 10);
+    if (rowHeight > 0) model.run("settings.set", { settings: { rowHeight } });
+});
+</script>
+
+<template></template>
+```
+
+</Framework>
 
 ## Weekend shading
 

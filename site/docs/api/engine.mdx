@@ -7,6 +7,8 @@ description: "createGanttEngine and the engine of one chart on screen: its verbs
 and attaches it; you read it with `useGantt()` or a gantt ref. It changes the model only by
 running commands.
 
+<Framework name="react">
+
 ```tsx
 import { useGantt } from "@fragiola/gantt-react";
 
@@ -19,6 +21,24 @@ function Jump() {
     );
 }
 ```
+
+</Framework>
+
+<Framework name="vue">
+
+```vue title="jump.vue"
+<script setup lang="ts">
+import { useGantt } from "@fragiola/gantt-vue";
+
+const { engine } = useGantt();
+</script>
+
+<template>
+    <button type="button" @click="engine.run('scroll-to', { taskId: 'build' })">Show the build</button>
+</template>
+```
+
+</Framework>
 
 ## Members
 

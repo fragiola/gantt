@@ -5,7 +5,7 @@ description: A part of a bar that drag() takes a press on to set the task's prog
 
 `ProgressHandle` is a `div` inside `Gantt.Bar`. A press and drag on it sets the progress from the pointer's place along the bar; the drop runs one `task.set-progress`.
 
-It comes from `@fragiola/gantt-react/drag`, with `drag()`.
+It comes from `@fragiola/gantt-react/drag` (in Vue, `@fragiola/gantt-vue/drag`), with `drag()`.
 
 ## Behaviour
 
@@ -16,6 +16,8 @@ It comes from `@fragiola/gantt-react/drag`, with `drag()`.
 It renders `data-gantt-part="progress-handle"`.
 
 ## Usage
+
+<Framework name="react">
 
 ```tsx
 import { Gantt } from "@fragiola/gantt-react";
@@ -28,12 +30,47 @@ import type { CSSProperties } from "react";
 </Gantt.Bar>;
 ```
 
+</Framework>
+
+<Framework name="vue">
+
+```vue
+<script setup lang="ts">
+import { Gantt } from "@fragiola/gantt-vue";
+import { ProgressHandle } from "@fragiola/gantt-vue/drag";
+</script>
+
+<template>
+    <!-- the bar's default slot has its state: place the handle at the progress -->
+    <Gantt.Bar v-slot="{ progress }">
+        <Gantt.Progress />
+        <ProgressHandle class="progress-handle" :style="{ insetInlineStart: `${progress * 100}%` }" />
+    </Gantt.Bar>
+</template>
+```
+
+</Framework>
+
 ## Props
 
 `ProgressHandleProps`; it also takes the [common props](/docs/api/root#common-props).
 
+<Framework name="react">
+
 | prop | type | description |
 | --- | --- | --- |
 | `children` | `ReactNode` | a grip of yours |
+
+</Framework>
+
+<Framework name="vue">
+
+`ProgressHandleSlots`, its slots besides `#render`:
+
+| slot | scope | description |
+| --- | --- | --- |
+| `#default` | `ProgressHandleState` | a grip of yours |
+
+</Framework>
 
 Its state, `ProgressHandleState`, is empty.

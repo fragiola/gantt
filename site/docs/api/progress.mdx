@@ -15,6 +15,8 @@ It renders `data-gantt-part="progress"`.
 
 ## Usage
 
+<Framework name="react">
+
 ```tsx
 import { Gantt } from "@fragiola/gantt-react";
 
@@ -23,17 +25,45 @@ import { Gantt } from "@fragiola/gantt-react";
 </Gantt.Bar>;
 ```
 
+</Framework>
+
+<Framework name="vue">
+
+```vue
+<template>
+    <Gantt.Bar>
+        <Gantt.Progress class="h-full rounded-[inherit] bg-palette-accent" />
+    </Gantt.Bar>
+</template>
+```
+
+</Framework>
+
 ## Props
 
 `ProgressProps`; it also takes the [common props](/docs/api/root#common-props).
+
+<Framework name="react">
 
 | prop | type | description |
 | --- | --- | --- |
 | `children` | `ReactNode` | a label of yours |
 
+</Framework>
+
+<Framework name="vue">
+
+`ProgressSlots`, its slots besides `#render`:
+
+| slot | scope | description |
+| --- | --- | --- |
+| `#default` | `ProgressState` | a label of yours, with the progress shown |
+
+</Framework>
+
 ## State
 
-`ProgressState`: what its `className`, `style` and `render` functions receive.
+`ProgressState`: what its `className`, `style` and `render` functions (React) and its slots (Vue) receive.
 
 | field | type | description |
 | --- | --- | --- |

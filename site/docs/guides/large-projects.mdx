@@ -1,6 +1,6 @@
 ---
 title: Large projects
-description: "Ten thousand tasks and links: what stays fast by design, what the examples measure, and what your children functions should avoid."
+description: "Ten thousand tasks and links: what stays fast by design, what the examples measure, and what your children functions or slots should avoid."
 ---
 
 The engine renders the window of rows, time cells and links in view, plus an overscan, so the DOM
@@ -22,7 +22,9 @@ stays bounded whatever the project's size ([Virtualization](/docs/concepts/virtu
 ## What is yours
 
 - Keep children functions stable (declared outside the component, or `useCallback`): an inline
-  one renders every visible row on every render of yours ([Performance](/docs/concepts/performance)).
+  one renders every visible row on every render of yours. In Vue, keep the collection parts'
+  slots stable: no `v-if` or `v-for` on the slot itself ([Performance](/docs/concepts/performance)).
 - Read the model with `useGanttValue`, selecting only what a component shows.
 - Keep a row's content light: the number of rows on screen is the number of rows rendered.
-- Tune the overscan (`overscanRows`, `overscanInline` on the root) for fast flings.
+- Tune the overscan (`overscanRows`, `overscanInline` on the root; `overscan-rows`,
+  `overscan-inline` in Vue) for fast flings.

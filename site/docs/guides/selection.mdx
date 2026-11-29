@@ -3,10 +3,13 @@ title: Selection
 description: Select one task or many by click, Ctrl or Cmd and Shift clicks and the keyboard, read the selection from the model, or control it from your state.
 ---
 
-`selection()` (`@fragiola/gantt-react/selection`) keeps a list of selected task ids as model
-state, so a toolbar, a menu or an assistant reads and sets it like anything else.
+`selection()` (`@fragiola/gantt-react/selection`, `@fragiola/gantt-vue/selection`) keeps a list of
+selected task ids as model state, so a toolbar, a menu or an assistant reads and sets it like
+anything else.
 
 <Example id="selection" />
+
+<Framework name="react">
 
 ```tsx
 import { Gantt } from "@fragiola/gantt-react";
@@ -31,6 +34,34 @@ export function Selectable() {
 }
 ```
 
+</Framework>
+
+<Framework name="vue">
+
+`v-model:selected` binds the root's selection to your ref; it is the root's only controlled prop,
+and `typedGantt<Types, typeof features>()` makes it compile only with `selection()`:
+
+```vue
+<script setup lang="ts">
+import { type AnyTypes, typedGantt } from "@fragiola/gantt-vue";
+import { selection } from "@fragiola/gantt-vue/selection";
+import { ref } from "vue";
+import { plan } from "./plan";
+
+const features = [selection({ mode: "multiple" })] as const;
+const Gantt = typedGantt<AnyTypes, typeof features>();
+const selected = ref<readonly string[]>([]);
+</script>
+
+<template>
+    <Gantt.Root v-model:selected="selected" :default-document="plan" :features="features" aria-label="Plan">
+        <!-- … -->
+    </Gantt.Root>
+</template>
+```
+
+</Framework>
+
 ## Gestures
 
 - A click selects a task; Ctrl+click (Cmd+click) toggles it; Shift+click selects the range from
@@ -43,7 +74,8 @@ export function Selectable() {
 - `selection.set` `{ taskIds }` replaces the selection;
 - `model.get("selected-task-ids")` reads it and `model.is("task-selected", { taskId })` asks;
 - the root's `selected` runs `selection.set` when it changes, and `onSelectedChange` hears every
-  change. Both compile only with `selection()` installed. `isSelected` answers from a state.
+  change (in Vue, `v-model:selected`, with `@selected-change` beside it). Both compile only with
+  `selection()` installed. `isSelected` answers from a state.
 
 A selection is what a context menu or a toolbar acts on:
 

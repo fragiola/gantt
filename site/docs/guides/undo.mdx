@@ -9,6 +9,8 @@ after, and middleware.
 
 <Example id="undo" />
 
+<Framework name="react">
+
 ```tsx
 import { createGanttModel, type GanttDocument } from "@fragiola/gantt-react";
 import { useEffect, useRef, useState } from "react";
@@ -41,5 +43,47 @@ export function useUndoableModel(initial: GanttDocument) {
 }
 ```
 
-One commit is one step: a drop is one entry, a `batch` is one entry. A drag never commits mid-gesture, so a gesture is never
-several entries.
+</Framework>
+
+<Framework name="vue">
+
+```ts title="use-undoable-model.ts"
+import { createGanttModel, type GanttDocument, type GanttModel } from "@fragiola/gantt-vue";
+import { shallowRef, watchEffect } from "vue";
+
+/** A model and its history of documents: undo and redo load the previous or next one. */
+export function useUndoableModel(initial: GanttDocument) {
+    // a shallow ref: the model is never made reactive; pass `:model="model"` to the root
+    const model = shallowRef<GanttModel>(createGanttModel(initial));
+    const past: GanttDocument[] = [];
+    let future: GanttDocument[] = [];
+    watchEffect((onCleanup) => {
+        const current = model.value;
+        let last = current.get("gantt-json");
+        onCleanup(
+            current.subscribe(() => {
+                past.push(last);
+                future = [];
+                last = current.get("gantt-json");
+            }),
+        );
+    });
+    const go = (from: GanttDocument[], to: GanttDocument[]) => {
+        const document = from.pop();
+        if (!document) return;
+        to.push(model.value.get("gantt-json"));
+        // a new model remounts the chart, which keeps its scroll position
+        model.value = createGanttModel(document);
+    };
+    return {
+        model,
+        undo: () => go(past, future),
+        redo: () => go(future, past),
+    };
+}
+```
+
+</Framework>
+
+One commit is one step: a drop is one entry, a `batch` is one entry. A drag never commits
+mid-gesture, so a gesture is never several entries.

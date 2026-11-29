@@ -1,12 +1,14 @@
 ---
 title: The primitive contract
-description: "What every part does the same way: render instead of asChild, ref as a prop, className and style from state, forwarded props, structural style only."
+description: "What every part does the same way: render or as instead of asChild, refs, classes and style from state, forwarded props, structural style only."
 ---
 
-Every `Gantt.*` part, and every part of a feature entry, follows the same rules. Tests enforce
-each of them.
+Every `Gantt.*` part, and every part of a feature entry, follows the same rules in React and in
+Vue, each written in its framework's idiom. Tests enforce each of them.
 
-## render, never asChild
+## render or as, never asChild
+
+<Framework name="react">
 
 `render` replaces the element a part renders. An element is merged with the part's props:
 
@@ -24,16 +26,56 @@ import { Gantt } from "@fragiola/gantt-react";
 <Gantt.Bar render={(props, state) => <div {...props} title={`${state.width}px`} />} />;
 ```
 
+</Framework>
+
+<Framework name="vue">
+
+`as` replaces the element with a tag or a component, which receives the part's props:
+
+```vue
+<template>
+    <Gantt.Bar as="button" type="button" />
+</template>
+```
+
+The `#render` slot receives the props to bind, the part's state and its content as one stable
+component (`children`), so the content never remounts:
+
+```vue
+<template>
+    <Gantt.Bar>
+        <template #render="{ props, state, children }">
+            <div v-bind="props" :title="`${state.width}px`"><component :is="children" /></div>
+        </template>
+    </Gantt.Bar>
+</template>
+```
+
+</Framework>
+
 ## ref is a plain prop
 
+<Framework name="react">
+
 `ref` is merged with the part's own (React 19): a ref object or a callback, inline or not.
+
+</Framework>
+
+<Framework name="vue">
+
+A template ref on a part is its component instance; its element is `$el`. The part keeps its own
+function ref on the element, and with `#render` it is in `props`: bind them and it follows.
+
+</Framework>
 
 ## Props are forwarded, handlers composed
 
 Every attribute you pass reaches the element. A handler you pass runs after the part's own
-(`onClick` on `Gantt.Toggle` runs after it toggled); class names are joined.
+(`onClick` on `Gantt.Toggle`, `@click` in Vue, runs after it toggled); class names are joined.
 
-## className and style take a value or a function
+## Classes and style from state
+
+<Framework name="react">
 
 ```tsx
 import { Gantt } from "@fragiola/gantt-react";
@@ -41,13 +83,37 @@ import { Gantt } from "@fragiola/gantt-react";
 <Gantt.Row className={(state) => (state.selected ? "row selected" : "row")} style={(state) => ({ opacity: state.readonly ? 0.6 : 1 })} />;
 ```
 
+</Framework>
+
+<Framework name="vue">
+
+`class` and `style` are plain attributes, with no function form: select the state's `data-*`
+attributes, or read the state where a slot gives it (the default slot's scope, or `#render`'s
+`state`):
+
+```vue
+<template>
+    <Gantt.Row class="row">
+        <template #render="{ props, state, children }">
+            <div v-bind="props" :style="{ opacity: state.readonly ? 0.6 : 1 }"><component :is="children" /></div>
+        </template>
+    </Gantt.Row>
+</template>
+
+<style>
+.row[data-selected] { background: #eef4ff; }
+</style>
+```
+
+</Framework>
+
 ## Structural style only
 
 A part writes only the style its layout needs: positions and sizes (`inset-inline-start`,
 `inline-size` of a bar), `position: sticky` on the list cells and the scale, `overflow: auto` on
 the root, `pointer-events` where hit-testing needs it. Your `style` never overrides those keys.
 Colours, borders, radii, fonts and spacing are yours. In a right-to-left page the engine mirrors
-the links' SVG with its own `transform`, which React never writes.
+the links' SVG with its own `transform`, which the framework never writes.
 
 ## State through data-* and ARIA
 

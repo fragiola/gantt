@@ -7,14 +7,16 @@ description: "The rows' layer: as tall as every visible row, it renders only the
 
 ## Behaviour
 
-- Its children function receives the row's task (typed by your registry: `Gantt.Rows<Types>`) and its layout `Row` (`taskId`, `level`, `path`, `posinset`, `setsize`, `expandable`).
-- Each row's call subscribes to its own task: one `task.update` calls your function for that row only, a scroll only for the rows entering the window. A new function calls it for every visible row ([Composition](/docs/concepts/composition)).
+- Its children function (in Vue, its default slot: `v-slot="{ task, row }"`) receives the row's task (typed by your registry: `Gantt.Rows<Types>`, or `typedGantt<Types>()` in Vue) and its layout `Row` (`taskId`, `level`, `path`, `posinset`, `setsize`, `expandable`).
+- Each row's call subscribes to its own task: one `task.update` calls your function for that row only, a scroll only for the rows entering the window. A new function (in Vue, a slot that is not stable, as one under a `v-if`) calls it for every visible row ([Composition](/docs/concepts/composition)).
 - The row with the roving focus stays rendered when it scrolls out.
-- It is the layer the previews of a drag and a row drag are portalled into.
+- It is the layer the previews of a drag and a row drag are portalled (in Vue, teleported) into.
 
 It renders `data-gantt-part="rows"`.
 
 ## Usage
+
+<Framework name="react">
 
 ```tsx
 import { Gantt, type GanttTask, type Row } from "@fragiola/gantt-react";
@@ -33,17 +35,58 @@ function row(task: GanttTask<Types>, _row: Row) {
 <Gantt.Rows<Types>>{row}</Gantt.Rows>;
 ```
 
+</Framework>
+
+<Framework name="vue">
+
+```vue
+<script setup lang="ts">
+import { typedGantt } from "@fragiola/gantt-vue";
+import type { Types } from "./plan";
+
+// a template cannot pass `<Types>`: the namespace typed by the registry types the slot's `task`
+const Gantt = typedGantt<Types>();
+</script>
+
+<template>
+    <Gantt.Rows v-slot="{ task, row }">
+        <Gantt.Row>
+            <Gantt.Cell :style="{ paddingInlineStart: `${16 * row.level}px` }">{{ task.id }}</Gantt.Cell>
+            <Gantt.TimelineCell>
+                <Gantt.Bar />
+            </Gantt.TimelineCell>
+        </Gantt.Row>
+    </Gantt.Rows>
+</template>
+```
+
+</Framework>
+
 ## Props
 
 `RowsProps`; it also takes the [common props](/docs/api/root#common-props).
+
+<Framework name="react">
 
 | prop | type | description |
 | --- | --- | --- |
 | `children` | `(task: GanttTask<T>, row: Row) => ReactNode` | renders one row (a `Gantt.Row`); pass a stable function for the fewest re-renders |
 
+</Framework>
+
+<Framework name="vue">
+
+`RowsSlots<T>`, its slots besides `#render`:
+
+| slot | scope | description |
+| --- | --- | --- |
+| `#default` | `RowScope<T>`: `{ task: GanttTask<T>, row: Row }` | renders one row (a `Gantt.Row`); a template's slot is stable, so a change calls it only for the rows it touched |
+
+</Framework>
+
 ## State
 
-`RowsState`: what its `className`, `style` and `render` functions receive.
+`RowsState`: what its `className`, `style` and `render` functions (React) and its slots (Vue) receive.
 
 | field | type | description |
 | --- | --- | --- |

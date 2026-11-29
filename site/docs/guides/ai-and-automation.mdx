@@ -13,9 +13,9 @@ assistant can use without a screen.
 - `model.check` tells whether a step would succeed, and why not, before it runs.
 - Middleware sees the assistant's commands as it sees a user's: veto, rewrite or record them.
 
-```tsx
-import { createGanttModel } from "@fragiola/gantt-react";
-import { zoom } from "@fragiola/gantt-react/zoom";
+```ts
+import { createGanttModel } from "@fragiola/gantt";
+import { zoom } from "@fragiola/gantt/zoom";
 
 const model = createGanttModel(plan, { features: [zoom()] });
 

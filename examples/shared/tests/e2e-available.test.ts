@@ -41,8 +41,8 @@ describe("a spec's examples", () => {
 describe("a complete framework", () => {
     const available = ["month"];
 
-    it("is React: Vue and Angular join with their Epics", () => {
-        expect(COMPLETE_FRAMEWORKS).toEqual(["react"]);
+    it("is React and Vue: Angular joins with its Epic", () => {
+        expect(COMPLETE_FRAMEWORKS).toEqual(["react", "vue"]);
     });
 
     it("fails a spec whose example it lacks, instead of skipping it", () => {
@@ -50,11 +50,14 @@ describe("a complete framework", () => {
             /react has no rtl example, but every react example is required/,
         );
         expect(skipOrFail("react", available, ["month"])).toBeUndefined();
+        expect(() => skipOrFail("vue", available, ["rtl"])).toThrow(
+            /vue has no rtl example, but every vue example is required/,
+        );
     });
 
     it("skips for a framework still being written", () => {
-        expect(skipOrFail("vue", available, ["rtl"])).toBe(
-            "vue has no rtl example",
+        expect(skipOrFail("angular", available, ["rtl"])).toBe(
+            "angular has no rtl example",
         );
     });
 });

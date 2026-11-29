@@ -13,9 +13,10 @@ scale, a task list of one column beside the timeline, and `drag()` to move and r
 A chart is a JSON document: tasks in a flat array (each child names its `parentId`), links between
 them, and settings. Ends are exclusive: a one-day task runs from `2026-12-01` to `2026-12-02`.
 
-```tsx title="plan.ts"
-import { createGanttModel, type GanttDocument, type GanttTypes } from "@fragiola/gantt-react";
-import { drag } from "@fragiola/gantt-react/drag";
+```ts title="plan.ts"
+// the core: the React and Vue packages re-export it, so this file is the same in both
+import { createGanttModel, type GanttDocument, type GanttTypes } from "@fragiola/gantt";
+import { drag } from "@fragiola/gantt/drag";
 
 export interface Types extends GanttTypes {
     readonly kinds: { phase: { owner: string } };
@@ -56,7 +57,10 @@ issue with its JSON path: a summary with dates, an end before its start, a cycle
 
 `Gantt.Root` is the scroll container and the treegrid. Inside it, `Gantt.Scale` renders the
 scale rows, `Gantt.Rows` the visible rows, and `Gantt.Links` the links' SVG layer. Each
-collection takes a **children function**, called once per entity: you write the markup.
+collection takes a **children function** (in Vue, a scoped slot), called once per entity: you
+write the markup.
+
+<Framework name="react">
 
 ```tsx title="project-plan.tsx"
 import { Gantt, type GanttTask, type Row, type ScaleCell, type ScaleRow } from "@fragiola/gantt-react";
@@ -130,6 +134,63 @@ export function ProjectPlan() {
 The children functions are declared outside the component, so they are the same function on
 every render: a change re-renders only the rows, cells and links it touched
 ([Composition](/docs/concepts/composition)).
+
+</Framework>
+
+<Framework name="vue">
+
+```vue title="project-plan.vue"
+<script setup lang="ts">
+import { type ScaleCell, typedGantt } from "@fragiola/gantt-vue";
+import { ResizeHandle } from "@fragiola/gantt-vue/drag";
+import { createPlan, type features, type Types } from "./plan";
+
+// a template cannot pass type arguments: the namespace typed by the registry and the features
+const Gantt = typedGantt<Types, typeof features>();
+const model = createPlan();
+
+const label = (cell: ScaleCell) => cell.parts.map((part) => part.value).join("");
+</script>
+
+<template>
+    <Gantt.Root :model="model" aria-label="Launch plan" style="height: 320px">
+        <Gantt.Scale v-slot="{ index }">
+            <Gantt.ScaleRow :index="index" class="scale-row">
+                <template #start>
+                    <div role="columnheader" class="list-header">{{ index === 0 ? "Task" : "" }}</div>
+                </template>
+                <template #default="{ cell }">
+                    <Gantt.ScaleCell :cell="cell" class="scale-cell">{{ label(cell) }}</Gantt.ScaleCell>
+                </template>
+            </Gantt.ScaleRow>
+        </Gantt.Scale>
+        <Gantt.Rows v-slot="{ task }">
+            <Gantt.Row class="row">
+                <Gantt.Cell class="name">
+                    <Gantt.Toggle class="toggle">▸</Gantt.Toggle>
+                    {{ task.id }}
+                </Gantt.Cell>
+                <Gantt.TimelineCell :aria-label="`${task.id} bar`" class="timeline">
+                    <Gantt.Bar class="bar">
+                        <Gantt.Progress class="progress" />
+                        <ResizeHandle edge="start" class="handle" />
+                        <ResizeHandle edge="end" class="handle" />
+                    </Gantt.Bar>
+                </Gantt.TimelineCell>
+            </Gantt.Row>
+        </Gantt.Rows>
+        <Gantt.Links v-slot="{ linkId }">
+            <Gantt.Link :link-id="linkId" class="link" />
+        </Gantt.Links>
+    </Gantt.Root>
+</template>
+```
+
+The slots read only their scope, so Vue marks them stable: a change re-renders only the rows,
+cells and links it touched ([Composition](/docs/concepts/composition)). The model is created once,
+in `setup`; another model would remount the chart.
+
+</Framework>
 
 ## The styles
 

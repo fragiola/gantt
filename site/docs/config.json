@@ -161,7 +161,7 @@
             ]
         },
         {
-            "label": "API: primitives (@fragiola/gantt-react)",
+            "label": "API: primitives",
             "icon": "component",
             "collapsible": true,
             "pages": [

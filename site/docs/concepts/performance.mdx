@@ -1,6 +1,6 @@
 ---
 title: Performance
-description: How the chart stays light and fast, what each change re-renders, and how to keep your children functions from re-rendering rows.
+description: How the chart stays light and fast, what each change re-renders, and how to keep your children functions and slots from re-rendering rows.
 ---
 
 Light and fast are the library's first habits, kept on every change: work proportional to what
@@ -9,9 +9,9 @@ changed, never to the whole chart.
 ## Size
 
 No feature's code is in a main entry: a chart that never drags ships none of the drag code, and a
-bundle guard checks it on every build. The core has no runtime dependency; the React package
-depends only on the core and its React peers. Each build reports every entry's size (bundled and
-minified, gzipped).
+bundle guard checks it on every build. The core has no runtime dependency; the React and Vue
+packages depend only on the core and their framework's peers. Each build reports every entry's size
+(bundled and minified, gzipped).
 
 ## What stays fast at ten thousand tasks
 
@@ -32,7 +32,9 @@ Each part subscribes to its own slice of the model and the engine:
 - a scroll renders the rows, cells and links entering the window;
 - a focus move re-renders the two rows it leaves and enters.
 
-## Keep children functions stable
+## Keep children functions and slots stable
+
+<Framework name="react">
 
 A collection part calls your children function again for every entity when the function is a
 new one. Declare it outside the component, or keep it with `useCallback`, listing what it closes
@@ -55,3 +57,31 @@ function Plan({ owner }: { owner: string }) {
 
 Read the model in your own components with `useGanttValue`, selecting only what you show: it
 re-renders only when that value changes ([Hooks](/docs/api/hooks)).
+
+</Framework>
+
+<Framework name="vue">
+
+A collection part calls your slot again for every entity when the slot is not stable. A
+template's slot that reads only its scope and reactive state is stable; keep `v-if` and `v-for`
+off the collection part's slot itself (put them inside it), and mark a render function's slots
+`$stable: true`:
+
+```vue
+<script setup lang="ts">
+import { Gantt } from "@fragiola/gantt-vue";
+
+defineProps<{ owner: string }>();
+</script>
+
+<template>
+    <Gantt.Rows v-slot="{ task }">
+        <Gantt.Row :data-mine="task.kind === owner ? '' : undefined"><!-- … --></Gantt.Row>
+    </Gantt.Rows>
+</template>
+```
+
+Read the model in your own components with `useGanttValue`, selecting only what you show: its
+computed ref changes only when that value does ([Hooks](/docs/api/hooks)).
+
+</Framework>

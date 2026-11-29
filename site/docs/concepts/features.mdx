@@ -7,6 +7,8 @@ The core holds the document, the time scale, the rows, the links, the treegrid k
 viewport. Every other capability is a **feature**: a factory on its own entry that you pass when
 the model is created.
 
+<Framework name="react">
+
 ```tsx
 import { Gantt } from "@fragiola/gantt-react";
 import { drag, ResizeHandle } from "@fragiola/gantt-react/drag";
@@ -17,6 +19,28 @@ const features = [selection(), drag(), zoom()] as const;
 
 <Gantt.Root defaultDocument={plan} features={features} aria-label="Plan" />;
 ```
+
+</Framework>
+
+<Framework name="vue">
+
+```vue
+<script setup lang="ts">
+import { Gantt } from "@fragiola/gantt-vue";
+import { drag } from "@fragiola/gantt-vue/drag";
+import { selection } from "@fragiola/gantt-vue/selection";
+import { zoom } from "@fragiola/gantt-vue/zoom";
+import { plan } from "./plan";
+
+const features = [selection(), drag(), zoom()] as const;
+</script>
+
+<template>
+    <Gantt.Root :default-document="plan" :features="features" aria-label="Plan" />
+</template>
+```
+
+</Framework>
 
 | factory | what it does |
 | --- | --- |
@@ -36,9 +60,10 @@ The options of each and the names it owns are on [Features](/docs/api/features).
 
 A model's verbs are typed by its features: `model.run("zoom.in", {})` is a type error without
 `zoom()`, and so is `engine.get("drag-preview")` without `drag()` and the root's `selected` prop
-without `selection()`. At run time an uninstalled feature's command is `not_found`, naming it, and
-its field in a document (a task's `baseline`, a link's `lag`) is a validation issue, never
-dropped.
+(Vue's `v-model:selected`) without `selection()`. In Vue, a template takes these types from
+`typedGantt<Types, typeof features>()`. At run time an uninstalled feature's command is `not_found`,
+naming it, and its field in a document (a task's `baseline`, a link's `lag`) is a validation issue,
+never dropped.
 
 ## Free when unused
 

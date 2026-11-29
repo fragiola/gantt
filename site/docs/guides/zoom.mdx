@@ -3,11 +3,14 @@ title: Zoom
 description: Zoom levels of scales and cell widths, stepped by commands or by Ctrl or Cmd and the wheel and a pinch, keeping the date under the pointer in place.
 ---
 
-`zoom()` (`@fragiola/gantt-react/zoom`) makes the scale and the cell width model state, chosen by
-level. A level is `{ scales, cellWidth, minCellWidth, maxCellWidth }`; within a level the cell
-width steps as an integer between its bounds, and crossing a bound switches the level.
+`zoom()` (`@fragiola/gantt-react/zoom`, `@fragiola/gantt-vue/zoom`) makes the scale and the cell
+width model state, chosen by level. A level is `{ scales, cellWidth, minCellWidth, maxCellWidth }`;
+within a level the cell width steps as an integer between its bounds, and crossing a bound switches
+the level.
 
 <Example id="zoom" />
+
+<Framework name="react">
 
 ```tsx
 import { type AnyTypes, useGantt, useGanttValue } from "@fragiola/gantt-react";
@@ -27,6 +30,29 @@ function ZoomButtons() {
     );
 }
 ```
+
+</Framework>
+
+<Framework name="vue">
+
+```vue title="zoom-buttons.vue"
+<script setup lang="ts">
+import { type AnyTypes, useGantt, useGanttValue } from "@fragiola/gantt-vue";
+// features.ts: export const features = [zoom({ levels: DEFAULT_LEVELS, level: 1 })] as const;
+import type { features } from "./features";
+
+const { model } = useGantt<AnyTypes, typeof features>();
+const level = useGanttValue((m: typeof model) => m.get("zoom-level").level);
+</script>
+
+<template>
+    <button type="button" @click="model.run('zoom.out', {})">Zoom out</button>
+    <output>{{ level }}</output>
+    <button type="button" @click="model.run('zoom.in', {})">Zoom in</button>
+</template>
+```
+
+</Framework>
 
 ## The commands
 

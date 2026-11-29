@@ -10,10 +10,15 @@
 // - the pages: every `.mdx` but the landing in the sidebar exactly once, every path a page, the
 //   frontmatter's lengths (contract v1.9 §3.2), no `#` heading, no skipped level, only the
 //   contract's components, every internal link to a page (and anchor) that exists;
+// - the frameworks: every React snippet followed by its Vue one in `<Framework>` blocks, no shared
+//   code block naming one framework's package, and each framework's checks below read the page as
+//   its reader sees it (the shared text and its own blocks);
 // - the React reference: every export of @fragiola/gantt-react on its page, every `Gantt.<Part>`
 //   and feature part on its own page whose `## Props` table lists exactly its props interface's
 //   fields and which names its `data-gantt-part`, every field of every other exported interface
 //   a table row, every hook its section, the common props on the root page;
+// - the Vue reference: the same of @fragiola/gantt-vue, every part's Vue props, slots and events
+//   in its `## Props` (its Vue blocks), every composable its section;
 // - code blocks import only names their entry exports, and use only real `Gantt.<Part>`s;
 // - the core reference: every command of the registry on the generated commands page (with every
 //   payload and result field), every error code, every export of the core and of its feature
@@ -36,7 +41,24 @@ const CORE_SRC = join(ROOT, "packages/core/src");
 const API = join(DOCS_DIR, "api");
 
 const read = (path: string) => readFileSync(path, "utf-8");
-const page = (slug: string) => read(join(API, `${slug}.mdx`));
+
+/** The frameworks the docs are written for, each in its `<Framework name="…">` blocks. */
+type DocsFramework = "react" | "vue";
+
+/**
+ * A page as one framework's reader sees it: the shared text and that framework's
+ * `<Framework>` blocks, without the other framework's.
+ */
+const viewOf = (mdx: string, framework: DocsFramework) =>
+    mdx.replace(
+        /^<Framework name="(\w+)">\n[\s\S]*?^<\/Framework>\n?/gm,
+        (block, name: string) => (name === framework ? block : ""),
+    );
+
+/** An API page as the React reader sees it (the React reference's checks read this). */
+const page = (slug: string) => viewOf(read(join(API, `${slug}.mdx`)), "react");
+/** An API page as the Vue reader sees it. */
+const vuePage = (slug: string) => viewOf(read(join(API, `${slug}.mdx`)), "vue");
 const docsPage = (path: string) => read(join(DOCS_DIR, `${path}.mdx`));
 
 /** Every page, by its path (`guides/drag`), the landing as `index`. */
@@ -721,12 +743,310 @@ describe("the React feature entries", () => {
     });
 });
 
+const VUE_SRC = join(ROOT, "packages/vue/src");
+const vueIndex = read(join(VUE_SRC, "index.ts"));
+const vueParts = namedExports(read(join(VUE_SRC, "parts.ts")));
+
+/** A camelCase name in kebab-case, as a Vue template writes a prop or an event. */
+const kebab = (name: string) =>
+    name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+
+/** The Vue feature parts' modules, by their React module (`drag/handles.tsx` → `drag/handles.ts`). */
+const vueModule = (file: string) => file.replace(/\.tsx$/, ".ts");
+
+/**
+ * The page of an export of the Vue main entry: the hooks page for a composable, a gantt ref and
+ * what a part composable returns; the root page for the typed namespace and the common props and
+ * slots; the rows page for its slot's scope; else the React rule.
+ */
+function vuePageOf(name: string): string {
+    if (/^(Part|UseGantt|GanttHandle|GanttRef)/.test(name)) return "hooks";
+    if (
+        /^(typedGantt|TypedGantt|GanttComponent|SlotFunction|AsProp|ElementRef)$/.test(
+            name,
+        )
+    ) {
+        return "root";
+    }
+    if (name === "RowScope") return "rows";
+    return pageOf(name);
+}
+
+/**
+ * The `## Props` rows of a part's page for the Vue reader are exactly its Vue props (in
+ * kebab-case), its slots (`#name`) and the `extra` rows (the root's events).
+ */
+function expectVueProps(
+    slug: string,
+    source: string,
+    names: { props: string; slots: string },
+    extra: string[] = [],
+): number {
+    const props = interfaceFields(source, names.props)?.fields ?? [];
+    const slots = interfaceFields(source, names.slots)?.fields ?? [];
+    const table = section(vuePage(slug), "Props");
+    expect(table, `## Props on api/${slug}.mdx`).toBeDefined();
+    const expected = [
+        ...props.map(kebab),
+        ...slots.map((slot) => `#${slot}`),
+        ...extra,
+    ];
+    expect(
+        [...tableRowNames(table ?? "")].sort(),
+        `the ## Props rows of api/${slug}.mdx for Vue are ${names.props}'s props and ${names.slots}' slots`,
+    ).toEqual(expected.sort());
+    expect(vuePage(slug), `api/${slug}.mdx has a vue snippet`).toMatch(
+        /^```vue/m,
+    );
+    return expected.length;
+}
+
+describe("the Vue reference", () => {
+    it("re-exports the core and exports the Gantt namespace from parts.ts, the same parts as React's", () => {
+        expect(vueIndex).toMatch(/^export \* from "@fragiola\/gantt";$/m);
+        expect(vueIndex).toMatch(/export \* as Gantt from "\.\/parts"/);
+        expect(vueParts.map((entry) => entry.name).sort()).toEqual(
+            partExports.map((entry) => entry.name).sort(),
+        );
+    });
+
+    it("mentions every named export on its page", () => {
+        const names = namedExports(vueIndex).map((entry) => entry.name);
+        expect(names.length).toBeGreaterThan(50);
+        const missing = names.filter((name) => {
+            const slug = vuePageOf(name);
+            return slug === "" || !mentions(vuePage(slug), name);
+        });
+        expect(missing, "Vue exports not on their page").toEqual([]);
+    });
+
+    it("lists each part's Vue props, slots and events in its ## Props", () => {
+        let checked = 0;
+        for (const { name, module } of vueParts) {
+            const slug = PART_NAMES[name] as string;
+            const source = sourceOf(module, VUE_SRC);
+            const root = name === "Root";
+            const events = root
+                ? (
+                      interfaceFields(source, "RootEngineEmits")?.fields ?? []
+                  ).map((event) => `@${kebab(event)}`)
+                : [];
+            if (root) expect(events.length).toBe(3);
+            checked += expectVueProps(
+                slug,
+                source,
+                {
+                    props: root ? "RootBaseProps" : `${name}Props`,
+                    slots:
+                        name === "TimelineCell" ? "CellSlots" : `${name}Slots`,
+                },
+                events,
+            );
+        }
+        expect(checked).toBeGreaterThan(20);
+    });
+
+    it("has a row for every field of every Vue state", () => {
+        for (const { name, module } of vueParts) {
+            const slug = PART_NAMES[name] as string;
+            const source = sourceOf(module, VUE_SRC);
+            const rows = tableRowNames(vuePage(slug));
+            for (const field of interfaceFields(source, `${name}State`)
+                ?.fields ?? []) {
+                expect(rows.has(field), `${name}State.${field}`).toBe(true);
+            }
+        }
+    });
+
+    it("documents the common props and slots and the selection's v-model on the root page", () => {
+        const common = tableRowNames(
+            section(vuePage("root"), "Common props") ?? "",
+        );
+        const props = interfaceFields(
+            read(join(VUE_SRC, "utils/primitive.ts")),
+            "PrimitiveProps",
+        )?.fields;
+        const slots = interfaceFields(
+            read(join(VUE_SRC, "utils/render.ts")),
+            "RenderSlot",
+        )?.fields;
+        expect(props).toEqual(["as"]);
+        expect(slots).toEqual(["render"]);
+        for (const row of ["as", "#render", "class", "style"]) {
+            expect(common.has(row), `Vue common ${row}`).toBe(true);
+        }
+        const selection = tableRowNames(
+            section(vuePage("root"), "Selection props") ?? "",
+        );
+        expect([...selection].sort()).toEqual(
+            ["@selected-change", "@update:selected", "selected"].sort(),
+        );
+    });
+
+    it("gives every composable its own section on the hooks page, with its Vue usage", () => {
+        const mdx = read(join(API, "hooks.mdx"));
+        const composables = namedExports(vueIndex).filter((entry) =>
+            /^(use|create)[A-Z]/.test(entry.name),
+        );
+        expect(composables.length).toBeGreaterThan(8);
+        for (const { name } of composables) {
+            const text = section(mdx, `\`${name}\``) ?? "";
+            expect(text, `## \`${name}\` on api/hooks.mdx`).not.toBe("");
+            expect(text, `${name}'s Vue block`).toContain(
+                '<Framework name="vue">',
+            );
+        }
+    });
+});
+
+describe("the Vue feature entries", () => {
+    it("re-export the core's feature entry", () => {
+        for (const [entry] of FEATURE_ENTRIES) {
+            expect(read(join(VUE_SRC, entry, "index.ts"))).toMatch(
+                new RegExp(
+                    `^export \\* from "@fragiola/gantt/${entry}";$`,
+                    "m",
+                ),
+            );
+        }
+    });
+
+    it("give every feature part its Vue entry, props, slots and state on its page", () => {
+        const exported = FEATURE_ENTRIES.flatMap(([entry]) =>
+            namedExports(read(join(VUE_SRC, entry, "index.ts"))),
+        )
+            .map((entry) => entry.name)
+            .filter(
+                (name) =>
+                    /^[A-Z]/.test(name) && !/(Props|State|Slots)$/.test(name),
+            );
+        expect(exported.sort()).toEqual(
+            FEATURE_PARTS.map((entry) => entry[0]).sort(),
+        );
+        for (const [name, entry, file, part] of FEATURE_PARTS) {
+            expect(
+                vuePage(part),
+                `api/${part}.mdx names its Vue entry`,
+            ).toContain(`@fragiola/gantt-vue/${entry}`);
+            const source = read(join(VUE_SRC, vueModule(file)));
+            expectVueProps(part, source, {
+                props: `${name}Props`,
+                slots: `${name}Slots`,
+            });
+            const rows = tableRowNames(vuePage(part));
+            for (const field of interfaceFields(source, `${name}State`)
+                ?.fields ?? []) {
+                expect(rows.has(field), `${name}State.${field}`).toBe(true);
+            }
+        }
+    });
+
+    it("mention every export of the Vue feature entries on an API page", () => {
+        const pages = readdirSync(API)
+            .filter((file) => file.endsWith(".mdx"))
+            .map((file) => vuePage(file.replace(/\.mdx$/, "")));
+        const names = FEATURE_ENTRIES.flatMap(([entry]) =>
+            namedExports(read(join(VUE_SRC, entry, "index.ts"))),
+        ).map((entry) => entry.name);
+        const missing = names.filter(
+            (name) => !pages.some((mdx) => mentions(mdx, name)),
+        );
+        expect(missing, "Vue feature exports no API page mentions").toEqual([]);
+    });
+});
+
+describe("the frameworks", () => {
+    it("give every React block its Vue variant, right after it", () => {
+        const offenders: string[] = [];
+        for (const [path, mdx] of PAGES) {
+            const order = [...mdx.matchAll(/^<Framework name="(\w+)">$/gm)].map(
+                (match) => match[1] ?? "",
+            );
+            for (let at = 0; at < order.length; at += 2) {
+                if (order.slice(at, at + 2).join(",") !== "react,vue") {
+                    offenders.push(
+                        `${path}: ${order.slice(at, at + 2).join(",")}`,
+                    );
+                    break;
+                }
+            }
+        }
+        expect(offenders).toEqual([]);
+    });
+
+    it("close every <Framework> block, nest none, and set each tag apart", () => {
+        for (const [path, mdx] of PAGES) {
+            const tags = [...mdx.matchAll(/^<(\/?)Framework\b/gm)].map(
+                (match) => (match[1] ? "close" : "open"),
+            );
+            for (let at = 0; at < tags.length; at += 2) {
+                expect(tags.slice(at, at + 2), path).toEqual(["open", "close"]);
+            }
+            // a block's tags stand on their own lines between blank lines, or MDX reads them inline
+            expect(
+                mdx.match(
+                    /[^\n]\n<\/?Framework\b|<\/?Framework\b[^\n]*\n[^\n]/g,
+                ),
+                path,
+            ).toBeNull();
+        }
+    });
+
+    it("write tsx only for React and vue only for Vue", () => {
+        const offenders: string[] = [];
+        for (const [path, mdx] of PAGES) {
+            for (const block of codeBlocks(viewOf(mdx, "vue"))) {
+                if (
+                    /from "react"|@fragiola\/gantt-react|className=/.test(block)
+                )
+                    offenders.push(`${path} (vue): ${block.split("\n")[0]}`);
+            }
+            if (/^```tsx/m.test(viewOf(mdx, "vue")))
+                offenders.push(`${path}: a tsx block the Vue reader sees`);
+            if (/^```vue/m.test(viewOf(mdx, "react")))
+                offenders.push(`${path}: a vue block the React reader sees`);
+        }
+        expect(offenders).toEqual([]);
+    });
+
+    it("import framework-neutral snippets from the core, never from one framework's package", () => {
+        // a code block outside <Framework> is read by every framework's reader
+        const offenders: string[] = [];
+        for (const [path, mdx] of PAGES) {
+            const neutral = mdx.replace(
+                /^<Framework[\s\S]*?^<\/Framework>/gm,
+                "",
+            );
+            for (const code of codeBlocks(neutral)) {
+                const named = [
+                    "@fragiola/gantt-react",
+                    "@fragiola/gantt-vue",
+                ].filter((adapter) => code.includes(adapter));
+                if (named.length === 1) {
+                    offenders.push(`${path}: ${code.split("\n")[0]}`);
+                }
+            }
+        }
+        expect(offenders).toEqual([]);
+    });
+
+    it("show the Vue package's install on the installation page", () => {
+        const mdx = docsPage("getting-started/installation");
+        expect(viewOf(mdx, "vue")).toContain("@fragiola/gantt-vue");
+        expect(viewOf(mdx, "vue")).not.toContain("@fragiola/gantt-react");
+    });
+});
+
 describe("the code blocks", () => {
     /** What each entry a snippet may import from exports. */
     const coreMain = exportedBy(read(join(CORE_SRC, "index.ts")));
     const entries = new Map<string, Set<string>>([
         ["@fragiola/gantt", new Set(coreMain)],
         ["@fragiola/gantt-react", new Set([...coreMain, ...exportedBy(index)])],
+        [
+            "@fragiola/gantt-vue",
+            new Set([...coreMain, ...exportedBy(vueIndex)]),
+        ],
         ...FEATURE_ENTRIES.flatMap(([entry]) => {
             const coreNames = exportedBy(
                 read(join(CORE_SRC, entry, "index.ts")),
@@ -734,11 +1054,16 @@ describe("the code blocks", () => {
             const reactNames = exportedBy(
                 read(join(REACT_SRC, entry, "index.ts")),
             );
+            const vueNames = exportedBy(read(join(VUE_SRC, entry, "index.ts")));
             return [
                 [`@fragiola/gantt/${entry}`, new Set(coreNames)],
                 [
                     `@fragiola/gantt-react/${entry}`,
                     new Set([...coreNames, ...reactNames]),
+                ],
+                [
+                    `@fragiola/gantt-vue/${entry}`,
+                    new Set([...coreNames, ...vueNames]),
                 ],
             ] as [string, Set<string>][];
         }),
@@ -820,6 +1145,15 @@ describe("the concept pages", () => {
     it("explain when a children function is called again", () => {
         for (const path of ["concepts/composition", "concepts/performance"]) {
             expect(docsPage(path), path).toContain("useCallback");
+        }
+    });
+
+    it("explain when a Vue slot is called again: a stable slot, and what makes one unstable", () => {
+        for (const path of ["concepts/composition", "concepts/performance"]) {
+            const vue = viewOf(docsPage(path), "vue");
+            expect(vue, path).not.toContain("useCallback");
+            expect(vue, path).toMatch(/\bstable\b/);
+            expect(vue, path).toContain("$stable: true");
         }
     });
 

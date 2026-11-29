@@ -24,8 +24,8 @@ Plus `use` (a middleware), `subscribe` (every commit) and `dispatch` (untrusted 
 first). The full list is on [The command bus](/docs/api/command-bus); every command, with its
 payload and result, on [Commands](/docs/api/commands).
 
-```tsx
-import { createGanttModel } from "@fragiola/gantt-react";
+```ts
+import { createGanttModel } from "@fragiola/gantt";
 
 const model = createGanttModel({
     version: 1,
@@ -51,8 +51,8 @@ refused, never repaired.
 `model.use(middleware)` sees every command, from a drag, a key, your code or `dispatch`. Return a
 result to veto it, change its payload, or call `next()`:
 
-```tsx
-import type { Middleware } from "@fragiola/gantt-react";
+```ts
+import type { Middleware } from "@fragiola/gantt";
 
 // milestones are never removed, whoever asks
 const keepMilestones: Middleware = (context, next) => {

@@ -11,11 +11,13 @@ A link runs from its predecessor to its successor; its type names which end of e
 
 ## By pointer
 
-`linking()` (`@fragiola/gantt-react/linking`) takes a press on a `LinkHandle` (`end="start"` or
-`end="finish"`) and draws a `LinkPreview` to the pointer. Release on another bar's handle, or on
-its body (the nearer end), and the two ends give the type: from a finish to a start is
-`finish-to-start`. A target `model.can("link.add")` refuses (a self-link, a duplicate, a cycle) is
-marked `data-refused`, and dropping there adds nothing.
+`linking()` (`@fragiola/gantt-react/linking`, `@fragiola/gantt-vue/linking`) takes a press on a
+`LinkHandle` (`end="start"` or `end="finish"`) and draws a `LinkPreview` to the pointer. Release on
+another bar's handle, or on its body (the nearer end), and the two ends give the type: from a finish
+to a start is `finish-to-start`. A target `model.can("link.add")` refuses (a self-link, a duplicate,
+a cycle) is marked `data-refused`, and dropping there adds nothing.
+
+<Framework name="react">
 
 ```tsx
 import { Gantt } from "@fragiola/gantt-react";
@@ -55,6 +57,55 @@ function link(linkId: string) {
 <LinkPreview className="link-preview" />;
 ```
 
+</Framework>
+
+<Framework name="vue">
+
+```vue
+<script setup lang="ts">
+import { Gantt } from "@fragiola/gantt-vue";
+import { LinkHandle, LinkPreview, linking } from "@fragiola/gantt-vue/linking";
+import { plan } from "./plan";
+
+const features = [linking()] as const;
+</script>
+
+<template>
+    <Gantt.Root :default-document="plan" :features="features" aria-label="Plan">
+        <Gantt.Rows v-slot="{ task }">
+            <Gantt.Row>
+                <Gantt.Cell>{{ task.id }}</Gantt.Cell>
+                <Gantt.TimelineCell>
+                    <Gantt.Bar class="bar">
+                        <LinkHandle end="start" class="dot start" />
+                        <LinkHandle end="finish" class="dot finish" />
+                    </Gantt.Bar>
+                </Gantt.TimelineCell>
+            </Gantt.Row>
+        </Gantt.Rows>
+        <Gantt.Links>
+            <template #render="{ props, children }">
+                <svg v-bind="props">
+                    <defs>
+                        <marker id="arrow" viewBox="0 0 6 6" refX="6" refY="3" markerWidth="6" markerHeight="6" orient="auto">
+                            <path d="M0,0 L6,3 L0,6 z" />
+                        </marker>
+                    </defs>
+                    <component :is="children" />
+                </svg>
+            </template>
+            <template #default="{ linkId }">
+                <Gantt.Link :link-id="linkId" class="link" marker-end="url(#arrow)" />
+            </template>
+        </Gantt.Links>
+        <!-- once, inside the root: it teleports into the links' svg -->
+        <LinkPreview class="link-preview" />
+    </Gantt.Root>
+</template>
+```
+
+</Framework>
+
 <Example id="linking" />
 
 ## By keyboard
@@ -64,7 +115,7 @@ row, Left and Right its end, Enter creates the link, Escape cancels.
 
 ## Deleting a link
 
-A click on a link is the root's `onLinkClick`; what it does is yours: a confirmation, a menu, a
-delete button next to it. Run `link.remove` with its id:
+A click on a link is the root's `onLinkClick` (`@link-click` in Vue); what it does is yours: a
+confirmation, a menu, a delete button next to it. Run `link.remove` with its id:
 
 <Example id="link-delete" />

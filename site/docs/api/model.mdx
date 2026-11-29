@@ -8,9 +8,9 @@ only commands change, usable in plain Node. It throws a `GanttValidationError` (
 `issues`, each a `ValidationIssue` at its JSON path) for an invalid document; `validateGantt(json)`
 returns the issues instead.
 
-```tsx
-import { createGanttModel, type GanttModel, type GanttTypes } from "@fragiola/gantt-react";
-import { drag } from "@fragiola/gantt-react/drag";
+```ts
+import { createGanttModel, type GanttModel, type GanttTypes } from "@fragiola/gantt";
+import { drag } from "@fragiola/gantt/drag";
 
 interface Types extends GanttTypes {
     readonly kinds: { phase: { owner: string } };

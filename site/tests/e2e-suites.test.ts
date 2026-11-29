@@ -87,13 +87,13 @@ describe("the E2E suites a change runs", () => {
     });
 
     it("finds the examples apps with a Playwright config, and none in a missing folder", () => {
-        // React's (Epic #10); Vue's and Angular's arrive with their Epics
-        expect(examplesFrameworks()).toEqual(["react"]);
+        // React's (Epic #10) and Vue's (Epic #13); Angular's arrives with its Epic
+        expect(examplesFrameworks()).toEqual(["react", "vue"]);
         expect(
-            e2eSuites(
-                ["packages/vue/src/components/row.ts"],
-                examplesFrameworks(),
-            ),
+            e2eSuites(["packages/vue/src/rows/row.ts"], examplesFrameworks()),
+        ).toEqual({ playground: false, examples: ["vue"] });
+        expect(
+            e2eSuites(["packages/angular/src/root.ts"], examplesFrameworks()),
         ).toEqual(NONE);
         expect(examplesFrameworks(join(tmpdir(), "gantt-no-examples"))).toEqual(
             [],

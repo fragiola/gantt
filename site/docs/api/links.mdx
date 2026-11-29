@@ -3,18 +3,20 @@ title: Gantt.Links
 description: "The links' layer: one SVG over the rows, as wide as the axis, rendering only the links whose rows meet the window and calling your function per link."
 ---
 
-`Gantt.Links` renders one `svg` over the rows and calls your children function once per visible link id. Place it inside `Gantt.Root`, after `Gantt.Rows`.
+`Gantt.Links` renders one `svg` over the rows and calls your children function (in Vue, its default slot) once per visible link id. Place it inside `Gantt.Root`, after `Gantt.Rows`.
 
 ## Behaviour
 
 - It is absolutely placed under the scale and after the list (both measured), as wide as the axis and as tall as the rows; `pointer-events: none` on the layer, a link is hit-tested itself.
 - Only the links whose rows meet the window are rendered (an interval index culls the rest).
-- Paths are logical points: in a right-to-left page the engine mirrors the layer with its own `transform`, which React never writes.
-- It is `aria-hidden`: the links are data your app tells. Add `<defs>` (an arrow marker) through `render`.
+- Paths are logical points: in a right-to-left page the engine mirrors the layer with its own `transform`, which the framework never writes.
+- It is `aria-hidden`: the links are data your app tells. Add `<defs>` (an arrow marker) through `render` (in Vue, the `#render` slot).
 
 It renders `data-gantt-part="links"`.
 
 ## Usage
+
+<Framework name="react">
 
 ```tsx
 import { Gantt } from "@fragiola/gantt-react";
@@ -39,17 +41,58 @@ function link(linkId: string) {
 </Gantt.Links>;
 ```
 
+</Framework>
+
+<Framework name="vue">
+
+```vue
+<template>
+    <Gantt.Links>
+        <!-- the layer's svg, with your arrow -->
+        <template #render="{ props, children }">
+            <svg v-bind="props">
+                <defs>
+                    <marker id="arrow" viewBox="0 0 6 6" refX="6" refY="3" markerWidth="6" markerHeight="6" orient="auto">
+                        <path d="M0,0 L6,3 L0,6 z" />
+                    </marker>
+                </defs>
+                <component :is="children" />
+            </svg>
+        </template>
+        <template #default="{ linkId }">
+            <Gantt.Link :link-id="linkId" class="link" marker-end="url(#arrow)" />
+        </template>
+    </Gantt.Links>
+</template>
+```
+
+</Framework>
+
 ## Props
 
 `LinksProps`; it also takes the [common props](/docs/api/root#common-props).
+
+<Framework name="react">
 
 | prop | type | description |
 | --- | --- | --- |
 | `children` | `(linkId: string) => ReactNode` | renders one link by its id (a `Gantt.Link`); pass a stable function |
 
+</Framework>
+
+<Framework name="vue">
+
+`LinksSlots`, its slots besides `#render`:
+
+| slot | scope | description |
+| --- | --- | --- |
+| `#default` | `{ linkId: string }` | renders one link by its id (a `Gantt.Link`) |
+
+</Framework>
+
 ## State
 
-`LinksState`: what its `className`, `style` and `render` functions receive.
+`LinksState`: what its `className`, `style` and `render` functions (React) and its slots (Vue) receive.
 
 | field | type | description |
 | --- | --- | --- |

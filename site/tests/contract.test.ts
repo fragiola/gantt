@@ -176,8 +176,8 @@ describe("project.json", () => {
             contract: 1,
             slug: "gantt",
             title: "Gantt",
-            // Vue and Angular join with their Epics
-            frameworks: ["react"],
+            // Angular joins with its Epic
+            frameworks: ["react", "vue"],
             defaultFramework: "react",
             repository: "https://github.com/fragiola/gantt",
         });
@@ -417,7 +417,7 @@ describe("the sidebar", () => {
             "Getting started",
             "Concepts",
             "Guides",
-            "API: primitives (@fragiola/gantt-react)",
+            "API: primitives",
             "API: core (@fragiola/gantt)",
             "More",
         ]);
