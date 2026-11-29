@@ -1,0 +1,45 @@
+---
+title: Undo and redo
+description: "Undo and redo are app policy built on the model: record each commit's state before and after, and restore them with one command."
+---
+
+The package ships no undo stack: what an undo means (which commands, how many steps, per user)
+is your app's. The model gives what one needs: one event per commit, with the state before and
+after, and middleware.
+
+<Example id="undo" />
+
+```tsx
+import { createGanttModel, type GanttDocument } from "@fragiola/gantt-react";
+import { useEffect, useRef, useState } from "react";
+
+/** A model and its history of documents: undo and redo load the previous or next one. */
+export function useUndoableModel(initial: GanttDocument) {
+    const [model, setModel] = useState(() => createGanttModel(initial));
+    const past = useRef<GanttDocument[]>([]);
+    const future = useRef<GanttDocument[]>([]);
+    useEffect(() => {
+        let last = model.get("gantt-json");
+        return model.subscribe(() => {
+            past.current.push(last);
+            future.current = [];
+            last = model.get("gantt-json");
+        });
+    }, [model]);
+    const go = (from: GanttDocument[], to: GanttDocument[]) => {
+        const document = from.pop();
+        if (!document) return;
+        to.push(model.get("gantt-json"));
+        // a new model: the root keeps its scroll position
+        setModel(createGanttModel(document));
+    };
+    return {
+        model,
+        undo: () => go(past.current, future.current),
+        redo: () => go(future.current, past.current),
+    };
+}
+```
+
+One commit is one step: a drop is one entry, a `batch` is one entry. A drag never commits mid-gesture, so a gesture is never
+several entries.

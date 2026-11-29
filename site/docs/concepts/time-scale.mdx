@@ -1,0 +1,51 @@
+---
+title: The time scale
+description: A scale is rows of units and steps over a range; the lowest row's cell width sets the axis, and every cell edge is a whole pixel.
+---
+
+`settings.scales` lists the scale's rows, top to bottom: `{ unit, step }`, with `unit` one of
+`hour`, `day`, `week`, `month`, `quarter`, `year`. The default is months over days.
+
+```tsx
+import { createGanttModel } from "@fragiola/gantt-react";
+
+const model = createGanttModel({
+    version: 1,
+    tasks: [],
+    settings: {
+        scales: [
+            { unit: "month", step: 1 },
+            { unit: "week", step: 1 },
+        ],
+        cellWidth: 60, // pixels per week
+        firstDayOfWeek: 1,
+    },
+});
+```
+
+<Example id="zoom" />
+
+## The axis
+
+The **range** is the span shown: `settings.range` when given, else the tasks' span plus one unit
+of the top scale on each side (`model.get("range")`). The axis maps a time to an inline pixel,
+`x(t) = (t - range.start) × pxPerMs`, with `pxPerMs` from `settings.cellWidth` per cell of the
+lowest row. Edges are rounded to whole pixels, so every cell's width is an integer and a row's
+widths sum to its span, months included.
+
+`model.get("axis")` gives `{ start, end, pxPerMs, width }`; `model.get("bar-by", { taskId })` a
+bar's `inlineStart` and `width` on it.
+
+## The cells
+
+`model.get("scale-cells", { from, to })` gives each row's cells that meet a window of the axis:
+`{ start, end, inlineStart, width, unit, parts }`. The engine asks for the visible window only
+(`engine.get("visible-cells")`), and a cell is the same object from one window to the next, so a
+scroll renders only the cells entering it. An upper row's first cell starts before the window, so
+a month half scrolled out still shows.
+
+## Snapping and zoom
+
+Moves and resizes snap to `settings.snap` (default the lowest row's unit and step).
+`zoom()` swaps the scales and the cell width by level ([Zoom](/docs/guides/zoom)); the range
+and the scales are model state, so an assistant can zoom without a screen.

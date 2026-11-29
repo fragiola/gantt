@@ -1,0 +1,53 @@
+---
+title: Gantt.TimelineCell
+description: "The row's timeline cell: a gridcell as wide as the time axis that holds the task's bar, its baseline and anything you draw on the timeline."
+---
+
+`Gantt.TimelineCell` is the row's last gridcell, after the list's cells. It is as wide as the time axis and holds the `Gantt.Bar` (and a `Baseline`).
+
+## Behaviour
+
+- It is `position: relative`, `flex: none`, the axis's width: the bar inside it is positioned on the axis.
+- It is a stop of the roving focus (the list's last cell, then Right); the keyboard drag and the keyboard link start from it. Give it a name that says what the bar shows (`aria-label`).
+- Its column is the root's `columns` (`aria-colindex`).
+
+It renders `data-gantt-part="timeline-cell"`.
+
+## Usage
+
+```tsx
+import { Gantt } from "@fragiola/gantt-react";
+
+<Gantt.TimelineCell aria-label={`${task.id}: ${task.start} to ${task.end}`}>
+    <Gantt.Bar />
+</Gantt.TimelineCell>;
+```
+
+## Props
+
+`TimelineCellProps` (`CellProps` without `column`); it also takes the [common props](/docs/api/root#common-props).
+
+| prop | type | description |
+| --- | --- | --- |
+| `children` | `ReactNode` | the bar, a baseline, your marks |
+
+## State
+
+`CellState`: what its `className`, `style` and `render` functions receive.
+
+| field | type | description |
+| --- | --- | --- |
+| `task` | `GanttTask<T>` | the row's task, typed by the registry |
+| `index` | `number` | its index among the visible rows |
+| `level` | `number` | its depth, 1 at the root |
+| `expanded` | `boolean` | a summary whose children are shown (`data-expanded`) |
+| `summary` | `boolean` | a summary task (`data-summary`) |
+| `milestone` | `boolean` | a milestone (`data-milestone`) |
+| `selected` | `boolean` | selected (`selection()`, `data-selected`) |
+| `focused` | `boolean` | the roving focus is on it (`data-focused`) |
+| `readonly` | `boolean` | cannot be edited (`data-readonly`) |
+| `critical` | `boolean` | on the critical path (`criticalPath()`, `data-critical`) |
+| `dragging` | `boolean` | dragged by the pointer (`drag()`, `data-dragging`) |
+| `grabbed` | `boolean` | held by a keyboard drag (`drag()`, `data-grabbed`) |
+| `refused` | `boolean` | the drag's candidate is refused (`data-refused`) |
+| `column` | `number` | its column: the root's `columns` |

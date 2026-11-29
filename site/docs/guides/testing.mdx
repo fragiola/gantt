@@ -1,0 +1,53 @@
+---
+title: Testing your chart
+description: Test the model in plain Node with commands, and the chart in a browser through the part attributes, roles and names, never class names.
+---
+
+## The model, in Node
+
+The model needs no DOM: test your rules, middleware and data with commands.
+
+```tsx
+import { createGanttModel } from "@fragiola/gantt-react";
+import { expect, it } from "vitest";
+
+it("refuses a move of a locked task", () => {
+    const model = createGanttModel({
+        version: 1,
+        tasks: [{ id: "a", type: "task", start: "2026-12-01", end: "2026-12-03", movable: false }],
+    });
+    const result = model.run("task.move", { taskId: "a", delta: { days: 1 } });
+    expect(result).toMatchObject({ ok: false, error: { code: "refused", reason: "movable" } });
+});
+```
+
+Inject the clock (`now`) and the id generator (`createId`) for results that never depend on the
+day the suite runs.
+
+## The chart, in a browser
+
+Select by what every theme and every framework keeps: the parts (`[data-gantt-part="bar"]`), the
+ids (`[data-task-id="build"]`), the roles and names (`getByRole("treegrid", { name: "Plan" })`) and
+the state attributes. With Playwright:
+
+```ts
+import { expect, test } from "@playwright/test";
+
+test("a drag moves the build bar two days", async ({ page }) => {
+    await page.goto("/plan");
+    const bar = page.locator('[data-gantt-part="bar"][data-task-id="build"]');
+    const box = await bar.boundingBox();
+    if (!box) throw new Error("no bar");
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2 + 80, box.y + box.height / 2, { steps: 10 });
+    await page.mouse.up();
+    await expect.poll(async () => (await bar.boundingBox())?.x).toBeGreaterThan(box.x + 40);
+});
+```
+
+## In jsdom
+
+jsdom lays nothing out: give the root a size (its `clientWidth` and `clientHeight`) and the
+timeline cells a position, and pass the root a `host` whose `frame` you run yourself, so the
+engine's measures and gestures are deterministic.

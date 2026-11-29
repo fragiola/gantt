@@ -1,0 +1,59 @@
+---
+title: Sizing and scrolling
+description: Give the root a size and it scrolls both ways; the list cells stay at the inline start, the scale at the top, and the window follows the scroll.
+---
+
+`Gantt.Root` is the chart's **one scroll container** (`overflow: auto`, a structural style). It
+has no size of its own: give it a height (or make it a flex or grid item that gets one), and its
+width follows its container.
+
+<Example id="display-modes" />
+
+## The root
+
+```tsx
+import { Gantt } from "@fragiola/gantt-react";
+
+<Gantt.Root model={model} aria-label="Plan" style={{ height: "100%" }}>
+    {/* the scale, the rows, the links */}
+</Gantt.Root>;
+```
+
+The engine measures the scroller through its window's `ResizeObserver`: a change of the root's
+size renders the rows and cells the new window holds, nothing else.
+
+## The rows and the axis
+
+- A row's block size is the model's `settings.rowHeight` (an integer, 36 by default). The rows'
+  layer (`Gantt.Rows`) is as tall as every visible row; only the window's rows are rendered.
+- The time axis is as wide as the range at `settings.cellWidth` pixels per cell of the lowest
+  scale row (40 by default). `Gantt.TimelineCell` takes that inline size.
+- The range is derived from the tasks (one unit of the top scale on each side) unless
+  `settings.range` sets it ([The time scale](/docs/concepts/time-scale)).
+
+## The task list
+
+The list cells (`Gantt.Cell`) are `position: sticky` at the inline start, so the list stays in
+view while the timeline scrolls. Their width is yours: set it in your CSS. With more than one
+column, give each cell after the first its sticky offset:
+
+```tsx
+import { Gantt } from "@fragiola/gantt-react";
+
+<Gantt.Row>
+    <Gantt.Cell style={{ width: 200 }}>{/* the name */}</Gantt.Cell>
+    <Gantt.Cell column={1} style={{ width: 80, insetInlineStart: 200 }}>{/* the start */}</Gantt.Cell>
+    <Gantt.TimelineCell>{/* the bar */}</Gantt.TimelineCell>
+</Gantt.Row>;
+```
+
+and tell the root the column count (`columns={2}`): it sets `aria-colcount` and where the
+timeline cell's column is. The engine measures the list's width from where the timeline cells
+start, so the scale's cells and the links' layer line up with the bars whatever your CSS says. A
+resizer between the list and the chart is a width you change (the `display-modes` recipe).
+
+## Scrolling from code
+
+The engine scrolls for you: `engine.run("scroll-to", { taskId })` brings a task's row and bar into
+view, `engine.run("scroll-to", { date })` a date. The scroll position survives a height change
+(a summary collapsing) and a new model ([Engine](/docs/api/engine)).

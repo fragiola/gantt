@@ -1,0 +1,97 @@
+---
+title: Model
+description: "createGanttModel and the model it returns: its verbs, its options, and every key of its get and is, with what each one reads."
+---
+
+`createGanttModel(json, options)` validates a document and returns the model: an immutable state
+only commands change, usable in plain Node. It throws a `GanttValidationError` (with its
+`issues`, each a `ValidationIssue` at its JSON path) for an invalid document; `validateGantt(json)`
+returns the issues instead.
+
+```tsx
+import { createGanttModel, type GanttModel, type GanttTypes } from "@fragiola/gantt-react";
+import { drag } from "@fragiola/gantt-react/drag";
+
+interface Types extends GanttTypes {
+    readonly kinds: { phase: { owner: string } };
+}
+
+const features = [drag()] as const;
+const model: GanttModel<Types, typeof features> = createGanttModel<Types, typeof features>(
+    { version: 1, tasks: [] },
+    { features, now: () => Date.UTC(2026, 11, 1), createId: (kind) => `${kind}-${crypto.randomUUID()}` },
+);
+```
+
+`GanttDocumentInput` is a `GanttDocument` whose tasks' and links' ids are optional (generated at
+load with `createId`, a `CreateId`). `GanttFeatures` is a list of features.
+
+## Members
+
+| member | description |
+| --- | --- |
+| `state` | the current `GanttState`: `tasks`, `links`, `settings`, `view` (a `GanttView`: the range) and the features' slices; a new object after every change |
+| `run` | changes the chart: one command through the middleware chain ([The command bus](/docs/api/command-bus)) |
+| `dispatch` | `run` for untrusted JSON `{ command, payload, transient? }`, validated first; `DispatchOptions` add `meta` |
+| `can` | whether `run` would succeed now |
+| `check` | what `run` would return, without committing |
+| `get` | reads a key below |
+| `is` | asks a question below |
+| `use` | adds a middleware; returns its remover |
+| `subscribe` | listens to every commit; returns its remover |
+
+## Options
+
+`GanttModelOptions`:
+
+| option | description |
+| --- | --- |
+| `features` | the opt-in features, each from its entry; fixed for the model's life |
+| `createId` | generates the id of a task or a link given without one (default `task-1`, `link-1`, …) |
+| `now` | the clock, epoch ms: "today" and the default range (default `Date.now`) |
+
+## get
+
+`CoreQueries` lists the core's keys; each feature adds its own ([Features](/docs/api/features)).
+
+| key | payload | result |
+| --- | --- | --- |
+| `"task-by"` | `{ id }` | the task, or `undefined` |
+| `"link-by"` | `{ id }` | the link |
+| `"children-by"` | `{ taskId? }` | the ids of a summary's children (the root's without `taskId`), in order |
+| `"rows"` | | the visible rows (`Row`: `taskId`, `level`, `path`, `posinset`, `setsize`, `expandable`) |
+| `"row-index-by"` | `{ taskId }` | a task's row index, -1 when hidden |
+| `"settings"` | | the `ResolvedSettings`: every setting with its default |
+| `"scales"` | | the scale rows (`ScaleRow`: `unit`, a `ScaleUnit`, and `step`), zoom's included |
+| `"cell-width"` | | pixels per cell of the lowest scale row |
+| `"row-height"` | | pixels per row |
+| `"range"` | | the span shown, `{ start, end }` |
+| `"axis"` | | the `Axis`: `start`, `end`, `pxPerMs`, `width` |
+| `"task-span-by"` | `{ taskId }` | a task's `Span` on the axis (`start`, `end`), a summary's derived |
+| `"task-duration-by"` | `{ taskId }` | its duration in minutes (working minutes with `workingTime()`) |
+| `"bar-by"` | `{ taskId }` | its `Bar`: `taskId`, `inlineStart`, `width`, `row`, `kind` |
+| `"link-path-by"` | `{ linkId }` | its `LinkPath`: `linkId` and `points` (`LogicalPoint`s: `inline`, `block`) |
+| `"task-links-by"` | `{ taskId }` | the links touching a task |
+| `"links-in-rows"` | `{ from, to }` | the ids of the links whose rows meet `[from, to]` |
+| `"scale-cells"` | `{ from, to }` | each scale row's `ScaleCell`s in a window of the axis |
+| `"today"` | | today's `YYYY-MM-DD` in the display zone |
+| `"gantt-json"` | | the document, stably |
+| `"commands"` | | every command as a `CommandInfo` (`name`, `description`, `payloadSchema`, `resultSchema`) |
+| `"row-attributes-by"` | `{ taskId }` | a row's attribute record |
+| `"bar-attributes-by"` | `{ taskId }` | a bar's |
+| `"link-attributes-by"` | `{ linkId }` | a link's |
+| `"cell-attributes-by"` | `{ start, end, unit }` | a scale cell's |
+| `"root-attributes"` | | the root's |
+
+A scale cell's `parts` are `DatePart`s (`type`, `value`) of `Intl`. `PlainDate`,
+`parsePlainDate` and `formatPlainDate` read and write `YYYY-MM-DD` values.
+
+## is
+
+`CoreQuestions`:
+
+| key | payload | true when |
+| --- | --- | --- |
+| `"task-expanded"` | `{ taskId }` | the summary is expanded |
+| `"task-visible"` | `{ taskId }` | every ancestor is expanded |
+| `"readonly"` | | `settings.readonly` |

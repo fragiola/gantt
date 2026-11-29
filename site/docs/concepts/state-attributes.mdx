@@ -1,0 +1,79 @@
+---
+title: State and part attributes
+description: Every element names its part with data-gantt-part, rows and bars carry their task's id and tree path, and boolean state is a data attribute present or absent.
+---
+
+Every element a part renders has `data-gantt-part`, so selectors (CSS, end-to-end tests, tooling)
+never depend on a class name. State is a `data-*` attribute: a boolean one is present (`""`) or
+absent, never `"false"`. The records come from the core, so every framework's adapter writes the
+same attributes.
+
+## Parts
+
+| part | element | from |
+| --- | --- | --- |
+| `root` | the treegrid and scroll container | `Gantt.Root` |
+| `scale` | the scale header (a rowgroup) | `Gantt.Scale` |
+| `scale-row` | a header row | `Gantt.ScaleRow` |
+| `scale-cell` | a cell of a header row | `Gantt.ScaleCell` |
+| `rows` | the rows' layer (a rowgroup) | `Gantt.Rows` |
+| `row` | a task's row | `Gantt.Row` |
+| `cell` | a list cell | `Gantt.Cell` |
+| `toggle` | a summary's expand toggle | `Gantt.Toggle` |
+| `timeline-cell` | the row's timeline cell | `Gantt.TimelineCell` |
+| `bar` | a task's bar | `Gantt.Bar` |
+| `progress` | a bar's progress | `Gantt.Progress` |
+| `links` | the links' SVG layer | `Gantt.Links` |
+| `link` | a link's path | `Gantt.Link` |
+| `resize-handle` | a bar's resize handle | `ResizeHandle` (`drag()`) |
+| `progress-handle` | a bar's progress handle | `ProgressHandle` (`drag()`) |
+| `drag-preview` | the candidate span of a drag | `DragPreview` (`drag()`) |
+| `link-handle` | a bar's link handle | `LinkHandle` (`linking()`) |
+| `link-preview` | the link being drawn | `LinkPreview` (`linking()`) |
+| `drop-indicator` | where a dragged row lands | `DropIndicator` (`reorder()`) |
+| `baseline` | a task's baseline | `Baseline` (`baselines()`) |
+
+## Positions and ids
+
+| attribute | on | value |
+| --- | --- | --- |
+| `data-gantt-part` | every element | the part's name |
+| `data-gantt-path` | rows, bars | the task's position in the tree from the root, `/0/2`, whatever is collapsed |
+| `data-task-id` | rows, bars, baselines, previews, the drop indicator | the task's id |
+| `data-link-id` | links | the link's id |
+| `data-link-type` | links | `finish-to-start`, `start-to-start`, `finish-to-finish` or `start-to-finish` |
+| `data-date` | scale cells | the cell's first day, `YYYY-MM-DD` |
+| `data-time` | hour cells | the cell's start, `HH:mm` |
+| `data-unit` | scale rows and cells | `hour`, `day`, `week`, `month`, `quarter` or `year` |
+| `data-edge` | resize handles | `start` or `end` |
+| `data-end` | link handles | `start` or `finish` |
+| `data-mode` | the drag preview | `move`, `start`, `end` or `progress` |
+| `data-drop-position` | the drop indicator | `before`, `after` or `inside` |
+
+## Boolean state
+
+| attribute | on | present when |
+| --- | --- | --- |
+| `data-expanded` | rows, toggles | a summary is expanded |
+| `data-summary` | rows, bars | the task is a summary |
+| `data-milestone` | rows, bars | the task is a milestone |
+| `data-readonly` | the root, rows, bars | the chart (`settings.readonly`) or the task (`editable: false`) cannot be edited |
+| `data-focused` | rows, cells | the roving focus is there |
+| `data-selected` | rows, bars | the task is selected (`selection()`) |
+| `data-critical` | rows, bars, links | on the critical path (`criticalPath()`) |
+| `data-dragging` | bars | a pointer drag of the bar runs (`drag()`) |
+| `data-grabbed` | bars, the drag preview | a keyboard drag holds the bar (`drag()`) |
+| `data-refused` | bars, previews, the drop indicator | `model.can` refuses the candidate |
+| `data-disabled` | toggles | the row cannot expand (a task, a milestone) |
+| `data-today` | scale cells | the cell holds today (the model's clock) |
+| `data-non-working` | scale cells | the cell holds no working time (`workingTime()`) |
+
+ARIA carries the treegrid's own state: `aria-rowcount`, `aria-colcount` on the root,
+`aria-rowindex`, `aria-level`, `aria-posinset`, `aria-setsize`, `aria-expanded` on rows,
+`aria-colindex` on cells.
+
+```css
+[data-gantt-part="bar"][data-critical] { background: crimson; }
+[data-gantt-part="row"][data-selected] { background: #eef; }
+[data-gantt-part="scale-cell"][data-non-working] { background: #f6f6f6; }
+```

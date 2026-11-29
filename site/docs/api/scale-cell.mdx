@@ -1,0 +1,46 @@
+---
+title: Gantt.ScaleCell
+description: A cell of a scale row over its span of the axis, with its date, its unit and whether it holds today or no working time as attributes.
+---
+
+`Gantt.ScaleCell` is one cell of a scale row (`role="columnheader"`), absolutely positioned over its span of the axis. Its label is yours: format `cell.parts` (the `Intl` parts of its start) or its `data-date`.
+
+## Behaviour
+
+- It sits at the list's width plus the cell's `inlineStart`, `cell.width` wide, the row's full block size.
+- `data-date` is its first day, `data-time` its start on an hour row, `data-unit` its unit; `data-today` when it holds today, `data-non-working` when it holds no working time (`workingTime()`).
+
+It renders `data-gantt-part="scale-cell"`.
+
+## Usage
+
+```tsx
+import { Gantt, type ScaleCell } from "@fragiola/gantt-react";
+
+function scaleCell(cell: ScaleCell) {
+    return (
+        <Gantt.ScaleCell cell={cell} className={(state) => (state.today ? "cell today" : "cell")}>
+            {cell.parts.map((part) => part.value).join("")}
+        </Gantt.ScaleCell>
+    );
+}
+```
+
+## Props
+
+`ScaleCellProps`; it also takes the [common props](/docs/api/root#common-props).
+
+| prop | type | description |
+| --- | --- | --- |
+| `cell` | `ScaleCell` | the cell, from `Gantt.ScaleRow`'s children function |
+| `children` | `ReactNode` | its label: format `cell.parts` yourself |
+
+## State
+
+`ScaleCellState`: what its `className`, `style` and `render` functions receive.
+
+| field | type | description |
+| --- | --- | --- |
+| `cell` | `ScaleCell` | the cell: `start`, `end`, `inlineStart`, `width`, `unit`, `parts` |
+| `today` | `boolean` | it holds today (`data-today`) |
+| `nonWorking` | `boolean` | it holds no working time (`workingTime()`, `data-non-working`) |

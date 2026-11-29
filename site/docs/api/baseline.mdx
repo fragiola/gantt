@@ -1,0 +1,44 @@
+---
+title: Baseline
+description: A task's baseline in its timeline cell, beside its bar, at the baseline's span on the axis; nothing for a task without one.
+---
+
+`Baseline` draws the task's `baseline` (its planned span) inside `Gantt.TimelineCell`, beside the `Gantt.Bar`.
+
+It comes from `@fragiola/gantt-react/baselines`, with `baselines()`.
+
+## Behaviour
+
+- It sits at the baseline's `inset-inline-start` with its `inline-size` (`model.get("baseline-bar-by")`); its block place is yours.
+- It renders nothing for a task without a baseline. `data-task-id` is its task; it is `aria-hidden`.
+
+It renders `data-gantt-part="baseline"`.
+
+## Usage
+
+```tsx
+import { Gantt } from "@fragiola/gantt-react";
+import { Baseline, baselines } from "@fragiola/gantt-react/baselines";
+
+<Gantt.TimelineCell>
+    <Baseline className="baseline" />
+    <Gantt.Bar />
+</Gantt.TimelineCell>;
+```
+
+## Props
+
+`BaselineProps`; it also takes the [common props](/docs/api/root#common-props).
+
+| prop | type | description |
+| --- | --- | --- |
+| `children` | `ReactNode` | a mark of yours |
+
+## State
+
+`BaselineState`: what its `className`, `style` and `render` functions receive.
+
+| field | type | description |
+| --- | --- | --- |
+| `inlineStart` | `number` | its offset on the axis, in pixels |
+| `width` | `number` | its inline size, in pixels |

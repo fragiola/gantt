@@ -1,0 +1,59 @@
+---
+title: Gantt.Bar
+description: A task's bar in its timeline cell, positioned on the time axis; during a drag the dragged bar and its summaries follow the engine's preview.
+---
+
+`Gantt.Bar` draws its row's task on the axis. It renders a `div` at the task's `inset-inline-start` with its `inline-size`, and the children you give it: a `Gantt.Progress`, the drag and linking handles, a label.
+
+## Behaviour
+
+- Its block position and size in the row are yours (CSS); its inline geometry is the model's (`model.get("bar-by")`).
+- A milestone's bar has no inline size: center your mark on its start. A summary's spans its descendants. A task without dates (a summary with no dated descendant) renders nothing.
+- During a drag (`drag()`) the dragged bar and its ancestors' bars follow the engine's preview, so a drag frame re-renders only them and their links; the bar has `data-dragging` (`data-grabbed` by keyboard), `data-refused` when the candidate is refused.
+- With `drag()` a press on its body moves it; a press that does not become a gesture is the root's `onTaskClick`.
+
+It renders `data-gantt-part="bar"`.
+
+## Usage
+
+```tsx
+import { Gantt } from "@fragiola/gantt-react";
+
+<Gantt.Bar className={(state) => (state.summary ? "bar summary" : "bar")}>
+    <Gantt.Progress className="progress" />
+    <span className="label">{task.id}</span>
+</Gantt.Bar>;
+```
+
+## Props
+
+`BarProps`; it also takes the [common props](/docs/api/root#common-props).
+
+| prop | type | description |
+| --- | --- | --- |
+| `children` | `ReactNode` | a progress, handles, a label |
+
+## State
+
+`BarState`: what its `className`, `style` and `render` functions receive.
+
+| field | type | description |
+| --- | --- | --- |
+| `task` | `GanttTask<T>` | the row's task, typed by the registry |
+| `index` | `number` | its index among the visible rows |
+| `level` | `number` | its depth, 1 at the root |
+| `expanded` | `boolean` | a summary whose children are shown (`data-expanded`) |
+| `summary` | `boolean` | a summary task (`data-summary`) |
+| `milestone` | `boolean` | a milestone (`data-milestone`) |
+| `selected` | `boolean` | selected (`selection()`, `data-selected`) |
+| `focused` | `boolean` | the roving focus is on it (`data-focused`) |
+| `readonly` | `boolean` | cannot be edited (`data-readonly`) |
+| `critical` | `boolean` | on the critical path (`criticalPath()`, `data-critical`) |
+| `dragging` | `boolean` | dragged by the pointer (`drag()`, `data-dragging`) |
+| `grabbed` | `boolean` | held by a keyboard drag (`drag()`, `data-grabbed`) |
+| `refused` | `boolean` | the drag's candidate is refused (`data-refused`) |
+| `inlineStart` | `number` | its offset on the axis, in pixels: the preview's during a drag, else the model's |
+| `width` | `number` | its inline size in pixels (0 for a milestone) |
+| `progress` | `number` | the progress shown, 0–1: the preview's while dragging the progress handle |
+
+Its part hook is [`useBar`](/docs/api/hooks#usebar).

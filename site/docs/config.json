@@ -1,0 +1,297 @@
+{
+    "sections": [
+        {
+            "label": "Getting started",
+            "icon": "rocket",
+            "pages": [
+                {
+                    "label": "Introduction",
+                    "path": "getting-started/introduction"
+                },
+                {
+                    "label": "Installation",
+                    "path": "getting-started/installation"
+                },
+                {
+                    "label": "Your first Gantt",
+                    "path": "getting-started/first-gantt"
+                },
+                {
+                    "label": "Sizing and scrolling",
+                    "path": "getting-started/sizing"
+                },
+                {
+                    "label": "Accessible names and the keyboard",
+                    "path": "getting-started/accessible-names"
+                }
+            ]
+        },
+        {
+            "label": "Concepts",
+            "icon": "book-open",
+            "collapsible": true,
+            "pages": [
+                {
+                    "label": "The model and commands",
+                    "path": "concepts/model-and-commands"
+                },
+                {
+                    "label": "Model and engine",
+                    "path": "concepts/model-and-engine"
+                },
+                {
+                    "label": "Features",
+                    "path": "concepts/features"
+                },
+                {
+                    "label": "Composition",
+                    "path": "concepts/composition"
+                },
+                {
+                    "label": "The primitive contract",
+                    "path": "concepts/primitive-contract"
+                },
+                {
+                    "label": "State and part attributes",
+                    "path": "concepts/state-attributes"
+                },
+                {
+                    "label": "Dates and time",
+                    "path": "concepts/dates-and-time"
+                },
+                {
+                    "label": "The time scale",
+                    "path": "concepts/time-scale"
+                },
+                {
+                    "label": "Virtualization",
+                    "path": "concepts/virtualization"
+                },
+                {
+                    "label": "Performance",
+                    "path": "concepts/performance"
+                },
+                {
+                    "label": "Glossary",
+                    "path": "concepts/glossary"
+                }
+            ]
+        },
+        {
+            "label": "Guides",
+            "icon": "compass",
+            "collapsible": true,
+            "pages": [
+                {
+                    "label": "Styling with plain CSS",
+                    "path": "guides/styling-css"
+                },
+                {
+                    "label": "Styling with Tailwind",
+                    "path": "guides/styling-tailwind"
+                },
+                {
+                    "label": "Theming",
+                    "path": "guides/theming"
+                },
+                {
+                    "label": "Dragging and resizing",
+                    "path": "guides/drag"
+                },
+                {
+                    "label": "Drawing links",
+                    "path": "guides/linking"
+                },
+                {
+                    "label": "Zoom",
+                    "path": "guides/zoom"
+                },
+                {
+                    "label": "Working time",
+                    "path": "guides/working-time"
+                },
+                {
+                    "label": "Auto-scheduling",
+                    "path": "guides/scheduling"
+                },
+                {
+                    "label": "The critical path",
+                    "path": "guides/critical-path"
+                },
+                {
+                    "label": "Baselines",
+                    "path": "guides/baselines"
+                },
+                {
+                    "label": "Reorder and indent",
+                    "path": "guides/reorder"
+                },
+                {
+                    "label": "Selection",
+                    "path": "guides/selection"
+                },
+                {
+                    "label": "Keyboard",
+                    "path": "guides/keyboard"
+                },
+                {
+                    "label": "Right-to-left charts",
+                    "path": "guides/rtl"
+                },
+                {
+                    "label": "Saving and restoring",
+                    "path": "guides/persistence"
+                },
+                {
+                    "label": "Undo and redo",
+                    "path": "guides/undo"
+                },
+                {
+                    "label": "Testing your chart",
+                    "path": "guides/testing"
+                },
+                {
+                    "label": "AI and automation",
+                    "path": "guides/ai-and-automation"
+                },
+                {
+                    "label": "Large projects",
+                    "path": "guides/large-projects"
+                }
+            ]
+        },
+        {
+            "label": "API: primitives (@fragiola/gantt-react)",
+            "icon": "component",
+            "collapsible": true,
+            "pages": [
+                {
+                    "label": "Gantt.Root",
+                    "path": "api/root"
+                },
+                {
+                    "label": "Gantt.Scale",
+                    "path": "api/scale"
+                },
+                {
+                    "label": "Gantt.ScaleRow",
+                    "path": "api/scale-row"
+                },
+                {
+                    "label": "Gantt.ScaleCell",
+                    "path": "api/scale-cell"
+                },
+                {
+                    "label": "Gantt.Rows",
+                    "path": "api/rows"
+                },
+                {
+                    "label": "Gantt.Row",
+                    "path": "api/row"
+                },
+                {
+                    "label": "Gantt.Cell",
+                    "path": "api/cell"
+                },
+                {
+                    "label": "Gantt.Toggle",
+                    "path": "api/toggle"
+                },
+                {
+                    "label": "Gantt.TimelineCell",
+                    "path": "api/timeline-cell"
+                },
+                {
+                    "label": "Gantt.Bar",
+                    "path": "api/bar"
+                },
+                {
+                    "label": "Gantt.Progress",
+                    "path": "api/progress"
+                },
+                {
+                    "label": "Gantt.Links",
+                    "path": "api/links"
+                },
+                {
+                    "label": "Gantt.Link",
+                    "path": "api/link"
+                },
+                {
+                    "label": "ResizeHandle",
+                    "path": "api/resize-handle"
+                },
+                {
+                    "label": "ProgressHandle",
+                    "path": "api/progress-handle"
+                },
+                {
+                    "label": "DragPreview",
+                    "path": "api/drag-preview"
+                },
+                {
+                    "label": "LinkHandle",
+                    "path": "api/link-handle"
+                },
+                {
+                    "label": "LinkPreview",
+                    "path": "api/link-preview"
+                },
+                {
+                    "label": "DropIndicator",
+                    "path": "api/drop-indicator"
+                },
+                {
+                    "label": "Baseline",
+                    "path": "api/baseline"
+                },
+                {
+                    "label": "Hooks",
+                    "path": "api/hooks"
+                }
+            ]
+        },
+        {
+            "label": "API: core (@fragiola/gantt)",
+            "icon": "package",
+            "collapsible": true,
+            "pages": [
+                {
+                    "label": "Model",
+                    "path": "api/model"
+                },
+                {
+                    "label": "The command bus",
+                    "path": "api/command-bus"
+                },
+                {
+                    "label": "Commands",
+                    "path": "api/commands"
+                },
+                {
+                    "label": "The JSON document",
+                    "path": "api/json-document"
+                },
+                {
+                    "label": "Engine",
+                    "path": "api/engine"
+                },
+                {
+                    "label": "Features",
+                    "path": "api/features"
+                }
+            ]
+        },
+        {
+            "label": "More",
+            "icon": "life-buoy",
+            "pages": [
+                {
+                    "label": "Found a problem?",
+                    "href": "https://github.com/fragiola/gantt/issues",
+                    "external": true
+                }
+            ]
+        }
+    ]
+}

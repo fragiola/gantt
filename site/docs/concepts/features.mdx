@@ -1,0 +1,47 @@
+---
+title: Features
+description: Every optional behaviour is a feature on its own entry; a chart installs the ones it needs, and an uninstalled feature costs no byte.
+---
+
+The core holds the document, the time scale, the rows, the links, the treegrid keyboard and the
+viewport. Every other capability is a **feature**: a factory on its own entry that you pass when
+the model is created.
+
+```tsx
+import { Gantt } from "@fragiola/gantt-react";
+import { drag, ResizeHandle } from "@fragiola/gantt-react/drag";
+import { selection } from "@fragiola/gantt-react/selection";
+import { zoom } from "@fragiola/gantt-react/zoom";
+
+const features = [selection(), drag(), zoom()] as const;
+
+<Gantt.Root defaultDocument={plan} features={features} aria-label="Plan" />;
+```
+
+| factory | what it does |
+| --- | --- |
+| `selection()` | single or multiple selection: click, Ctrl/Cmd+click, Shift+click, Space, Shift+arrows |
+| `drag()` | move, resize from either end, set progress, by pointer and keyboard |
+| `linking()` | draw links by pointer and keyboard |
+| `zoom()` | zoom levels, Ctrl/Cmd+wheel and pinch anchored at the pointer |
+| `workingTime()` | working days, hours and exceptions; durations count working time |
+| `scheduling()` | auto-scheduling over the links, with lag and manual tasks |
+| `criticalPath()` | the critical path and slack (requires `scheduling()`) |
+| `baselines()` | a baseline per task, and its bar |
+| `reorder()` | reorder, indent and outdent, by pointer and keyboard |
+
+The options of each and the names it owns are on [Features](/docs/api/features).
+
+## Typed by what is installed
+
+A model's verbs are typed by its features: `model.run("zoom.in", {})` is a type error without
+`zoom()`, and so is `engine.get("drag-preview")` without `drag()` and the root's `selected` prop
+without `selection()`. At run time an uninstalled feature's command is `not_found`, naming it, and
+its field in a document (a task's `baseline`, a link's `lag`) is a validation issue, never
+dropped.
+
+## Free when unused
+
+No feature's code is in the main entry: a bundle guard checks it on every build, and the size
+budgets count each entry ([Performance](/docs/concepts/performance)). The feature list is fixed
+for the life of a model.

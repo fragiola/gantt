@@ -1,0 +1,67 @@
+---
+title: Features
+description: Every feature's factory, entry and options, the names each one owns, and the types to define a feature of your own.
+---
+
+A feature is a plain object a factory makes; the model composes the features it is given once,
+when it is created ([Features](/docs/concepts/features)).
+
+## The features
+
+| factory | entry | adds |
+| --- | --- | --- |
+| `selection()` | `@fragiola/gantt/selection` | `selection.set`; `"selected-task-ids"`, `"task-selected"` |
+| `drag()` | `@fragiola/gantt/drag` | the engine's `"drag-preview"` |
+| `linking()` | `@fragiola/gantt/linking` | the engine's `"link-preview"` |
+| `zoom()` | `@fragiola/gantt/zoom` | `zoom.set`, `zoom.in`, `zoom.out`; `"zoom-level"`, `"zoom-levels"` |
+| `workingTime()` | `@fragiola/gantt/working-time` | `settings.workingTime`; `"time-working"` |
+| `scheduling()` | `@fragiola/gantt/scheduling` | `project.schedule`; a link's `lag` |
+| `criticalPath()` | `@fragiola/gantt/critical-path` | `"critical-tasks"`, `"task-slack-by"`, `"task-critical"`, `"link-critical"` |
+| `baselines()` | `@fragiola/gantt/baselines` | `task.set-baseline`, `project.set-baseline`; `"baseline-bar-by"`; a task's `baseline` |
+| `reorder()` | `@fragiola/gantt/reorder` | `task.reorder`, `task.indent`, `task.outdent`; the engine's `"drop-indicator"` |
+
+The React package mirrors each entry (`@fragiola/gantt-react/<entry>`), adding its parts.
+
+## Options
+
+| option | of | description |
+| --- | --- | --- |
+| `mode` | `selection()` (`SelectionOptions`) | `"single"` or `"multiple"` (default) |
+| `longPressDelay` | `drag()` (`DragOptions`) | the long press that starts a touch drag, ms (default 500) |
+| `levels` | `zoom()` (`ZoomOptions`) | the `ZoomLevel`s, coarsest first (default `DEFAULT_LEVELS`) |
+| `level` | `zoom()` | the level to start at |
+| `scheduleOnLoad` | `scheduling()` (`SchedulingOptions`) | schedules every task when the model loads |
+
+`scheduling()`'s `mode` is `"push"` (default, successors only pushed later) or `"strict"`.
+
+## The names a feature owns
+
+`FEATURE_KEYS` is the table of every feature's names, by feature (`FeatureName`): `"selection"`,
+`"drag"`, `"linking"`, `"zoom"`, `"workingTime"`, `"scheduling"`, `"criticalPath"`,
+`"baselines"`, `"reorder"`. The core reads it to refuse an uninstalled feature's name with the
+feature named.
+
+## The previews
+
+`DragPreview` (`taskId`, `mode`, `start`, `end`, `progress`, `bar`, `links`, `ancestors`,
+`refused`, `grabbed`; spans are `PreviewSpan`s), `LinkPreview` and `DropIndicator` are engine
+state, read by the parts of the feature entries.
+
+## Lower-level exports
+
+| export | of | does |
+| --- | --- | --- |
+| `isSelected` | selection | whether a state selects a task |
+| `moveTask` | reorder | applies a reorder to a draft |
+| `schedule` | scheduling | runs a scheduling pass |
+| `scheduleWork` | scheduling | the pass's visit counter (work-count tests) |
+| `criticalWork` | critical path | the passes' visit counter |
+| `workingTimeOps` | working time | the `TimeOps` of working-time settings |
+| `DEFAULT_LEVELS` | zoom | days, weeks and months levels |
+
+## A feature of your own
+
+`defineFeature(spec)` types a `FeatureSpec`: its `name`, its commands, `get` and `is` keys, a
+state slice, a rule run after every command, the `TimeOps` it counts time with, the attributes it
+adds to parts (`Attributes` records) and its engine part. A `GanttFeature` is what a factory
+returns.

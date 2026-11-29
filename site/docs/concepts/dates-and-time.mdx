@@ -1,0 +1,41 @@
+---
+title: Dates and time
+description: Day-precision values are YYYY-MM-DD, timed ones RFC 3339 with an offset, ends are exclusive, and the display zone comes from Intl with no date library.
+---
+
+The core uses no date library and no `Date` object: strict parsers, `Date.UTC` arithmetic and
+`Intl` for zones and labels.
+
+## Values
+
+- A **day** is `YYYY-MM-DD`. A one-day task runs from `2026-12-01` to `2026-12-02`: ends are
+  **exclusive**. An inclusive display ("1–1 December") is your `end - 1 day`
+  ([the inclusive-end recipe](/examples/inclusive-end)).
+- A **time** is an RFC 3339 date-time with its offset: `2026-12-01T09:00:00-03:00`.
+- A **milestone** has a `start` only.
+
+`parsePlainDate` and `formatPlainDate` turn a `YYYY-MM-DD` into a `PlainDate` (`year`, `month`,
+`day`) and back, for your own date fields.
+
+## The display zone
+
+`settings.timeZone` (an IANA name, default `"UTC"`) is the zone the chart shows. Internally a
+value is a number on the zone's **wall-clock axis** (the zone's wall clock written as UTC
+milliseconds), so every day is 24 hours long on the axis and the scale never needs a zone. Offsets
+come from `Intl.DateTimeFormat`, cached; a document of day values never reaches the zone code.
+
+- A move by whole days keeps the wall clock: 09:00 stays 09:00 across a DST change.
+- A time delta is an instant delta.
+- Inside a repeated DST hour, a written value folds to the earlier instant.
+
+## Labels
+
+A scale cell's label is data: `cell.parts`, the `Intl.DateTimeFormat` parts of its start in
+`settings.locale` (`{ type: "month", value: "Dec" }`, …). Join them yourself, or format the
+cell's `data-date` with your own `Intl` formatter.
+
+## Today
+
+"Today" (`model.get("today")`, `data-today` on scale cells) reads the model's injected clock
+(`createGanttModel(json, { now })`, default `Date.now`). The engine refreshes it at the next
+midnight of the display zone.

@@ -1,0 +1,28 @@
+---
+title: Large projects
+description: "Ten thousand tasks and links: what stays fast by design, what the budgets measure, and what your children functions should avoid."
+---
+
+The engine renders the window of rows, time cells and links in view, plus an overscan, so the DOM
+stays bounded whatever the project's size ([Virtualization](/docs/concepts/virtualization)).
+
+<Example id="large-project" />
+
+## What stays fast
+
+- **Loading** builds the indexes once; summaries roll up incrementally afterwards: a change
+  recomputes only its ancestors.
+- **A scroll frame** computes the new window and renders only the rows, cells and links entering
+  it; links come from an interval index on their row spans.
+- **A drag frame** changes no model state: the dragged bar, its links and its summaries
+  re-render from the engine's preview.
+- **One task update** re-renders that row.
+- **Auto-scheduling** after a command visits only the changed tasks' successors.
+
+## What is yours
+
+- Keep children functions stable (declared outside the component, or `useCallback`): an inline
+  one renders every visible row on every render of yours ([Performance](/docs/concepts/performance)).
+- Read the model with `useGanttValue`, selecting only what a component shows.
+- Keep a row's content light: the number of rows on screen is the number of rows rendered.
+- Tune the overscan (`overscanRows`, `overscanInline` on the root) for fast flings.

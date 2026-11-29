@@ -1,0 +1,70 @@
+---
+title: Drawing links
+description: Draw a dependency by dragging from a link handle to another bar, or by keyboard; the two ends give the link's type and a cycle is refused.
+---
+
+A link runs from its predecessor to its successor; its type names which end of each it joins:
+`finish-to-start` (the default plan), `start-to-start`, `finish-to-finish`, `start-to-finish`.
+`Gantt.Links` draws them as orthogonal paths in one SVG layer.
+
+<Example id="link-types" />
+
+## By pointer
+
+`linking()` (`@fragiola/gantt-react/linking`) takes a press on a `LinkHandle` (`end="start"` or
+`end="finish"`) and draws a `LinkPreview` to the pointer. Release on another bar's handle, or on
+its body (the nearer end), and the two ends give the type: from a finish to a start is
+`finish-to-start`. A target `model.can("link.add")` refuses (a self-link, a duplicate, a cycle) is
+marked `data-refused`, and dropping there adds nothing.
+
+```tsx
+import { Gantt } from "@fragiola/gantt-react";
+import { LinkHandle, LinkPreview, linking } from "@fragiola/gantt-react/linking";
+
+const features = [linking()] as const;
+
+function bar() {
+    return (
+        <Gantt.Bar className="bar">
+            <LinkHandle end="start" className="dot start" />
+            <LinkHandle end="finish" className="dot finish" />
+        </Gantt.Bar>
+    );
+}
+
+function link(linkId: string) {
+    return <Gantt.Link linkId={linkId} className="link" markerEnd="url(#arrow)" />;
+}
+
+<Gantt.Links
+    render={(props) => (
+        <svg {...props}>
+            <defs>
+                <marker id="arrow" viewBox="0 0 6 6" refX="6" refY="3" markerWidth="6" markerHeight="6" orient="auto">
+                    <path d="M0,0 L6,3 L0,6 z" />
+                </marker>
+            </defs>
+            {props.children}
+        </svg>
+    )}
+>
+    {link}
+</Gantt.Links>;
+
+// once, inside the root
+<LinkPreview className="link-preview" />;
+```
+
+<Example id="linking" />
+
+## By keyboard
+
+Enter on a focused timeline cell starts a link from its bar's finish; Up and Down pick the target
+row, Left and Right its end, Enter creates the link, Escape cancels.
+
+## Deleting a link
+
+A click on a link is the root's `onLinkClick`; what it does is yours: a confirmation, a menu, a
+delete button next to it. Run `link.remove` with its id:
+
+<Example id="link-delete" />

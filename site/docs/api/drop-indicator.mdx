@@ -1,0 +1,40 @@
+---
+title: DropIndicator
+description: "Where a dragged row would land: a line before or after the target row, or over a summary it would go inside, marked when refused."
+---
+
+`DropIndicator` is rendered once inside `Gantt.Root`. While a row is dragged by its list cell it renders a `div` in the rows' layer (a portal), and nothing otherwise.
+
+It comes from `@fragiola/gantt-react/reorder`, with `reorder()`.
+
+## Behaviour
+
+- `data-drop-position="before"` or `"after"`: a line at the target row's edge, with no block size (give it a border); `"inside"`: over a summary, the row's block size.
+- It spans the rows' inline size; `pointer-events: none`.
+- `data-refused` when the move is refused (into its own descendants); `data-task-id` is the dragged task.
+
+It renders `data-gantt-part="drop-indicator"`.
+
+## Usage
+
+```tsx
+import { DropIndicator, reorder } from "@fragiola/gantt-react/reorder";
+
+<DropIndicator className="drop-line" />;
+```
+
+## Props
+
+`DropIndicatorProps`; it also takes the [common props](/docs/api/root#common-props).
+
+| prop | type | description |
+| --- | --- | --- |
+| `children` | `ReactNode` | a mark of yours |
+
+## State
+
+`DropIndicatorState`: what its `className`, `style` and `render` functions receive.
+
+| field | type | description |
+| --- | --- | --- |
+| `indicator` | `DropIndicator` | the engine's indicator: `taskId`, `targetId`, `position`, `row`, `refused` |

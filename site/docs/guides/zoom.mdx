@@ -1,0 +1,42 @@
+---
+title: Zoom
+description: Zoom levels of scales and cell widths, stepped by commands or by Ctrl or Cmd and the wheel and a pinch, keeping the date under the pointer in place.
+---
+
+`zoom()` (`@fragiola/gantt-react/zoom`) makes the scale and the cell width model state, chosen by
+level. A level is `{ scales, cellWidth, minCellWidth, maxCellWidth }`; within a level the cell
+width steps as an integer between its bounds, and crossing a bound switches the level.
+
+<Example id="zoom" />
+
+```tsx
+import { type AnyTypes, useGantt, useGanttValue } from "@fragiola/gantt-react";
+import { DEFAULT_LEVELS, zoom } from "@fragiola/gantt-react/zoom";
+
+const features = [zoom({ levels: DEFAULT_LEVELS, level: 1 })] as const;
+
+function ZoomButtons() {
+    const { model } = useGantt<AnyTypes, typeof features>();
+    const level = useGanttValue((m: typeof model) => m.get("zoom-level").level);
+    return (
+        <>
+            <button type="button" onClick={() => model.run("zoom.out", {})}>Zoom out</button>
+            <output>{level}</output>
+            <button type="button" onClick={() => model.run("zoom.in", {})}>Zoom in</button>
+        </>
+    );
+}
+```
+
+## The commands
+
+- `zoom.in` and `zoom.out` step the cell width (and the level), keeping `anchor` (a date) in
+  place when you give one.
+- `zoom.set` sets a level and, optionally, its cell width.
+- `model.get("zoom-level")` is `{ level, cellWidth }`; `model.get("zoom-levels")` the levels.
+
+## The wheel and a pinch
+
+Ctrl+wheel (Cmd+wheel on a Mac) and a trackpad pinch over the chart zoom anchored at the pointer:
+the date under the pointer stays under it. Wheel deltas are normalised (pixels, lines, pages) and
+coalesced once per frame. A plain wheel scrolls, as usual.

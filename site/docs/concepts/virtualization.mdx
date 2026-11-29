@@ -1,0 +1,38 @@
+---
+title: Virtualization
+description: The engine renders only the window of rows, time cells and links in view, plus an overscan; ten thousand tasks keep a bounded DOM.
+---
+
+A Gantt chart can grow to thousands of tasks and links and years of days. The engine keeps a
+**window**, the visible part of the chart plus an overscan, and the parts render only what is in
+it:
+
+| part | rendered |
+| --- | --- |
+| `Gantt.Rows` | the rows in the window (`engine.get("visible-rows")`), plus the focused row when it scrolled out |
+| `Gantt.ScaleRow` | the cells meeting the window's time span (`engine.get("visible-cells")`) |
+| `Gantt.Links` | the links whose rows meet the window (`engine.get("visible-links")`) |
+
+<Example id="large-project" />
+
+## The window
+
+`engine.get("window")` is `{ rowStart, rowEnd, timeStart, timeEnd }`, from the scroll offsets,
+the viewport's size (measured through the root's `ResizeObserver`) and the overscan: 4 rows and
+200 pixels of time beyond each edge by default, the root's `overscanRows` and `overscanInline`.
+
+- Rows are a fixed height (`settings.rowHeight`), so a row's place is arithmetic: no measuring.
+- Links are culled through an interval index on their row spans, built lazily and rebuilt on a
+  structural change: a scroll frame visits only candidate links.
+- Scroll work runs once per animation frame of the root's window.
+
+## The focused row stays
+
+The row with the roving focus is always rendered, even scrolled out of the window: the keyboard
+never loses its place.
+
+## A bounded DOM
+
+The DOM is bounded by the viewport plus the overscan, whatever the project's size: the test suite
+mounts 10,000 tasks and 10,000 links and checks the element count at several scroll positions
+([Large projects](/docs/guides/large-projects)).

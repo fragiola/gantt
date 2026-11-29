@@ -1,0 +1,38 @@
+---
+title: Saving and restoring
+description: Save the chart as its JSON document after each change and load it back; the document round-trips stably and is validated when it loads.
+---
+
+The chart is a JSON document. `model.get("gantt-json")` returns it (stably: the same document
+loads into the same chart and gives the same JSON back), and `createGanttModel(json)` loads it,
+validated.
+
+```tsx
+import { createGanttModel, type GanttDocument, validateGantt } from "@fragiola/gantt-react";
+
+const KEY = "plan";
+
+export function load(): GanttDocument | undefined {
+    const text = localStorage.getItem(KEY);
+    if (!text) return undefined;
+    const json: unknown = JSON.parse(text);
+    // the issues, each with its JSON path, without throwing
+    return validateGantt(json).length === 0 ? (json as GanttDocument) : undefined;
+}
+
+const model = createGanttModel(load() ?? { version: 1, tasks: [] });
+
+model.subscribe(() => {
+    localStorage.setItem(KEY, JSON.stringify(model.get("gantt-json")));
+});
+```
+
+- `model.subscribe` hears one event per commit: a drop is one save, never one per frame.
+- A command's `meta` tells where it came from (`model.run(command, payload, { meta: { source:
+  "server" } })`), so a listener can skip echoing a server's own change back.
+- What is not in the document (the scroll, the focus) is the engine's; the selection and the zoom
+  level are model state but not document fields.
+- `createGanttModel` throws a `GanttValidationError` with its `issues` for an invalid document;
+  `validateGantt` returns them instead.
+
+The [toolbar recipe](/examples/toolbar) saves and restores a plan this way.

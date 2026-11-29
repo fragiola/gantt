@@ -1,0 +1,45 @@
+---
+title: Styling with Tailwind
+description: Style the parts with Tailwind's data-attribute variants and className functions; the examples use Tailwind v4 with Fragiola UI's palette roles.
+---
+
+Tailwind's `data-*` variants match the parts' state attributes directly.
+
+<Example id="task-editor" />
+
+## Variants on state
+
+```tsx
+import { Gantt } from "@fragiola/gantt-react";
+
+<Gantt.Bar className="inset-y-2 rounded bg-sky-300 data-summary:inset-y-3.5 data-summary:bg-slate-700 data-dragging:opacity-80 data-refused:bg-red-300">
+    <Gantt.Progress className="h-full rounded-[inherit] bg-sky-600" />
+</Gantt.Bar>;
+```
+
+```tsx
+import { Gantt } from "@fragiola/gantt-react";
+
+<Gantt.Row className="hover:bg-slate-50 data-selected:bg-sky-50">
+    <Gantt.Cell className="w-56 bg-white data-focused:outline-2 data-focused:-outline-offset-2" />
+</Gantt.Row>;
+```
+
+## Functions of state
+
+When a class depends on more than a flag, pass a function:
+
+```tsx
+import { Gantt } from "@fragiola/gantt-react";
+
+<Gantt.Row className={(state) => `pl-${Math.min(state.level, 6) * 4}`} />;
+```
+
+Prefer a CSS custom property for values Tailwind cannot see at build time
+(`style={(state) => ({ "--level": state.level })}`).
+
+## The examples
+
+Every example of the gallery is written this way: classes in a `styles.ts` next to the example,
+colours from Fragiola UI's palette roles (`bg-palette-base`), sizes from the theme's tokens
+(`h-(--gt-bar-height)`), so one example takes any of the five themes ([Theming](/docs/guides/theming)).

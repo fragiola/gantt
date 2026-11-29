@@ -1,0 +1,66 @@
+---
+title: The command bus
+description: "How a command runs: the verbs, the result object, the error codes, middleware and listeners, batches and the catalogue of tool definitions."
+---
+
+Every change to a chart is a command: `model.run(command, payload, options?)`. It goes through the
+middleware chain, then the command's rules, then commits one new state and tells every listener.
+It never throws on bad input.
+
+## The verbs
+
+| verb | does |
+| --- | --- |
+| `model.run` | runs a command; returns a `CommandResult` |
+| `model.dispatch` | runs untrusted JSON (`{ command, payload, transient? }`), validated against the command's schema first |
+| `model.can` | `run`'s answer as a boolean, nothing committed or emitted |
+| `model.check` | `run`'s result, nothing committed or emitted |
+| `model.use` | adds a `Middleware`; returns its remover |
+| `model.subscribe` | adds a `CommandListener`; returns its remover |
+| `model.get` | reads ([Model](/docs/api/model)) |
+| `model.is` | asks ([Model](/docs/api/model)) |
+
+`RunOptions` (`run`, `can`, `check`): `transient` (a step of a continuous gesture of yours) and
+`meta` (free-form data middleware and listeners read: `{ source: "server" }`).
+
+## The result
+
+A `CommandResult` is `{ ok: true, value }` or `{ ok: false, error }`. A `CommandError` has a
+`code` (a `CommandErrorCode`), a `message`, the JSON `path` into the payload, the `reason` a rule
+refused it for, and the `issues` of an invalid payload:
+
+| code | when |
+| --- | --- |
+| `not_found` | a task or a link it names does not exist, or the command's feature is not installed |
+| `refused` | a rule refused it: `reason` is `readonly`, a flag name, `summary`, `cycle`, `duplicate`, `self`, `descendant`, … |
+| `vetoed` | a middleware returned a failure |
+| `invalid_payload` | the payload breaks the command's schema or makes no sense (`end` before `start`) |
+| `unknown_command` | no such command |
+| `middleware_error` | a middleware threw |
+| `queued` | a middleware deferred it |
+
+## Middleware
+
+A `Middleware` receives a `CommandContext` (the `command`, its replaceable `payload`, `dryRun`,
+`transient`, `inBatch`, `meta`, the committed `state` and `get` for a task or a link) and `next`.
+It calls `next()` to go on, returns a result to stop, or changes `context.payload` first. The first
+added runs outermost.
+
+## Listeners
+
+A `CommandListener` receives a `CommandEvent` per commit: `command`, `payload`, `result`, the
+states `before` and `after`, `transient`, `meta`, and a batch's `commands` (its steps).
+
+## Batches
+
+`batch` runs `{ commands: [{ command, payload }, …] }` as one step: one commit, one event. A
+refused step refuses the whole batch.
+
+## The catalogue
+
+`model.get("commands")` lists every command of the model and its features with its description
+and its JSON Schemas (`JsonSchema`): tool definitions for an assistant
+([AI and automation](/docs/guides/ai-and-automation)). Each command's payload and result are on
+[Commands](/docs/api/commands). `CoreCommands` types the core's payloads; `TaskInput` (a task to
+add), `TaskPatch` (`task.update`'s fields, `null` removing one), `SettingsPatch` and `TimeDelta`
+(`{ days?, minutes? }`) are their parts.

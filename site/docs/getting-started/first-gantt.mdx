@@ -1,0 +1,161 @@
+---
+title: Your first Gantt
+description: "A typed project plan from scratch: the document, the time scale, the task list beside its bars, the links, and a feature to drag the bars."
+---
+
+This page builds a small project plan: a summary with two tasks, a milestone, a link, a two-row
+scale, a task list of one column beside the timeline, and `drag()` to move and resize the bars.
+
+<Example id="getting-started" />
+
+## The document
+
+A chart is a JSON document: tasks in a flat array (each child names its `parentId`), links between
+them, and settings. Ends are exclusive: a one-day task runs from `2026-12-01` to `2026-12-02`.
+
+```tsx title="plan.ts"
+import { createGanttModel, type GanttDocument, type GanttTypes } from "@fragiola/gantt-react";
+import { drag } from "@fragiola/gantt-react/drag";
+
+export interface Types extends GanttTypes {
+    readonly kinds: { phase: { owner: string } };
+}
+
+export const plan: GanttDocument<Types> = {
+    version: 1,
+    tasks: [
+        { id: "launch", type: "summary", kind: "phase", data: { owner: "Ana" } },
+        { id: "design", parentId: "launch", type: "task", start: "2026-12-01", end: "2026-12-04", progress: 0.6, kind: "phase", data: { owner: "Ana" } },
+        { id: "build", parentId: "launch", type: "task", start: "2026-12-04", end: "2026-12-11", kind: "phase", data: { owner: "Rui" } },
+        { id: "release", type: "milestone", start: "2026-12-11", kind: "phase", data: { owner: "Rui" } },
+    ],
+    links: [
+        { id: "design-build", fromTaskId: "design", toTaskId: "build", type: "finish-to-start" },
+        { id: "build-release", fromTaskId: "build", toTaskId: "release", type: "finish-to-start" },
+    ],
+    settings: {
+        scales: [
+            { unit: "month", step: 1 },
+            { unit: "day", step: 1 },
+        ],
+        cellWidth: 40,
+        rowHeight: 36,
+    },
+};
+
+export const features = [drag()] as const;
+
+export const createPlan = () =>
+    createGanttModel<Types, typeof features>(plan, { features });
+```
+
+`createGanttModel` validates the document and throws a `GanttValidationError` listing every
+issue with its JSON path: a summary with dates, an end before its start, a cycle of links.
+
+## The chart
+
+`Gantt.Root` is the scroll container and the treegrid. Inside it, `Gantt.Scale` renders the
+scale rows, `Gantt.Rows` the visible rows, and `Gantt.Links` the links' SVG layer. Each
+collection takes a **children function**, called once per entity: you write the markup.
+
+```tsx title="project-plan.tsx"
+import { Gantt, type GanttTask, type Row, type ScaleCell, type ScaleRow } from "@fragiola/gantt-react";
+import { ResizeHandle } from "@fragiola/gantt-react/drag";
+import { useState } from "react";
+import { createPlan, type Types } from "./plan";
+
+const label = (cell: ScaleCell) => cell.parts.map((part) => part.value).join("");
+
+function scaleCell(cell: ScaleCell) {
+    return (
+        <Gantt.ScaleCell cell={cell} className="scale-cell">
+            {label(cell)}
+        </Gantt.ScaleCell>
+    );
+}
+
+function scaleRow(_row: ScaleRow, index: number) {
+    return (
+        <Gantt.ScaleRow
+            index={index}
+            className="scale-row"
+            render={(props) => (
+                <div {...props}>
+                    <div role="columnheader" className="list-header">
+                        {index === 0 ? "Task" : ""}
+                    </div>
+                    {props.children}
+                </div>
+            )}
+        >
+            {scaleCell}
+        </Gantt.ScaleRow>
+    );
+}
+
+function row(task: GanttTask<Types>, _row: Row) {
+    return (
+        <Gantt.Row<Types> className="row">
+            <Gantt.Cell className="name">
+                <Gantt.Toggle className="toggle">▸</Gantt.Toggle>
+                {task.id}
+            </Gantt.Cell>
+            <Gantt.TimelineCell aria-label={`${task.id} bar`} className="timeline">
+                <Gantt.Bar className="bar">
+                    <Gantt.Progress className="progress" />
+                    <ResizeHandle edge="start" className="handle" />
+                    <ResizeHandle edge="end" className="handle" />
+                </Gantt.Bar>
+            </Gantt.TimelineCell>
+        </Gantt.Row>
+    );
+}
+
+function link(linkId: string) {
+    return <Gantt.Link linkId={linkId} className="link" />;
+}
+
+export function ProjectPlan() {
+    const [model] = useState(createPlan);
+    return (
+        <Gantt.Root model={model} aria-label="Launch plan" style={{ height: 320 }}>
+            <Gantt.Scale>{scaleRow}</Gantt.Scale>
+            <Gantt.Rows<Types>>{row}</Gantt.Rows>
+            <Gantt.Links>{link}</Gantt.Links>
+        </Gantt.Root>
+    );
+}
+```
+
+The children functions are declared outside the component, so they are the same function on
+every render: a change re-renders only the rows, cells and links it touched
+([Composition](/docs/concepts/composition)).
+
+## The styles
+
+The parts set only structural style (positions, sizes, the sticky list cells). The rest is a
+stylesheet of yours, keyed off the parts and their state:
+
+```css title="plan.css"
+[data-gantt-part="root"] { font: 14px/1.4 system-ui; border: 1px solid #ddd; }
+.scale-row { height: 28px; border-bottom: 1px solid #ddd; }
+.scale-cell { border-inline-end: 1px solid #eee; font-size: 12px; padding-inline: 4px; }
+.list-header, .name { position: sticky; inset-inline-start: 0; z-index: 1; width: 200px; background: white; }
+.row[data-focused] { outline: 2px solid royalblue; outline-offset: -2px; }
+.bar { top: 8px; height: 20px; border-radius: 4px; background: #9ab; }
+.bar[data-summary] { height: 8px; top: 14px; background: #345; }
+.bar[data-milestone] { width: 14px; height: 14px; top: 11px; transform: translateX(-7px) rotate(45deg); background: #345; }
+.bar[data-dragging] { opacity: 0.8; }
+.progress { height: 100%; border-radius: inherit; background: #567; }
+.handle { position: absolute; top: 0; bottom: 0; width: 6px; cursor: ew-resize; }
+.handle[data-edge="start"] { inset-inline-start: 0; }
+.handle[data-edge="end"] { inset-inline-end: 0; }
+.link { fill: none; stroke: #789; stroke-width: 1.5; }
+```
+
+## What to read next
+
+- [Sizing and scrolling](/docs/getting-started/sizing): the root's height, the list's width.
+- [Accessible names and the keyboard](/docs/getting-started/accessible-names): the names your
+  chart needs.
+- [The model and commands](/docs/concepts/model-and-commands): change the plan from code.

@@ -1,0 +1,58 @@
+---
+title: Gantt — a headless Gantt chart for React
+description: A headless, accessible Gantt chart. It ships the task treegrid, the time scale, links, drag, linking and scheduling; every pixel, icon and word is yours.
+layout: landing
+---
+
+<Hero
+    eyebrow="@fragiola/gantt · React"
+    title="A Gantt chart that brings the behaviour, and none of the looks."
+    description="A task list that is a treegrid beside a virtualised timeline, dependency links of the four types, moving, resizing, linking and reordering by pointer and keyboard, working time, auto-scheduling, the critical path and baselines, over a typed JSON model. Every pixel is yours."
+    actions={[
+        { label: "Browse the {examples} examples", href: "/examples", variant: "primary", icon: "arrow" },
+        { label: "Set up your agent", href: "/ai", variant: "secondary" },
+        { label: "Read the docs", href: "/docs/getting-started/introduction", variant: "ghost" },
+    ]}
+/>
+
+<Example
+    id="project-plan"
+    variant="showcase"
+    theme="light"
+    label="One project plan, five themes:"
+/>
+
+<Features columns={4}>
+<Feature title="One treegrid">
+The task list and the timeline are one APG treegrid in one scroll container: the list can never
+drift from its bars, after an indent, a scroll or a scrollbar appearing.
+</Feature>
+<Feature title="Interaction">
+Move, resize and set progress, draw links, reorder and indent rows, select tasks and zoom at the
+pointer: with a mouse, a touch or the keyboard. Each is an opt-in feature.
+</Feature>
+<Feature title="Scheduling">
+Working days, hours and holidays, auto-scheduling over the links with lag, the critical path and
+slack, and baselines to compare against: all in the framework-free core.
+</Feature>
+<Feature title="Light and fast">
+About 6 KB for the React primitives, zero runtime dependencies, rows, time cells and links
+virtualised: ten thousand tasks scroll without a long task.
+</Feature>
+</Features>
+
+<Section title="What it never ships">
+<Pills strike items={["CSS", "Icons", "Text", "Task editors", "Toolbars", "Context menus", "Tooltips"]} />
+
+The state is exposed as `data-*` attributes and ARIA, so any styling solution works: Tailwind,
+plain CSS, CSS modules, CSS-in-JS. Names and dates are data you format; the examples use
+Fragiola UI and its palettes.
+</Section>
+
+<Section title="Start here">
+<Cards>
+<Card title="Your first Gantt" href="/docs/getting-started/first-gantt" description="A project plan in about sixty lines: the document, the scale, the rows and the links." />
+<Card title="The model and commands" href="/docs/concepts/model-and-commands" description="Every change is a command: run it, ask whether it would succeed, or veto it." />
+<Card title="Dragging and resizing" href="/docs/guides/drag" description="Pointer Events, a keyboard grab, one command per drop and edit rules the commands enforce." />
+</Cards>
+</Section>

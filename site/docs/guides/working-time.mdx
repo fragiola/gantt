@@ -1,0 +1,47 @@
+---
+title: Working time
+description: "Working days, hours and exceptions: durations count working time, moves keep the working duration, and non-working scale cells are marked."
+---
+
+`workingTime()` (`@fragiola/gantt-react/working-time`) reads `settings.workingTime`: the working
+weekdays, optionally the working hours of a day, and exceptions (a holiday, a working Saturday).
+
+<Example id="working-time" />
+
+```tsx
+import { createGanttModel } from "@fragiola/gantt-react";
+import { workingTime } from "@fragiola/gantt-react/working-time";
+
+const model = createGanttModel(
+    {
+        version: 1,
+        tasks: [{ id: "build", type: "task", start: "2026-12-04", end: "2026-12-09" }],
+        settings: {
+            workingTime: {
+                weekdays: [1, 2, 3, 4, 5],
+                hours: [
+                    { from: "09:00", to: "12:00" },
+                    { from: "13:00", to: "18:00" },
+                ],
+                exceptions: [{ date: "2026-12-25", working: false }],
+            },
+        },
+    },
+    { features: [workingTime()] },
+);
+```
+
+## What changes
+
+- **Durations count working time**: `model.get("task-duration-by", { taskId })` is working
+  minutes.
+- **A move keeps the working duration**: a five-day task moved over a weekend still holds five
+  working days; its start lands on working time.
+- **A resize snaps to working boundaries.**
+- **Scale cells** with no working time get `data-non-working`; shade them.
+- `model.is("time-working", { at })` asks about one moment.
+
+The week's mask, the exception map and the cumulative working minutes per day are built lazily
+over the range: a duration is O(1) once warm. With `scheduling()`, a link's lag counts working
+minutes too. The lower-level `workingTimeOps` computes the same operations from settings, for
+your own code.

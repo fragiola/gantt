@@ -1,0 +1,121 @@
+---
+title: Gantt.Root
+description: "The chart's root: the treegrid and its one scroll container. It takes or creates a model, attaches its engine and hears the engine's events."
+---
+
+`Gantt.Root` is the element every other part lives in: the treegrid (`role="treegrid"`) and the
+chart's **one scroll container**. It holds the model (the tasks, links and settings) and the
+engine that turns scrolls, pointers and keys into the window, the focus and commands. It renders
+one `div` with the children you give it: the scale, the rows, the links, the previews.
+
+## Behaviour
+
+- **A model, given or created.** Give it a `model` from `createGanttModel`, or let it create one
+  from `defaultDocument`, `features`, `now` and `createId` (read once, at mount). A new `model`
+  identity creates a new engine, which keeps the scroll position.
+- **The engine.** It is created with the model, so a server render and the first client render
+  show the model's layout and attributes; it attaches to the root's element on mount (listeners,
+  the `ResizeObserver`, the measures) and detaches on unmount. `overscanRows`, `overscanInline`
+  and `host` are read with each new model; `columns` whenever it changes.
+- **One scroll container.** `position: relative` and `overflow: auto` (structural): give it a
+  size ([Sizing and scrolling](/docs/getting-started/sizing)). The scale is sticky at its block
+  start, the list cells at its inline start.
+- **The treegrid's attributes.** `aria-rowcount` (the scale rows and the visible rows),
+  `aria-colcount` (`columns` plus the timeline cell), `data-readonly` with `settings.readonly`.
+  Its name is yours: `aria-label` or `aria-labelledby`.
+- **Engine events become callbacks.** A press that did not become a gesture is `onTaskClick` or
+  `onLinkClick`; a keyboard gesture's step is `onAnnounce`.
+- **A feature's controlled props.** With `selection()`, `selected` runs `selection.set` when it
+  changes and `onSelectedChange` hears every change; without it, both are type errors.
+
+It renders `data-gantt-part="root"`.
+
+## Usage
+
+```tsx
+import { type AnyTypes, Gantt, useGanttRef } from "@fragiola/gantt-react";
+import { drag } from "@fragiola/gantt-react/drag";
+import { selection } from "@fragiola/gantt-react/selection";
+import { useState } from "react";
+
+const features = [selection(), drag()] as const;
+
+export function Plan() {
+    const gantt = useGanttRef<AnyTypes, typeof features>();
+    const [selected, setSelected] = useState<readonly string[]>([]);
+    return (
+        <Gantt.Root
+            defaultDocument={plan}
+            features={features}
+            ganttRef={gantt}
+            columns={2}
+            selected={selected}
+            onSelectedChange={setSelected}
+            onTaskClick={(event) => console.log(event.taskId)}
+            aria-label="Release plan"
+            style={{ height: 480 }}
+        >
+            <Gantt.Scale>{scaleRow}</Gantt.Scale>
+            <Gantt.Rows>{row}</Gantt.Rows>
+            <Gantt.Links>{link}</Gantt.Links>
+        </Gantt.Root>
+    );
+}
+```
+
+## Props
+
+`RootBaseProps`, and the [common props](#common-props).
+
+| prop | type | description |
+| --- | --- | --- |
+| `model` | `GanttModel<T, F>` | the model. Give it, or let the root create one from the props below |
+| `defaultDocument` | `GanttDocumentInput<T>` | the document of the model the root creates (read once) |
+| `features` | `F` | the features of the model the root creates: `[drag(), linking()]`, each from its entry |
+| `now` | `() => number` | the clock of the model the root creates, epoch ms ("today") |
+| `createId` | `CreateId` | the id generator of the model the root creates |
+| `columns` | `number` | the task list's column count: its `Gantt.Cell`s before the timeline cell (default 1) |
+| `overscanRows` | `number` | rows rendered beyond each edge of the viewport (default 4) |
+| `overscanInline` | `number` | pixels of time rendered beyond each edge (default 200) |
+| `host` | `Partial<EngineHost>` | the frames, timers and observer the engine uses instead of the window's (tests) |
+| `ganttRef` | `GanttRef<T, F>` | access to the model and the engine from outside the root (`useGanttRef`) |
+| `onTaskClick` | `(event) => void` | a press on a task's row or bar that did not become a gesture: `{ type: "task-click", taskId, event }` |
+| `onLinkClick` | `(event) => void` | a press on a link that did not become a gesture: `{ type: "link-click", linkId, event }` |
+| `onAnnounce` | `(event) => void` | what a keyboard gesture did, for your live region: `{ kind, taskId, start, end, linkId }` |
+| `children` | `ReactNode` | the scale, the rows, the links, the previews, your own elements |
+
+`RootProps<T, F>` is `RootBaseProps<T, F>` with `RootFeatureProps<F>`: a feature's own props
+compile only when the feature is installed.
+
+## Selection props
+
+`RootSelectionProps`, with `selection()` only.
+
+| prop | type | description |
+| --- | --- | --- |
+| `selected` | `readonly string[]` | controlled selection: a new list runs `selection.set` |
+| `onSelectedChange` | `(taskIds: readonly string[]) => void` | called with the selected task ids after every change |
+
+## Common props
+
+`PrimitiveProps<State>`: every part, of the main entry and of the feature entries, takes them
+([The primitive contract](/docs/concepts/primitive-contract)). `DivPrimitiveProps` adds a `div`'s
+attributes, `SvgPrimitiveProps` an SVG element's.
+
+| prop | type | description |
+| --- | --- | --- |
+| `render` | `RenderProp<State>` | replaces the element: an element its props merge into, or `(props, state) => element` (`RenderedProps` are the props to spread) |
+| `className` | `string \| (state) => string` | a class name, or a function of the part's state |
+| `style` | `CSSProperties \| (state) => CSSProperties` | a style, or a function of the state; the part's structural keys win |
+| `ref` | `Ref<Element>` | merged with the part's own |
+
+Every other attribute is forwarded to the element; your handlers run after the part's own.
+
+## State
+
+`RootState`:
+
+| field | type | description |
+| --- | --- | --- |
+| `readonly` | `boolean` | `settings.readonly` (`data-readonly`) |
+| `rtl` | `boolean` | the root's computed direction is right-to-left |

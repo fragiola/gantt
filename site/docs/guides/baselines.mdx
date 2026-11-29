@@ -1,0 +1,31 @@
+---
+title: Baselines
+description: Keep each task's planned span as a baseline and draw it under the bar, to see how the plan moved since it was set.
+---
+
+`baselines()` (`@fragiola/gantt-react/baselines`) adds a task field, `baseline: { start, end }`,
+two commands, and the `Baseline` part.
+
+<Example id="baselines" />
+
+```tsx
+import { Gantt } from "@fragiola/gantt-react";
+import { Baseline, baselines } from "@fragiola/gantt-react/baselines";
+
+const features = [baselines()] as const;
+
+function timeline() {
+    return (
+        <Gantt.TimelineCell>
+            <Baseline className="baseline" />
+            <Gantt.Bar className="bar" />
+        </Gantt.TimelineCell>
+    );
+}
+```
+
+- `project.set-baseline` snapshots every task's current span (or the `taskIds` you give) in one
+  step; `task.set-baseline` sets or, with `null`, removes one task's.
+- `model.get("baseline-bar-by", { taskId })` is the baseline's geometry on the axis.
+- `Baseline` renders nothing for a task without a baseline; place it in the timeline cell, beside
+  the bar.

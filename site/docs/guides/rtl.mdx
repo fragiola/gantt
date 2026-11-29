@@ -1,0 +1,29 @@
+---
+title: Right-to-left charts
+description: "Lay a chart out right to left with one dir attribute: time runs from the right, the keys follow the reading order, and styles use logical properties."
+---
+
+Direction is not a setting: the engine reads the root's computed `direction` when it attaches.
+Put `dir="rtl"` on the root (or an ancestor), and:
+
+- time runs along the inline axis from the right: bars use `inset-inline-start` and
+  `inline-size`, so the same numbers place them;
+- the list cells are sticky at the inline start: on the right;
+- link paths are logical points, and the engine mirrors the links' SVG with its own structural
+  `transform`;
+- Left and Right follow the reading order (a keyboard drag's Right moves later in time);
+- a pointer drag follows the pointer.
+
+<Example id="rtl" />
+
+```tsx
+import { Gantt } from "@fragiola/gantt-react";
+
+<Gantt.Root model={model} dir="rtl" lang="ar" aria-label="خطة المشروع">
+    {/* the same scale, rows and links */}
+</Gantt.Root>;
+```
+
+Write your styles with logical properties (`inset-inline-start`, `padding-inline`,
+`border-inline-end`) and one stylesheet serves both directions. The scale's labels come from
+`settings.locale`; every other word is yours to translate.

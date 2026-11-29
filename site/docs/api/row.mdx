@@ -1,0 +1,59 @@
+---
+title: Gantt.Row
+description: One visible task's row of the treegrid, placed at its index, holding its list cells and its timeline cell, with ARIA and state attributes.
+---
+
+`Gantt.Row` is one task's `role="row"`, inside `Gantt.Rows`' children function. Put its `Gantt.Cell`s and its `Gantt.TimelineCell` inside it.
+
+## Behaviour
+
+- It is absolutely placed at its index times `settings.rowHeight`, that tall, a flex row at least as wide as the rows' layer (structural style).
+- Its attributes are the engine's record: `aria-rowindex`, `aria-level`, `aria-posinset`, `aria-setsize`, `aria-expanded` (summaries), `data-task-id`, `data-gantt-path`, and the state below. The record is the same object while it does not change, so a row re-renders only when its own state does.
+
+It renders `data-gantt-part="row"`.
+
+## Usage
+
+```tsx
+import { Gantt } from "@fragiola/gantt-react";
+
+<Gantt.Row<Types> className={(state) => (state.selected ? "row selected" : "row")}>
+    <Gantt.Cell style={{ paddingInlineStart: 8 + 16 * (row.level - 1) }}>
+        <Gantt.Toggle>▸</Gantt.Toggle>
+        {task.id}
+    </Gantt.Cell>
+    <Gantt.TimelineCell>
+        <Gantt.Bar />
+    </Gantt.TimelineCell>
+</Gantt.Row>;
+```
+
+## Props
+
+`RowProps`; it also takes the [common props](/docs/api/root#common-props).
+
+| prop | type | description |
+| --- | --- | --- |
+| `children` | `ReactNode` | its `Gantt.Cell`s and its `Gantt.TimelineCell` |
+
+## State
+
+`RowState`: what its `className`, `style` and `render` functions receive.
+
+| field | type | description |
+| --- | --- | --- |
+| `task` | `GanttTask<T>` | the row's task, typed by the registry |
+| `index` | `number` | its index among the visible rows |
+| `level` | `number` | its depth, 1 at the root |
+| `expanded` | `boolean` | a summary whose children are shown (`data-expanded`) |
+| `summary` | `boolean` | a summary task (`data-summary`) |
+| `milestone` | `boolean` | a milestone (`data-milestone`) |
+| `selected` | `boolean` | selected (`selection()`, `data-selected`) |
+| `focused` | `boolean` | the roving focus is on it (`data-focused`) |
+| `readonly` | `boolean` | cannot be edited (`data-readonly`) |
+| `critical` | `boolean` | on the critical path (`criticalPath()`, `data-critical`) |
+| `dragging` | `boolean` | dragged by the pointer (`drag()`, `data-dragging`) |
+| `grabbed` | `boolean` | held by a keyboard drag (`drag()`, `data-grabbed`) |
+| `refused` | `boolean` | the drag's candidate is refused (`data-refused`) |
+
+`RowState` is `TaskPartState`: the state a row, its cells and its bar share. The row's part hook is [`useRow`](/docs/api/hooks#userow).

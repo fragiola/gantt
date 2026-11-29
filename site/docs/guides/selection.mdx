@@ -1,0 +1,50 @@
+---
+title: Selection
+description: Select one task or many by click, Ctrl or Cmd and Shift clicks and the keyboard, read the selection from the model, or control it from your state.
+---
+
+`selection()` (`@fragiola/gantt-react/selection`) keeps a list of selected task ids as model
+state, so a toolbar, a menu or an assistant reads and sets it like anything else.
+
+<Example id="selection" />
+
+```tsx
+import { Gantt } from "@fragiola/gantt-react";
+import { selection } from "@fragiola/gantt-react/selection";
+import { useState } from "react";
+
+const features = [selection({ mode: "multiple" })] as const;
+
+export function Selectable() {
+    const [selected, setSelected] = useState<readonly string[]>([]);
+    return (
+        <Gantt.Root
+            defaultDocument={plan}
+            features={features}
+            selected={selected}
+            onSelectedChange={setSelected}
+            aria-label="Plan"
+        >
+            {/* … */}
+        </Gantt.Root>
+    );
+}
+```
+
+## Gestures
+
+- A click selects a task; Ctrl+click (Cmd+click) toggles it; Shift+click selects the range from
+  the last clicked one (`mode: "multiple"`, the default; `"single"` keeps one).
+- Space on a focused list cell toggles its task; Shift+Up and Shift+Down extend the range.
+- Rows and bars of selected tasks get `data-selected`.
+
+## The model
+
+- `selection.set` `{ taskIds }` replaces the selection;
+- `model.get("selected-task-ids")` reads it and `model.is("task-selected", { taskId })` asks;
+- the root's `selected` runs `selection.set` when it changes, and `onSelectedChange` hears every
+  change. Both compile only with `selection()` installed. `isSelected` answers from a state.
+
+A selection is what a context menu or a toolbar acts on:
+
+<Example id="context-menu" />

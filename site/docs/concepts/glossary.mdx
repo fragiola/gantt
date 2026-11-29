@@ -1,0 +1,25 @@
+---
+title: Glossary
+description: The words the docs and the API use for a Gantt chart's parts and states, each with its one meaning, from task and summary to window and grabbed.
+---
+
+| word | meaning |
+| --- | --- |
+| task | a leaf of the tree, with a `start` and an exclusive `end` |
+| summary task | a task with children; its dates are derived from its descendants |
+| milestone | a point in time: a `start` only |
+| link | a dependency from its **predecessor** (`fromTaskId`) to its **successor** (`toTaskId`), of one of four types |
+| task list | the treegrid's list columns: the `Gantt.Cell`s |
+| timeline | the scale and the bars: the `Gantt.TimelineCell`s |
+| scale | rows of cells of one unit and step each, top to bottom |
+| row | one visible task: a task whose ancestors are all expanded |
+| bar | a task drawn in its row's timeline cell |
+| range | the time span the chart shows |
+| window | the visible part of the chart, rows by time, plus the overscan |
+| expanded | a summary whose children are shown |
+| selected | in the selection (`selection()`) |
+| focused | holding the treegrid's roving focus |
+| grabbed | held by a keyboard drag (Space) |
+| critical | on the critical path: no slack (`criticalPath()`) |
+| lag | minutes added to a link's constraint (`scheduling()`) |
+| baseline | a task's planned span, kept to compare with its current one (`baselines()`) |

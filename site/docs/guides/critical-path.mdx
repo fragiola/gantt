@@ -1,0 +1,35 @@
+---
+title: The critical path
+description: Find the tasks whose delay delays the project, and every task's slack, with a forward and a backward pass computed only when you ask.
+---
+
+`criticalPath()` (`@fragiola/gantt-react/critical-path`) requires `scheduling()`. It computes,
+when asked and memoised on the state, the tasks with no slack: delaying one of them delays the
+project's end.
+
+<Example id="auto-scheduling" />
+
+```tsx
+import { createGanttModel } from "@fragiola/gantt-react";
+import { criticalPath } from "@fragiola/gantt-react/critical-path";
+import { scheduling } from "@fragiola/gantt-react/scheduling";
+
+const model = createGanttModel(plan, { features: [scheduling(), criticalPath()] });
+
+model.get("critical-tasks"); // ["design", "build", "release"]
+model.get("task-slack-by", { taskId: "docs" }); // minutes it may slip
+model.is("task-critical", { taskId: "build" }); // true
+model.is("link-critical", { linkId: "design-build" }); // true
+```
+
+## On the parts
+
+Rows, bars and links on the path get `data-critical`: style them.
+
+```css
+[data-gantt-part="bar"][data-critical] { background: crimson; }
+[data-gantt-part="link"][data-critical] { stroke: crimson; }
+```
+
+The passes are O(tasks + links), computed only when a key is read, and a second read of the same
+state visits nothing.

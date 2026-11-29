@@ -1,0 +1,59 @@
+---
+title: Installation
+description: Install the React package, which brings the core with it, and import each opt-in feature from its own entry so an unused feature costs nothing.
+---
+
+## The package
+
+```bash
+npm install @fragiola/gantt-react
+```
+
+`@fragiola/gantt-react` depends on the core, `@fragiola/gantt`, at the same version, and
+re-exports all of it: import everything from the React package. React 19 and React DOM 19 are its
+peer dependencies. The core has no runtime dependency; dates and labels come from `Intl`.
+
+Both are ESM only, with `"sideEffects": false`, so your bundler keeps only what you import.
+
+## The features
+
+The main entry holds the chart: the document, the time scale, the rows, the links, the treegrid
+keyboard and the engine. Everything else is an opt-in feature on its own entry, so a chart that
+never drags ships none of the drag code:
+
+| entry | factory | parts it adds |
+| --- | --- | --- |
+| `@fragiola/gantt-react/selection` | `selection()` | |
+| `@fragiola/gantt-react/drag` | `drag()` | `ResizeHandle`, `ProgressHandle`, `DragPreview` |
+| `@fragiola/gantt-react/linking` | `linking()` | `LinkHandle`, `LinkPreview` |
+| `@fragiola/gantt-react/zoom` | `zoom()` | |
+| `@fragiola/gantt-react/working-time` | `workingTime()` | |
+| `@fragiola/gantt-react/scheduling` | `scheduling()` | |
+| `@fragiola/gantt-react/critical-path` | `criticalPath()` | |
+| `@fragiola/gantt-react/baselines` | `baselines()` | `Baseline` |
+| `@fragiola/gantt-react/reorder` | `reorder()` | `DropIndicator` |
+
+```tsx
+import { Gantt } from "@fragiola/gantt-react";
+import { drag, ResizeHandle } from "@fragiola/gantt-react/drag";
+import { linking } from "@fragiola/gantt-react/linking";
+
+// one list for the life of the model
+const features = [drag(), linking()] as const;
+```
+
+A feature's commands, keys, document fields and root props compile only when it is installed,
+and at run time an uninstalled feature's command is `not_found`, naming the feature
+([Features](/docs/concepts/features)).
+
+## TypeScript
+
+The packages ship their declarations. Strict mode is recommended; with a registry of task kinds
+the tasks' `data` is typed end to end (`createGanttModel<Types>()`,
+[The JSON document](/docs/api/json-document)).
+
+## Styling
+
+Nothing to import: there is no stylesheet. Style the parts by their `data-gantt-part` and state
+attributes, or with `className` functions ([Styling with plain CSS](/docs/guides/styling-css),
+[Styling with Tailwind](/docs/guides/styling-tailwind)).

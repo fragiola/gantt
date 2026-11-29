@@ -1,0 +1,61 @@
+---
+title: Gantt.Cell
+description: "A list cell of a row: a gridcell sticky at the inline start, one stop of the treegrid's roving focus, holding your task's name or fields."
+---
+
+`Gantt.Cell` is one cell of the task list (`role="gridcell"`, `aria-colindex`). Its content is yours: the task's name, its dates, an avatar.
+
+## Behaviour
+
+- It is `position: sticky` at the inline start, so the list stays in view while the timeline scrolls. Give each cell after the first its offset (`style={{ insetInlineStart: 240 }}`): your `insetInlineStart` wins, the rest of the structural style does not.
+- Set `column` on every cell after the first, and the root's `columns` to the count.
+- One cell (or timeline cell) of the chart is the tab stop (`tabindex="0"`), the others `-1`; the focused one has `data-focused`. Right and Left move between them ([Keyboard](/docs/guides/keyboard)).
+- With `reorder()`, a drag that starts on it moves the row.
+
+It renders `data-gantt-part="cell"`.
+
+## Usage
+
+```tsx
+import { Gantt } from "@fragiola/gantt-react";
+
+<Gantt.Row>
+    <Gantt.Cell className="name">{task.id}</Gantt.Cell>
+    <Gantt.Cell column={1} className="start" style={{ insetInlineStart: 220 }}>
+        {task.start}
+    </Gantt.Cell>
+    <Gantt.TimelineCell />
+</Gantt.Row>;
+```
+
+## Props
+
+`CellProps`; it also takes the [common props](/docs/api/root#common-props).
+
+| prop | type | description |
+| --- | --- | --- |
+| `column` | `number` | its column in the list (default 0): set it on every cell after the first |
+| `children` | `ReactNode` | its content |
+
+## State
+
+`CellState`: what its `className`, `style` and `render` functions receive.
+
+| field | type | description |
+| --- | --- | --- |
+| `task` | `GanttTask<T>` | the row's task, typed by the registry |
+| `index` | `number` | its index among the visible rows |
+| `level` | `number` | its depth, 1 at the root |
+| `expanded` | `boolean` | a summary whose children are shown (`data-expanded`) |
+| `summary` | `boolean` | a summary task (`data-summary`) |
+| `milestone` | `boolean` | a milestone (`data-milestone`) |
+| `selected` | `boolean` | selected (`selection()`, `data-selected`) |
+| `focused` | `boolean` | the roving focus is on it (`data-focused`) |
+| `readonly` | `boolean` | cannot be edited (`data-readonly`) |
+| `critical` | `boolean` | on the critical path (`criticalPath()`, `data-critical`) |
+| `dragging` | `boolean` | dragged by the pointer (`drag()`, `data-dragging`) |
+| `grabbed` | `boolean` | held by a keyboard drag (`drag()`, `data-grabbed`) |
+| `refused` | `boolean` | the drag's candidate is refused (`data-refused`) |
+| `column` | `number` | its column: 0 the list's first, the root's `columns` the timeline cell's |
+
+Its part hook is [`useCell`](/docs/api/hooks#usecell).

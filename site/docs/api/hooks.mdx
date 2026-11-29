@@ -1,0 +1,126 @@
+---
+title: Hooks
+description: The root hook, a value read from the model and the engine, the gantt ref, and the part hooks each primitive is built on, for your own elements.
+---
+
+The hooks are the layer under the primitives. `useGantt` and `useGanttValue` read the nearest
+`Gantt.Root`; the gantt ref reaches it from outside; each part hook gives a primitive's state and
+what goes on its element, for an element of yours.
+
+## `useGantt`
+
+The nearest root's model and engine, seen with the registry and the features you name. They are
+the same objects while the root's model stays; read what you show with `useGanttValue`.
+
+```tsx
+import { type AnyTypes, useGantt } from "@fragiola/gantt-react";
+import { zoom } from "@fragiola/gantt-react/zoom";
+
+const features = [zoom()] as const;
+
+function ZoomIn() {
+    const { model } = useGantt<AnyTypes, typeof features>();
+    return <button type="button" onClick={() => model.run("zoom.in", {})}>Zoom in</button>;
+}
+```
+
+`UseGanttResult`:
+
+| field | type | description |
+| --- | --- | --- |
+| `model` | `GanttModel<T, F>` | the root's model |
+| `engine` | `GanttEngine<T, F>` | the root's engine |
+
+## `useGanttValue`
+
+A value read from the nearest root's model and engine, read again after every change and kept
+while equal (arrays and records compared entry by entry): the component re-renders only when it
+changes. Read only what you show.
+
+```tsx
+import { useGanttValue } from "@fragiola/gantt-react";
+
+function TaskCount() {
+    const count = useGanttValue((model) => model.get("rows").length);
+    return <output>{count} rows</output>;
+}
+```
+
+## `useGanttRef`
+
+A gantt ref kept by your component, which re-renders when the `Gantt.Root` it is given to (as
+`ganttRef`) mounts or unmounts: read `gantt.current` in render (a toolbar beside the chart) or in
+handlers.
+
+```tsx
+import { Gantt, useGanttRef } from "@fragiola/gantt-react";
+
+function Toolbar() {
+    const gantt = useGanttRef();
+    return (
+        <>
+            <button type="button" onClick={() => gantt.current?.engine.run("scroll-to", { date: "2026-12-01" })}>
+                Today
+            </button>
+            <Gantt.Root ganttRef={gantt} defaultDocument={plan} aria-label="Plan" />
+        </>
+    );
+}
+```
+
+`GanttRef` and `GanttHandle`:
+
+| field | type | description |
+| --- | --- | --- |
+| `current` | `GanttHandle \| null` | the root's model and engine while it is mounted, `null` otherwise |
+| `model` | `GanttModel<T, F>` | the handle's model |
+| `engine` | `GanttEngine<T, F>` | the handle's engine |
+
+## `createGanttRef`
+
+A gantt ref made outside React (a module, a test): the same `GanttRef`, without the re-render on
+attach.
+
+```tsx
+import { createGanttRef } from "@fragiola/gantt-react";
+
+export const gantt = createGanttRef();
+// <Gantt.Root ganttRef={gantt}>…</Gantt.Root>; later: gantt.current?.model.run(…)
+```
+
+## `useRow`
+
+The part hook of `Gantt.Row`, inside `Gantt.Rows`' children function: `{ state, part }`, its
+`state` the row's (`RowState`) and `part.props` and `part.style` what goes on your element.
+
+```tsx
+import { useRow } from "@fragiola/gantt-react";
+
+function MyRow({ children }: { children: React.ReactNode }) {
+    const { state, part } = useRow();
+    return (
+        <li {...part.props} style={part.style} aria-selected={state.selected}>
+            {children}
+        </li>
+    );
+}
+```
+
+## `useCell`
+
+The part hook of `Gantt.Cell` (`useCell(column)`) and of `Gantt.TimelineCell` (`useCell()`):
+`{ state, part }`.
+
+## `useBar`
+
+The part hook of `Gantt.Bar`: `{ state, part }`, or `undefined` for a task without a bar. Its
+`part.style` follows a drag's preview.
+
+## `useLink`
+
+The part hook of `Gantt.Link` (`useLink(linkId)`): `{ state, part }` (`part.props.d` is the
+path), or `undefined` for a link without a path.
+
+## `useScaleCell`
+
+The part hook of `Gantt.ScaleCell` (`useScaleCell(cell)`): `{ state, part }`.

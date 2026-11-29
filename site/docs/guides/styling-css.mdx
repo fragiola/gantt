@@ -1,0 +1,64 @@
+---
+title: Styling with plain CSS
+description: Style the chart with a stylesheet keyed off data-gantt-part and the state attributes; the parts only set the structural style their layout needs.
+---
+
+The parts render no class name of their own. Select them by their part and their state, or give
+them a `className` (a value, or a function of the part's state).
+
+<Example id="summaries-and-milestones" />
+
+## By part and state
+
+```css
+[data-gantt-part="root"] {
+    font: 14px/1.4 system-ui, sans-serif;
+    --row: 36px;
+}
+[data-gantt-part="scale-row"] { block-size: 28px; border-block-end: 1px solid #ddd; }
+[data-gantt-part="scale-cell"] {
+    border-inline-end: 1px solid #eee;
+    padding-inline: 4px;
+    font-size: 12px;
+}
+[data-gantt-part="scale-cell"][data-today] { background: #fff6d5; }
+[data-gantt-part="cell"] { inline-size: 220px; background: white; }
+[data-gantt-part="row"]:hover { background: #f7f7f7; }
+[data-gantt-part="row"][data-focused] [data-gantt-part="cell"][data-focused] {
+    outline: 2px solid royalblue;
+    outline-offset: -2px;
+}
+[data-gantt-part="bar"] {
+    inset-block: 8px;
+    border-radius: 4px;
+    background: #8fb3d9;
+}
+[data-gantt-part="bar"][data-summary] { inset-block: 14px; background: #2d4a6b; }
+[data-gantt-part="bar"][data-milestone] {
+    inline-size: 14px;
+    block-size: 14px;
+    inset-block-start: 11px;
+    transform: translateX(-7px) rotate(45deg);
+    background: #2d4a6b;
+}
+[data-gantt-part="progress"] { block-size: 100%; background: #4f7cac; border-radius: inherit; }
+[data-gantt-part="link"] { fill: none; stroke: #7a8ca0; stroke-width: 1.5; }
+```
+
+A bar is positioned along the time axis (`inset-inline-start`, `inline-size`); its block position
+and size in the row are yours. A milestone's bar has no inline size: center your mark on its
+start.
+
+## With className functions
+
+```tsx
+import { Gantt } from "@fragiola/gantt-react";
+
+<Gantt.Bar className={(state) => (state.summary ? "bar summary" : state.milestone ? "bar milestone" : "bar")} />;
+```
+
+## What you cannot override
+
+The structural keys a part sets (a bar's `position` and inline geometry, a row's place and block
+size, the list cells' `position: sticky`) win over your `style`: the layout depends on them.
+Everything else (colour, border, radius, spacing, fonts, transforms) is yours.
