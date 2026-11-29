@@ -25,7 +25,7 @@ pnpm install
 pnpm check && pnpm typecheck && pnpm test && pnpm build && pnpm size && pnpm bench
 pnpm dev                                   # the playground: the examples, scenarios, fixtures
 pnpm e2e                                   # every Playwright suite (after pnpm build)
-pnpm site:export --base /gantt --out out   # the fragiola.com export (contract v1.8)
+pnpm site:export --base /gantt --out out   # the fragiola.com export (contract v1.9)
 ```
 
 The rules every change follows are in [`AGENTS.md`](AGENTS.md).

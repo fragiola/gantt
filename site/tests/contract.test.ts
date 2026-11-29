@@ -27,7 +27,7 @@ import {
 import { baseProblem, readExamplesSource, readSite } from "../sources.ts";
 
 // The export is checked in memory against the site export contract (fragiola/www CONTRACT.md,
-// v1.8) as www checks it, and against what this project decided for its own pages
+// v1.9) as www checks it, and against what this project decided for its own pages
 // (guidelines docs/site.md: Dockable's information architecture, and the landing's rules).
 
 let site: Site;
@@ -45,8 +45,8 @@ const PAGE = (body: string) =>
     `---\ntitle: A page\ndescription: A page that exists only in this test, long enough to be a valid description.\n---\n\n${body}\n`;
 
 describe("the site export", () => {
-    it("implements contract v1.8", () => {
-        expect(CONTRACT_VERSION).toBe("1.8");
+    it("implements contract v1.9", () => {
+        expect(CONTRACT_VERSION).toBe("1.9");
     });
 
     it("reads the contract version from www's CONTRACT.md, the pinned one where www is absent", () => {
@@ -62,53 +62,56 @@ describe("the site export", () => {
         // a checkout: www beside an ancestor of the worktree
         mkdirSync(join(root, "www"));
         const file = join(root, "www", "CONTRACT.md");
-        writeFileSync(file, "# Site export contract, v1.8\n\nText.\n");
+        writeFileSync(file, "# Site export contract, v1.9\n\nText.\n");
         expect(findWwwContract(repo)).toBe(file);
         const same = contractVersion(file);
-        expect(same).toEqual({ version: "1.8", source: "www", additive: [] });
+        expect(same).toEqual({ version: "1.9", source: "www", additive: [] });
         expect(contractVersionProblem(same)).toBeUndefined();
         // www moved on: the export says so instead of exporting against an old contract
-        writeFileSync(file, "# Site export contract, v1.9\n");
+        writeFileSync(file, "# Site export contract, v1.10\n");
         expect(contractVersionProblem(contractVersion(file))).toMatch(
-            /v1\.9, this export implements v1\.8/,
+            /v1\.10, this export implements v1\.9/,
         );
         // or still on an older one
-        writeFileSync(file, "# Site export contract, v1.7\n");
+        writeFileSync(file, "# Site export contract, v1.8\n");
         expect(contractVersionProblem(contractVersion(file))).toMatch(
-            /v1\.7, this export implements v1\.8/,
+            /v1\.8, this export implements v1\.9/,
         );
         writeFileSync(file, "# Something else\n");
         expect(() => contractVersion(file)).toThrow(/no "# Site export/);
-        expect(contractVersionOf("## Site export contract, v1.8")).toBe(
+        expect(contractVersionOf("## Site export contract, v1.9")).toBe(
             undefined,
         );
     });
 
-    it("takes a newer www contract that is additive over v1.8 as the same, and no other", () => {
+    it("takes a newer www contract that is additive over v1.9 as the same, and no other", () => {
         const www = (title: string, changes: string) =>
             `# Site export contract, v${title}\n\n${changes}`;
         const additive = www(
-            "1.9",
-            "## Changes in v1.9\n\nAdditive: a v1.8 export stays valid.\n\n## Changes in v1.8\n\nx\n",
+            "1.10",
+            "## Changes in v1.10\n\nAdditive: a v1.9 export stays valid.\n\n## Changes in v1.9\n\nx\n",
         );
-        expect(additiveSince(additive, "1.8")).toEqual(["1.9"]);
+        expect(additiveSince(additive, "1.9")).toEqual(["1.10"]);
         expect(
             contractVersionProblem({
-                version: "1.9",
+                version: "1.10",
                 source: "www",
-                additive: ["1.9"],
+                additive: ["1.10"],
             }),
         ).toBeUndefined();
-        const breaking = www("1.9", "## Changes in v1.9\n\nRenames a field.\n");
-        expect(additiveSince(breaking, "1.8")).toEqual([]);
+        const breaking = www(
+            "1.10",
+            "## Changes in v1.10\n\nRenames a field.\n",
+        );
+        expect(additiveSince(breaking, "1.9")).toEqual([]);
         expect(
             contractVersionProblem({
-                version: "1.9",
+                version: "1.10",
                 source: "www",
                 additive: [],
             }),
-        ).toMatch(/v1\.9, this export implements v1\.8/);
-        expect(CONTRACT_VERSION).toBe("1.8");
+        ).toMatch(/v1\.10, this export implements v1\.9/);
+        expect(CONTRACT_VERSION).toBe("1.9");
     });
 
     it("matches www's CONTRACT.md when it is checked out", () => {
@@ -135,6 +138,10 @@ describe("the site export", () => {
         const cases: [string, RegExp][] = [
             ["See [x](/docs/nope).", /no page \/docs\/nope/],
             ["See [x](/ai/docs/mcp).", /nothing below it/],
+            // v1.6 and v1.9 (§3.3): valid only when project.json declares `create` / `blocks`
+            ["See [x](/create).", /no page \/create/],
+            ["See [x](/blocks).", /no page \/blocks/],
+            ["See [x](/blocks/forms#login).", /no page \/blocks\/forms/],
             ["See [x](../api/weeks.mdx).", /relative link/],
             ["See [x](/examples/nope).", /no example "nope"/],
             ["# A heading", /#/],
@@ -187,6 +194,8 @@ describe("project.json", () => {
         expect("create" in project).toBe(false);
         // v1.8: one base, so no bases to switch between (§2)
         expect("bases" in project).toBe(false);
+        // v1.9: no Blocks page (§2)
+        expect("blocks" in project).toBe(false);
     });
 
     it("checks bases when a project declares them (v1.8)", () => {
