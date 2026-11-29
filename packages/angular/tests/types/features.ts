@@ -11,13 +11,20 @@ import {
     createGanttModel,
     GANTT,
     type GanttFeature,
+    type GanttTask,
+    type GanttTypes,
     injectGantt,
     injectGanttValue,
 } from "../../src/public-api";
 
 const FEATURES = [selection(), drag()] as const;
 
-const model = createGanttModel(
+/** A registry: every task's `data` is its name. */
+interface Typed extends GanttTypes {
+    readonly kinds: { item: { name: string } };
+}
+
+const model = createGanttModel<Typed, typeof FEATURES>(
     { version: 1, tasks: [] },
     { features: FEATURES },
 );
@@ -28,9 +35,9 @@ const model = createGanttModel(
     template: `
         <div [ganttRoot]="model" [(selected)]="selected" (taskClick)="clicked($event.taskId)">
             <div ganttRows>
-                <ng-template ganttRowsItem let-task let-row="row">
+                <ng-template ganttRowsItem [ganttRowsItemOf]="model" let-task let-row="row">
                     <div ganttRow #r="ganttRow" [attr.data-level]="r.state().level + row.level">
-                        <div ganttCell>{{ task.id }} {{ task.start }}</div>
+                        <div ganttCell>{{ task.id }} {{ task.start }} {{ named(task) }}</div>
                         <div ganttTimelineCell>
                             <div *ganttBar="let bar" [style.opacity]="bar.progress">{{ bar.inlineStart + bar.width }}</div>
                         </div>
@@ -43,6 +50,10 @@ const model = createGanttModel(
 export class TypesChart {
     readonly model = model;
     readonly selected = signal<readonly string[]>([]);
+    /** a task of the model's registry: `let-task` is typed by `[ganttRowsItemOf]` */
+    named(task: GanttTask<Typed>): string {
+        return task.data?.name ?? "";
+    }
     clicked(taskId: string): string {
         return taskId;
     }

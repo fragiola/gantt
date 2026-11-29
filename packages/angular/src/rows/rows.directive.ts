@@ -9,10 +9,12 @@ import {
     Directive,
     type DoCheck,
     Injector,
+    input,
     type Signal,
 } from "@angular/core";
 import type {
     AnyTypes,
+    GanttState,
     GanttTask,
     GanttTypes,
     Row as LayoutRow,
@@ -81,16 +83,24 @@ export interface RowsItemContext<T extends GanttTypes = AnyTypes> {
 /**
  * The rows (React's children function of `Gantt.Rows`): `<ng-template ganttRowsItem let-task
  * let-row="row">` inside the `[ganttRows]`, rendered once per visible row (a `[ganttRow]`, its
- * cells and its timeline cell inside).
+ * cells and its timeline cell inside). `[ganttRowsItemOf]="model"` types `task` by the model's
+ * registry (React's `<Gantt.Rows<Types>>`): a template cannot infer it through injection.
  */
 @Directive({ selector: "ng-template[ganttRowsItem]" })
-export class GanttRowsItemDirective implements DoCheck {
-    static ngTemplateContextGuard(
-        _directive: GanttRowsItemDirective,
+export class GanttRowsItemDirective<T extends GanttTypes = AnyTypes>
+    implements DoCheck
+{
+    static ngTemplateContextGuard<T extends GanttTypes>(
+        _directive: GanttRowsItemDirective<T>,
         _context: unknown,
-    ): _context is RowsItemContext {
+    ): _context is RowsItemContext<T> {
         return true;
     }
+
+    /** the root's model, for the template's types only (`task` a task of its registry) */
+    readonly ganttRowsItemOf = input<
+        { readonly state: GanttState<T> } | undefined
+    >(undefined);
 
     private readonly context = injectGanttContext("ganttRowsItem");
     private readonly rows = injectParent(
