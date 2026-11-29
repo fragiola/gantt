@@ -1,0 +1,219 @@
+// Fails when a package cannot be published as it is. Run by `pnpm check:package`, after the
+// packages built. Shaped like Calendar's (fragiola/calendar, scripts/check-package.ts, itself from
+// Dockable), same author and licence; the adapters' smoke apps arrive with their Epics. Each package
+// is packed with pnpm, which applies `publishConfig` as the publish does, then:
+//
+// - its packed `exports` (from `publishConfig.exports`) are the repo's `exports` without the source
+//   condition, and use only the `types`, `import` and `default` conditions, with targets in `dist`;
+// - publint (strict) and attw (`esm-only` profile) pass on the tarball;
+// - the core's tarball exports every feature's subpath (`FEATURES` of `check-features.ts`), their
+//   `types` and `import` targets packed;
+// - the core's tarball installs in a scratch project outside the workspace, where Node imports its
+//   main entry and every feature entry.
+//
+// A package other than the core fails until its Epic lists it here with its smoke app.
+import { execFileSync } from "node:child_process";
+import {
+    mkdtempSync,
+    readdirSync,
+    readFileSync,
+    rmSync,
+    writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { FEATURES } from "./check-features.ts";
+import { SOURCE_CONDITION } from "./source-condition.ts";
+
+const root = join(import.meta.dirname, "..");
+
+/** The only conditions a published `exports` may use: ESM, with its types. */
+const PUBLISHED_CONDITIONS = ["types", "import", "default"];
+
+/**
+ * What is wrong with published `exports`: a condition other than `types`, `import` and `default`
+ * (a source condition, `development`, …), or a target outside `dist`.
+ */
+export function exportProblems(exports: unknown, path = "exports"): string[] {
+    if (typeof exports === "string") {
+        return exports.startsWith("./dist/") || exports === "./package.json"
+            ? []
+            : [`${path}: "${exports}" is not in dist`];
+    }
+    if (exports === null || typeof exports !== "object") {
+        return [`${path}: not a string or an object`];
+    }
+    return Object.entries(exports).flatMap(([key, value]) => [
+        ...(key.startsWith(".") || PUBLISHED_CONDITIONS.includes(key)
+            ? []
+            : [`${path}: the "${key}" condition is published`]),
+        ...exportProblems(value, `${path}["${key}"]`),
+    ]);
+}
+
+/** `exports` without the source condition, at any depth (key order kept: it is the priority). */
+export function withoutSource(exports: unknown): unknown {
+    if (exports === null || typeof exports !== "object") return exports;
+    return Object.fromEntries(
+        Object.entries(exports)
+            .filter(([key]) => key !== SOURCE_CONDITION)
+            .map(([key, value]) => [key, withoutSource(value)]),
+    );
+}
+
+/** Whether the published `exports` are the repo's `exports` without the source condition. */
+export function publishedExportsProblems(
+    exports: unknown,
+    published: unknown,
+): string[] {
+    const expected = JSON.stringify(withoutSource(exports));
+    const actual = JSON.stringify(published);
+    return expected === actual
+        ? []
+        : [`published exports ${actual} are not the exports ${expected}`];
+}
+
+/** The features a packed manifest does not export, or exports with a target not packed. */
+export function featureExportProblems(
+    exports: unknown,
+    subpaths: readonly string[],
+    files: ReadonlySet<string>,
+): string[] {
+    const map = (exports ?? {}) as Record<string, unknown>;
+    return subpaths.flatMap((subpath) => {
+        const entry = map[`./${subpath}`] as
+            | Record<string, unknown>
+            | undefined;
+        if (entry === undefined || typeof entry !== "object") {
+            return [`exports: no "./${subpath}" (the ${subpath} feature)`];
+        }
+        return (["types", "import"] as const).flatMap((condition) => {
+            const target = entry[condition];
+            return typeof target === "string" && files.has(target)
+                ? []
+                : [
+                      `exports["./${subpath}"].${condition}: ${String(target)} is not packed`,
+                  ];
+        });
+    });
+}
+
+/** The packages/ directories this check does not know yet (an adapter before its smoke app). */
+export function unlistedPackages(dirs: readonly string[]): string[] {
+    return dirs.filter((dir) => dir !== "core");
+}
+
+function run(command: string, args: string[], cwd: string): void {
+    execFileSync(command, args, { cwd, stdio: "inherit" });
+}
+
+/** `pnpm pack` of `packages/<name>` into `dir`; returns the tarball's path. */
+function pack(name: string, dir: string): string {
+    const output = execFileSync(
+        "pnpm",
+        ["pack", "--pack-destination", dir, "--json"],
+        { cwd: join(root, "packages", name), encoding: "utf8" },
+    );
+    return (JSON.parse(output) as { filename: string }).filename;
+}
+
+function packedManifest(tarball: string): { name: string; exports?: unknown } {
+    return JSON.parse(
+        execFileSync("tar", ["-xOzf", tarball, "package/package.json"], {
+            encoding: "utf8",
+        }),
+    );
+}
+
+/** The files of a tarball, as `./path` relative to the package. */
+function tarballFiles(tarball: string): Set<string> {
+    return new Set(
+        execFileSync("tar", ["-tzf", tarball], { encoding: "utf8" })
+            .split("\n")
+            .filter((line) => line.startsWith("package/"))
+            .map((line) => `./${line.slice("package/".length)}`),
+    );
+}
+
+function lint(name: string, tarball: string): string[] {
+    const manifest = packedManifest(tarball);
+    const repo = JSON.parse(
+        readFileSync(join(root, "packages", name, "package.json"), "utf8"),
+    ) as { exports?: unknown };
+    const problems = [
+        ...exportProblems(manifest.exports),
+        ...publishedExportsProblems(repo.exports, manifest.exports),
+        ...featureExportProblems(
+            manifest.exports,
+            FEATURES.map((feature) => feature.subpath),
+            tarballFiles(tarball),
+        ),
+    ].map((problem) => `${manifest.name}: ${problem}`);
+    run("pnpm", ["exec", "publint", tarball, "--strict"], root);
+    run("pnpm", ["exec", "attw", tarball, "--profile", "esm-only"], root);
+    return problems;
+}
+
+/** The scratch project's script: the main entry and every feature entry import. */
+export function coreSmokeScript(): string {
+    const imports = FEATURES.map(
+        ({ subpath, factory }) =>
+            `import { ${factory} } from "@fragiola/gantt/${subpath}";`,
+    );
+    return `${['import * as gantt from "@fragiola/gantt";', ...imports].join(
+        "\n",
+    )}
+console.log("smoke: the core and its " + ${FEATURES.length} + " feature entries import");
+`;
+}
+
+/** Installs the core's tarball in a scratch project outside the workspace and runs the script. */
+function coreSmoke(tarball: string): void {
+    const app = mkdtempSync(join(tmpdir(), "gantt-smoke-core-"));
+    try {
+        writeFileSync(
+            join(app, "package.json"),
+            JSON.stringify({
+                name: "smoke",
+                private: true,
+                type: "module",
+                dependencies: { "@fragiola/gantt": `file:${tarball}` },
+            }),
+        );
+        writeFileSync(join(app, "smoke.js"), coreSmokeScript());
+        writeFileSync(join(app, "pnpm-workspace.yaml"), "packages: []\n");
+        run("pnpm", ["install", "--no-frozen-lockfile"], app);
+        run("node", ["smoke.js"], app);
+    } finally {
+        rmSync(app, { recursive: true, force: true, maxRetries: 5 });
+    }
+}
+
+function main() {
+    const packs = mkdtempSync(join(tmpdir(), "gantt-pack-"));
+    try {
+        const names = readdirSync(join(root, "packages"));
+        const unlisted = unlistedPackages(names);
+        if (unlisted.length > 0) {
+            throw new Error(
+                `packages/${unlisted.join(", packages/")}: not the core, and no smoke app yet (scripts/check-package.ts)`,
+            );
+        }
+        const core = pack("core", packs);
+        const problems = lint("core", core);
+        if (problems.length > 0) {
+            throw new Error(
+                `The packed exports are wrong:\n${problems.join("\n")}`,
+            );
+        }
+        coreSmoke(core);
+        console.log("check-package: every package can be published");
+    } finally {
+        rmSync(packs, { recursive: true, force: true, maxRetries: 5 });
+    }
+}
+
+// only when run, not when a test imports it (`import.meta.main` holds through a symlinked path)
+if (import.meta.main) {
+    main();
+}
