@@ -20,8 +20,8 @@ import {
     readProject,
 } from "../sources.ts";
 
-// The export handles any number of frameworks (the gantt ships React and Vue, Angular joins with its
-// Epic): one manifest and one embed per framework of project.json, each from its own app. A fake
+// The export handles any number of frameworks (the gantt ships React, Vue and Angular): one
+// manifest and one embed per framework of project.json, each from its own app. A fake
 // Vue app (two examples) stands in for a framework that ships a subset.
 
 let dirs: string[] = [];
@@ -49,14 +49,33 @@ function fakeVueApp(): ExamplesApp {
     return app;
 }
 
-const appOf = (vue: ExamplesApp) => (framework: Framework) =>
-    framework === "vue" ? vue : examplesApp(framework);
+/** An Angular app of one example only. */
+function fakeAngularApp(): ExamplesApp {
+    const app = examplesApp("angular", temp("examples-angular-"));
+    mkdirSync(join(app.examplesDir, "getting-started"), { recursive: true });
+    writeFileSync(
+        join(app.examplesDir, "getting-started", "index.ts"),
+        'import { GANTT } from "@fragiola/gantt-angular";\n',
+    );
+    return app;
+}
+
+const appOf =
+    (vue: ExamplesApp, angular?: ExamplesApp) => (framework: Framework) =>
+        framework === "vue"
+            ? vue
+            : framework === "angular" && angular
+              ? angular
+              : examplesApp(framework);
 
 describe("the frameworks of project.json", () => {
     it("are known frameworks; an unknown one throws", () => {
-        // another framework is one more app and one more name
-        // React and Vue today, React the default; Angular joins with its Epic
-        expect(frameworksOf(readProject())).toEqual(["react", "vue"]);
+        // another framework is one more app and one more name; React the default
+        expect(frameworksOf(readProject())).toEqual([
+            "react",
+            "vue",
+            "angular",
+        ]);
         expect(readProject().defaultFramework).toBe("react");
         expect(frameworksOf({ frameworks: ["react", "vue"] })).toEqual([
             "react",
@@ -126,12 +145,31 @@ describe("the frameworks of project.json", () => {
         }
     });
 
+    it("ship every example in Angular, each with its own files and the Angular package", async () => {
+        const manifests = await buildManifests(["react", "angular"]);
+        const react = manifests.get("react")?.examples ?? [];
+        const angular = manifests.get("angular")?.examples ?? [];
+        expect(angular.map((e) => e.id)).toEqual(react.map((e) => e.id));
+        for (const example of angular) {
+            expect(example.files[0], example.id).toBe(`${example.id}/index.ts`);
+            expect(example.packages, example.id).toContain(
+                "@fragiola/gantt-angular",
+            );
+            expect(example.packages, example.id).not.toContain(
+                "@fragiola/gantt-react",
+            );
+        }
+    });
+
     it("validate as an export with several frameworks, each embed checked on its own", async () => {
         const out = temp("site-export-");
         const base = "/gantt";
-        const frameworks: Framework[] = ["react", "vue"];
+        const frameworks: Framework[] = ["react", "vue", "angular"];
         const project = { ...readProject(), frameworks };
-        const manifests = await buildManifests(frameworks, appOf(fakeVueApp()));
+        const manifests = await buildManifests(
+            frameworks,
+            appOf(fakeVueApp(), fakeAngularApp()),
+        );
         cpSync(DOCS_DIR, join(out, "docs"), { recursive: true });
         const json = (value: unknown) => `${JSON.stringify(value, null, 4)}\n`;
         writeFileSync(join(out, "project.json"), json(project));

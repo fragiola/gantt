@@ -3,7 +3,7 @@ title: Zoom
 description: Zoom levels of scales and cell widths, stepped by commands or by Ctrl or Cmd and the wheel and a pinch, keeping the date under the pointer in place.
 ---
 
-`zoom()` (`@fragiola/gantt-react/zoom`, `@fragiola/gantt-vue/zoom`) makes the scale and the cell
+`zoom()` (`@fragiola/gantt-react/zoom`, `@fragiola/gantt-vue/zoom`, `@fragiola/gantt-angular/zoom`) makes the scale and the cell
 width model state, chosen by level. A level is `{ scales, cellWidth, minCellWidth, maxCellWidth }`;
 within a level the cell width steps as an integer between its bounds, and crossing a bound switches
 the level.
@@ -50,6 +50,33 @@ const level = useGanttValue((m: typeof model) => m.get("zoom-level").level);
     <output>{{ level }}</output>
     <button type="button" @click="model.run('zoom.in', {})">Zoom in</button>
 </template>
+```
+
+</Framework>
+
+<Framework name="angular">
+
+```ts title="zoom-buttons.ts"
+import { Component } from "@angular/core";
+import { type AnyTypes, injectGantt, injectGanttValue } from "@fragiola/gantt-angular";
+// features.ts: export const features = [zoom({ levels: DEFAULT_LEVELS, level: 1 })] as const;
+import type { features } from "./features";
+
+// inside the root: <app-zoom-buttons />
+@Component({
+    selector: "app-zoom-buttons",
+    template: `
+        <button type="button" (click)="gantt.model().run('zoom.out', {})">Zoom out</button>
+        <output>{{ level() }}</output>
+        <button type="button" (click)="gantt.model().run('zoom.in', {})">Zoom in</button>
+    `,
+})
+export class ZoomButtons {
+    readonly gantt = injectGantt<AnyTypes, typeof features>();
+    readonly level = injectGanttValue<number, AnyTypes, typeof features>(
+        (model) => model.get("zoom-level").level,
+    );
+}
 ```
 
 </Framework>

@@ -176,8 +176,7 @@ describe("project.json", () => {
             contract: 1,
             slug: "gantt",
             title: "Gantt",
-            // Angular joins with its Epic
-            frameworks: ["react", "vue"],
+            frameworks: ["react", "vue", "angular"],
             defaultFramework: "react",
             repository: "https://github.com/fragiola/gantt",
         });

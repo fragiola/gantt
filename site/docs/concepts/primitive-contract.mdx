@@ -3,8 +3,8 @@ title: The primitive contract
 description: "What every part does the same way: render or as instead of asChild, refs, classes and style from state, forwarded props, structural style only."
 ---
 
-Every `Gantt.*` part, and every part of a feature entry, follows the same rules in React and in
-Vue, each written in its framework's idiom. Tests enforce each of them.
+Every `Gantt.*` part, and every part of a feature entry, follows the same rules in React, Vue and
+Angular, each written in its framework's idiom. Tests enforce each of them.
 
 ## render or as, never asChild
 
@@ -53,6 +53,20 @@ component (`children`), so the content never remounts:
 
 </Framework>
 
+<Framework name="angular">
+
+There is no `render` prop: the directive sits on your element, which is Angular's `render`. Its
+tag, its attributes, its classes and its style are yours; the part's attributes are kept on it by
+an effect, and its structural style wins:
+
+```html
+<button ganttTimelineCell type="button" class="timeline"></button>
+```
+
+A structural part's first element is the part: `<li *ganttBar="let bar" [title]="bar.width + 'px'">`.
+
+</Framework>
+
 ## ref is a plain prop
 
 <Framework name="react">
@@ -68,10 +82,17 @@ function ref on the element, and with `#render` it is in `props`: bind them and 
 
 </Framework>
 
+<Framework name="angular">
+
+A template reference variable is the element (`#cell`), or the directive with its `exportAs`
+(`#cell="ganttCell"`), whose `state()` is a signal of the part's state.
+
+</Framework>
+
 ## Props are forwarded, handlers composed
 
 Every attribute you pass reaches the element. A handler you pass runs after the part's own
-(`onClick` on `Gantt.Toggle`, `@click` in Vue, runs after it toggled); class names are joined.
+(`onClick` on `Gantt.Toggle`, `@click` in Vue, `(click)` in Angular, runs after it toggled); class names are joined.
 
 ## Classes and style from state
 
@@ -99,6 +120,23 @@ attributes, or read the state where a slot gives it (the default slot's scope, o
         </template>
     </Gantt.Row>
 </template>
+
+<style>
+.row[data-selected] { background: #eef4ff; }
+</style>
+```
+
+</Framework>
+
+<Framework name="angular">
+
+`class` and `style` are your element's own: bind a class from the state's `data-*` attributes in
+your CSS, or from the directive's `state()` (a structural part's state is its template's
+`let-`):
+
+```html
+<div ganttRow #row="ganttRow" class="row" [style.opacity]="row.state().readonly ? 0.6 : 1"></div>
+<div *ganttBar="let bar" [class.summary]="bar.summary" class="bar"></div>
 
 <style>
 .row[data-selected] { background: #eef4ff; }

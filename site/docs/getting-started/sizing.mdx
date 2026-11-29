@@ -35,6 +35,16 @@ import { Gantt } from "@fragiola/gantt-react";
 
 </Framework>
 
+<Framework name="angular">
+
+```html
+<div [ganttRoot]="model" aria-label="Plan" style="height: 100%">
+    <!-- the scale, the rows, the links -->
+</div>
+```
+
+</Framework>
+
 The engine measures the scroller through its window's `ResizeObserver`: a change of the root's
 size renders the rows and cells the new window holds, nothing else.
 
@@ -81,7 +91,19 @@ import { Gantt } from "@fragiola/gantt-react";
 
 </Framework>
 
-and tell the root the column count (`columns={2}`, in Vue `:columns="2"`): it sets `aria-colcount`
+<Framework name="angular">
+
+```html
+<div ganttRow>
+    <div ganttCell style="width: 200px"><!-- the name --></div>
+    <div [ganttCell]="1" style="width: 80px; inset-inline-start: 200px"><!-- the start --></div>
+    <div ganttTimelineCell><!-- the bar --></div>
+</div>
+```
+
+</Framework>
+
+and tell the root the column count (`columns={2}`, in Vue `:columns="2"`, in Angular `columns="2"`): it sets `aria-colcount`
 and where the timeline cell's column is. The engine measures the list's width from where the
 timeline cells start, so the scale's cells and the links' layer line up with the bars whatever your
 CSS says. A resizer between the list and the chart is a width you change (the `display-modes`

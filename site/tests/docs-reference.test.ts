@@ -10,8 +10,8 @@
 // - the pages: every `.mdx` but the landing in the sidebar exactly once, every path a page, the
 //   frontmatter's lengths (contract v1.9 §3.2), no `#` heading, no skipped level, only the
 //   contract's components, every internal link to a page (and anchor) that exists;
-// - the frameworks: every React snippet followed by its Vue one in `<Framework>` blocks, no shared
-//   code block naming one framework's package, and each framework's checks below read the page as
+// - the frameworks: every React snippet followed by its Vue one and its Angular one in
+//   `<Framework>` blocks, no shared code block naming one framework's package, and each framework's checks below read the page as
 //   its reader sees it (the shared text and its own blocks);
 // - the React reference: every export of @fragiola/gantt-react on its page, every `Gantt.<Part>`
 //   and feature part on its own page whose `## Props` table lists exactly its props interface's
@@ -19,6 +19,9 @@
 //   a table row, every hook its section, the common props on the root page;
 // - the Vue reference: the same of @fragiola/gantt-vue, every part's Vue props, slots and events
 //   in its `## Props` (its Vue blocks), every composable its section;
+// - the Angular reference: every export of @fragiola/gantt-angular on its page, every directive
+//   on its part's page with its selector and its inputs and outputs in its `## Props` (its Angular
+//   blocks), every injection function on the hooks page, every feature directive with its entry;
 // - code blocks import only names their entry exports, and use only real `Gantt.<Part>`s;
 // - the core reference: every command of the registry on the generated commands page (with every
 //   payload and result field), every error code, every export of the core and of its feature
@@ -43,7 +46,7 @@ const API = join(DOCS_DIR, "api");
 const read = (path: string) => readFileSync(path, "utf-8");
 
 /** The frameworks the docs are written for, each in its `<Framework name="…">` blocks. */
-type DocsFramework = "react" | "vue";
+type DocsFramework = "react" | "vue" | "angular";
 
 /**
  * A page as one framework's reader sees it: the shared text and that framework's
@@ -59,6 +62,9 @@ const viewOf = (mdx: string, framework: DocsFramework) =>
 const page = (slug: string) => viewOf(read(join(API, `${slug}.mdx`)), "react");
 /** An API page as the Vue reader sees it. */
 const vuePage = (slug: string) => viewOf(read(join(API, `${slug}.mdx`)), "vue");
+/** An API page as the Angular reader sees it. */
+const ngPage = (slug: string) =>
+    viewOf(read(join(API, `${slug}.mdx`)), "angular");
 const docsPage = (path: string) => read(join(DOCS_DIR, `${path}.mdx`));
 
 /** Every page, by its path (`guides/drag`), the landing as `index`. */
@@ -955,17 +961,299 @@ describe("the Vue feature entries", () => {
     });
 });
 
+const NG = join(ROOT, "packages/angular");
+const ngIndex = read(join(NG, "src/public-api.ts"));
+
+/**
+ * Each directive of the Angular package: its class, its file, its selector's attribute (the
+ * input that takes the part's value, or the attribute itself) and its part's page.
+ */
+const NG_DIRECTIVES = [
+    ["GanttRootDirective", "src/root/root.directive.ts", "ganttRoot", "root"],
+    [
+        "GanttScaleDirective",
+        "src/scale/scale.directive.ts",
+        "ganttScale",
+        "scale",
+    ],
+    [
+        "GanttScaleItemDirective",
+        "src/scale/scale.directive.ts",
+        "ganttScaleItem",
+        "scale",
+    ],
+    [
+        "GanttScaleRowDirective",
+        "src/scale/scale.directive.ts",
+        "ganttScaleRow",
+        "scale-row",
+    ],
+    [
+        "GanttScaleRowItemDirective",
+        "src/scale/scale.directive.ts",
+        "ganttScaleRowItem",
+        "scale-row",
+    ],
+    [
+        "GanttScaleCellDirective",
+        "src/scale/scale.directive.ts",
+        "ganttScaleCell",
+        "scale-cell",
+    ],
+    ["GanttRowsDirective", "src/rows/rows.directive.ts", "ganttRows", "rows"],
+    [
+        "GanttRowsItemDirective",
+        "src/rows/rows.directive.ts",
+        "ganttRowsItem",
+        "rows",
+    ],
+    ["GanttRowDirective", "src/rows/row.directive.ts", "ganttRow", "row"],
+    ["GanttCellDirective", "src/rows/cell.directive.ts", "ganttCell", "cell"],
+    [
+        "GanttToggleDirective",
+        "src/rows/toggle.directive.ts",
+        "ganttToggle",
+        "toggle",
+    ],
+    [
+        "GanttTimelineCellDirective",
+        "src/rows/cell.directive.ts",
+        "ganttTimelineCell",
+        "timeline-cell",
+    ],
+    ["GanttBarDirective", "src/bar/bar.directive.ts", "ganttBar", "bar"],
+    [
+        "GanttProgressDirective",
+        "src/bar/progress.directive.ts",
+        "ganttProgress",
+        "progress",
+    ],
+    [
+        "GanttLinksDirective",
+        "src/links/links.directive.ts",
+        "ganttLinks",
+        "links",
+    ],
+    [
+        "GanttLinksItemDirective",
+        "src/links/links.directive.ts",
+        "ganttLinksItem",
+        "links",
+    ],
+    ["GanttLinkDirective", "src/links/links.directive.ts", "ganttLink", "link"],
+    [
+        "GanttResizeHandleDirective",
+        "drag/directives/handles.directive.ts",
+        "ganttResizeHandle",
+        "resize-handle",
+    ],
+    [
+        "GanttProgressHandleDirective",
+        "drag/directives/handles.directive.ts",
+        "ganttProgressHandle",
+        "progress-handle",
+    ],
+    [
+        "GanttDragPreviewDirective",
+        "drag/directives/drag-preview.directive.ts",
+        "ganttDragPreview",
+        "drag-preview",
+    ],
+    [
+        "GanttLinkHandleDirective",
+        "linking/directives/link-handle.directive.ts",
+        "ganttLinkHandle",
+        "link-handle",
+    ],
+    [
+        "GanttLinkPreviewDirective",
+        "linking/directives/link-preview.directive.ts",
+        "ganttLinkPreview",
+        "link-preview",
+    ],
+    [
+        "GanttDropIndicatorDirective",
+        "reorder/directives/drop-indicator.directive.ts",
+        "ganttDropIndicator",
+        "drop-indicator",
+    ],
+    [
+        "GanttBaselineDirective",
+        "baselines/directives/baseline.directive.ts",
+        "ganttBaseline",
+        "baseline",
+    ],
+] as const;
+
+/** The inputs and outputs a directive's class declares (`readonly x = input(…)`, `output<…>()`). */
+function bindingsOf(source: string, directive: string): string[] {
+    const start = source.indexOf(`export class ${directive}`);
+    expect(start, directive).toBeGreaterThanOrEqual(0);
+    const next = source.indexOf("\nexport ", start + 1);
+    const body = source.slice(start, next < 0 ? undefined : next);
+    return [...body.matchAll(/^ {4}readonly (\w+) = (?:input|output)\b/gm)].map(
+        (match) => match[1] ?? "",
+    );
+}
+
+/** The page of an export of the Angular main entry. */
+function ngPageOf(name: string): string {
+    if (/^(inject|create)[A-Z]/.test(name)) return "hooks";
+    if (/^(InjectGantt|GanttHandle|GanttRef)/.test(name)) return "hooks";
+    if (name === "GANTT") return "root";
+    const directive = NG_DIRECTIVES.find(([cls]) => cls === name);
+    if (directive) return directive[3];
+    if (/^RowsItem/.test(name)) return "rows";
+    if (/^ScaleItem/.test(name)) return "scale";
+    if (/^ScaleRowItem/.test(name)) return "scale-row";
+    if (/^LinksItem/.test(name)) return "links";
+    return pageOf(name);
+}
+
+describe("the Angular reference", () => {
+    it("re-exports the core, and has a directive for every part of the Gantt namespace", () => {
+        expect(ngIndex).toMatch(/^export \* from "@fragiola\/gantt";$/m);
+        const names = exportedBy(ngIndex);
+        for (const part of Object.keys(PART_NAMES)) {
+            expect(names, part).toContain(`Gantt${part}Directive`);
+        }
+    });
+
+    it("mentions every named export on its page", () => {
+        const names = namedExports(ngIndex).map((entry) => entry.name);
+        expect(names.length).toBeGreaterThan(40);
+        const missing = names.filter((name) => {
+            const slug = ngPageOf(name);
+            return slug === "" || !mentions(ngPage(slug), name);
+        });
+        expect(missing, "Angular exports not on their page").toEqual([]);
+    });
+
+    it("names every directive and its selector on its part's page, its inputs and outputs in its ## Props", () => {
+        let checked = 0;
+        for (const [name, file, attribute, slug] of NG_DIRECTIVES) {
+            const mdx = ngPage(slug);
+            expect(mentions(mdx, name), `${name} on api/${slug}.mdx`).toBe(
+                true,
+            );
+            expect(mdx, `${attribute} on api/${slug}.mdx`).toContain(attribute);
+            expect(mdx, `api/${slug}.mdx has an Angular snippet`).toMatch(
+                /^```(ts|html)/m,
+            );
+            if (name === "GanttRootDirective") continue;
+            // its ## Props (the link preview, with no props of its own: its Angular usage)
+            const rows = new Set([
+                ...tableRowNames(section(mdx, "Props") ?? ""),
+                ...(slug === "link-preview" ? tableRowNames(mdx) : []),
+            ]);
+            for (const binding of [
+                attribute,
+                ...bindingsOf(read(join(NG, file)), name),
+            ]) {
+                checked++;
+                expect(
+                    rows.has(binding),
+                    `${name}.${binding} in api/${slug}.mdx's ## Props`,
+                ).toBe(true);
+            }
+        }
+        expect(checked).toBeGreaterThan(25);
+    });
+
+    it("documents the root's inputs and outputs and its selection's [(selected)] on the root page", () => {
+        const root = read(join(NG, "src/root/root.directive.ts"));
+        const rows = tableRowNames(section(ngPage("root"), "Props") ?? "");
+        const bindings = bindingsOf(root, "GanttRootDirective");
+        expect(bindings.length).toBeGreaterThan(12);
+        for (const binding of bindings) {
+            expect(rows.has(binding), `GanttRootDirective.${binding}`).toBe(
+                true,
+            );
+        }
+        const selection = tableRowNames(
+            section(ngPage("root"), "Selection props") ?? "",
+        );
+        expect([...selection].sort()).toEqual(
+            bindingsOf(
+                read(
+                    join(
+                        NG,
+                        "selection/directives/selection-root.directive.ts",
+                    ),
+                ),
+                "GanttSelectionRootDirective",
+            ).sort(),
+        );
+    });
+
+    it("gives every injection function its Angular block on the hooks page", () => {
+        const mdx = read(join(API, "hooks.mdx"));
+        const functions = namedExports(ngIndex).filter((entry) =>
+            /^(inject|create)[A-Z]/.test(entry.name),
+        );
+        expect(functions.length).toBeGreaterThan(8);
+        const angular = viewOf(mdx, "angular");
+        for (const { name } of functions) {
+            expect(mentions(angular, name), `${name} on api/hooks.mdx`).toBe(
+                true,
+            );
+        }
+        expect(
+            mdx.match(/^<Framework name="angular">$/gm)?.length ?? 0,
+        ).toBeGreaterThanOrEqual(9);
+    });
+});
+
+describe("the Angular feature entries", () => {
+    it("re-export the core's feature entry", () => {
+        for (const [entry] of FEATURE_ENTRIES) {
+            expect(read(join(NG, entry, "public-api.ts"))).toMatch(
+                new RegExp(
+                    `^export \\* from "@fragiola/gantt/${entry}";$`,
+                    "m",
+                ),
+            );
+        }
+    });
+
+    it("name every feature directive's entry on its page", () => {
+        for (const [name, file, , slug] of NG_DIRECTIVES) {
+            const entry = file.split("/")[0] ?? "";
+            if (entry === "src") continue;
+            expect(
+                ngPage(slug),
+                `api/${slug}.mdx names ${name}'s entry`,
+            ).toContain(`@fragiola/gantt-angular/${entry}`);
+        }
+    });
+
+    it("mention every export of the Angular feature entries on an API page", () => {
+        const pages = readdirSync(API)
+            .filter((file) => file.endsWith(".mdx"))
+            .map((file) => ngPage(file.replace(/\.mdx$/, "")));
+        const names = FEATURE_ENTRIES.flatMap(([entry]) =>
+            namedExports(read(join(NG, entry, "public-api.ts"))),
+        ).map((entry) => entry.name);
+        const missing = names.filter(
+            (name) => !pages.some((mdx) => mentions(mdx, name)),
+        );
+        expect(missing, "Angular feature exports no API page mentions").toEqual(
+            [],
+        );
+    });
+});
+
 describe("the frameworks", () => {
-    it("give every React block its Vue variant, right after it", () => {
+    it("give every React block its Vue and its Angular variants, right after it", () => {
         const offenders: string[] = [];
         for (const [path, mdx] of PAGES) {
             const order = [...mdx.matchAll(/^<Framework name="(\w+)">$/gm)].map(
                 (match) => match[1] ?? "",
             );
-            for (let at = 0; at < order.length; at += 2) {
-                if (order.slice(at, at + 2).join(",") !== "react,vue") {
+            for (let at = 0; at < order.length; at += 3) {
+                if (order.slice(at, at + 3).join(",") !== "react,vue,angular") {
                     offenders.push(
-                        `${path}: ${order.slice(at, at + 2).join(",")}`,
+                        `${path}: ${order.slice(at, at + 3).join(",")}`,
                     );
                     break;
                 }
@@ -992,7 +1280,7 @@ describe("the frameworks", () => {
         }
     });
 
-    it("write tsx only for React and vue only for Vue", () => {
+    it("write tsx only for React, vue only for Vue, and neither for Angular", () => {
         const offenders: string[] = [];
         for (const [path, mdx] of PAGES) {
             for (const block of codeBlocks(viewOf(mdx, "vue"))) {
@@ -1005,6 +1293,21 @@ describe("the frameworks", () => {
                 offenders.push(`${path}: a tsx block the Vue reader sees`);
             if (/^```vue/m.test(viewOf(mdx, "react")))
                 offenders.push(`${path}: a vue block the React reader sees`);
+            const angular = viewOf(mdx, "angular");
+            if (/^```(tsx|vue)/m.test(angular))
+                offenders.push(
+                    `${path}: a tsx or vue block the Angular reader sees`,
+                );
+            for (const block of codeBlocks(angular)) {
+                if (
+                    /from "react"|from "vue"|@fragiola\/gantt-(react|vue)|className=|v-slot/.test(
+                        block,
+                    )
+                )
+                    offenders.push(
+                        `${path} (angular): ${block.split("\n")[0]}`,
+                    );
+            }
         }
         expect(offenders).toEqual([]);
     });
@@ -1021,6 +1324,7 @@ describe("the frameworks", () => {
                 const named = [
                     "@fragiola/gantt-react",
                     "@fragiola/gantt-vue",
+                    "@fragiola/gantt-angular",
                 ].filter((adapter) => code.includes(adapter));
                 if (named.length === 1) {
                     offenders.push(`${path}: ${code.split("\n")[0]}`);
@@ -1030,10 +1334,14 @@ describe("the frameworks", () => {
         expect(offenders).toEqual([]);
     });
 
-    it("show the Vue package's install on the installation page", () => {
+    it("show the Vue and the Angular package's install on the installation page", () => {
         const mdx = docsPage("getting-started/installation");
         expect(viewOf(mdx, "vue")).toContain("@fragiola/gantt-vue");
         expect(viewOf(mdx, "vue")).not.toContain("@fragiola/gantt-react");
+        expect(viewOf(mdx, "angular")).toContain(
+            "npm install @fragiola/gantt-angular",
+        );
+        expect(viewOf(mdx, "angular")).not.toContain("@fragiola/gantt-react");
     });
 });
 
@@ -1047,6 +1355,10 @@ describe("the code blocks", () => {
             "@fragiola/gantt-vue",
             new Set([...coreMain, ...exportedBy(vueIndex)]),
         ],
+        [
+            "@fragiola/gantt-angular",
+            new Set([...coreMain, ...exportedBy(ngIndex)]),
+        ],
         ...FEATURE_ENTRIES.flatMap(([entry]) => {
             const coreNames = exportedBy(
                 read(join(CORE_SRC, entry, "index.ts")),
@@ -1055,6 +1367,7 @@ describe("the code blocks", () => {
                 read(join(REACT_SRC, entry, "index.ts")),
             );
             const vueNames = exportedBy(read(join(VUE_SRC, entry, "index.ts")));
+            const ngNames = exportedBy(read(join(NG, entry, "public-api.ts")));
             return [
                 [`@fragiola/gantt/${entry}`, new Set(coreNames)],
                 [
@@ -1064,6 +1377,10 @@ describe("the code blocks", () => {
                 [
                     `@fragiola/gantt-vue/${entry}`,
                     new Set([...coreNames, ...vueNames]),
+                ],
+                [
+                    `@fragiola/gantt-angular/${entry}`,
+                    new Set([...coreNames, ...ngNames]),
                 ],
             ] as [string, Set<string>][];
         }),
@@ -1154,6 +1471,16 @@ describe("the concept pages", () => {
             expect(vue, path).not.toContain("useCallback");
             expect(vue, path).toMatch(/\bstable\b/);
             expect(vue, path).toContain("$stable: true");
+        }
+    });
+
+    it("explain when an Angular view renders again: a view of its own per entity, signals, and the containing template's check", () => {
+        for (const path of ["concepts/composition", "concepts/performance"]) {
+            const angular = viewOf(docsPage(path), "angular");
+            expect(angular, path).not.toContain("useCallback");
+            expect(angular, path).toContain("view of its own");
+            expect(angular, path).toMatch(/\bsignals?\b/);
+            expect(angular, path).toMatch(/writes nothing/);
         }
     });
 

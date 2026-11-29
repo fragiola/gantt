@@ -5,7 +5,8 @@ description: Style the chart with a stylesheet keyed off data-gantt-part and the
 
 The parts render no class name of their own. Select them by their part and their state, or give
 them a `className` (a value, or a function of the part's state; in Vue, a plain `class`, and the
-state from a slot).
+state from a slot; in Angular, your element's own `class`, and the state from the directive's
+`state()`).
 
 <Example id="summaries-and-milestones" />
 
@@ -77,6 +78,17 @@ default slot's scope, or `#render`'s `state`):
         </template>
     </Gantt.Bar>
 </template>
+```
+
+</Framework>
+
+<Framework name="angular">
+
+The class is your element's: a class that depends on the state comes from the directive's
+`state()` (`#row="ganttRow"`) or a structural part's `let-` (the bar's state):
+
+```html
+<div *ganttBar="let bar" class="bar" [class.summary]="bar.summary" [class.milestone]="bar.milestone"></div>
 ```
 
 </Framework>

@@ -3,12 +3,12 @@ title: Gantt.Scale
 description: "The time scale's header: a rowgroup sticky at the block start, which calls your children function once per scale row, top first."
 ---
 
-`Gantt.Scale` is the header of the timeline: the scale's rows, as the treegrid's header rows. It renders a `div` (`role="rowgroup"`) and calls your children function (in Vue, its default slot) once per row of `settings.scales` (or the zoom level's).
+`Gantt.Scale` is the header of the timeline: the scale's rows, as the treegrid's header rows. It renders a `div` (`role="rowgroup"`) and calls your children function (in Vue, its default slot; in Angular, its `ng-template`) once per row of `settings.scales` (or the zoom level's).
 
 ## Behaviour
 
 - It is `position: sticky` at the block start, above the rows (structural style), and at least as wide as the root.
-- Its children function (in Vue, its default slot: `v-slot="{ unit, index }"`) receives the scale row (`{ unit, step }`) and its index, and runs again only when the scales change or you pass another function.
+- Its children function (in Vue, its default slot: `v-slot="{ unit, index }"`; in Angular, `<ng-template ganttScaleItem let-unit let-index="index">`) receives the scale row (`{ unit, step }`) and its index, and runs again only when the scales change or you pass another function.
 - The engine measures its block size: the rows' window starts under it.
 
 It renders `data-gantt-part="scale"`.
@@ -43,6 +43,22 @@ function scaleRow(_row: ScaleRow, index: number) {
 
 </Framework>
 
+<Framework name="angular">
+
+```html
+<div ganttScale class="scale">
+    <ng-template ganttScaleItem let-index="index">
+        <div [ganttScaleRow]="index">
+            <ng-template ganttScaleRowItem let-cell>
+                <div [ganttScaleCell]="cell"></div>
+            </ng-template>
+        </div>
+    </ng-template>
+</div>
+```
+
+</Framework>
+
 ## Props
 
 `ScaleProps`; it also takes the [common props](/docs/api/root#common-props).
@@ -65,9 +81,20 @@ function scaleRow(_row: ScaleRow, index: number) {
 
 </Framework>
 
+<Framework name="angular">
+
+`GanttScaleDirective`, selector `[ganttScale]`, `exportAs` `ganttScale` (`state()`, a `ScaleState`); `GanttScaleItemDirective`, selector `ng-template[ganttScaleItem]`, inside it:
+
+| input, output or template | type | description |
+| --- | --- | --- |
+| `ganttScale` | the attribute | the scale header (`role="rowgroup"`), sticky at the block start; its `ganttScaleItem` template inside |
+| `ganttScaleItem` | `ScaleItemContext`: `{ $implicit: ScaleRow, unit: ScaleRow, index: number }` | renders one scale row (a `[ganttScaleRow]`), top first: `let-unit let-index="index"` |
+
+</Framework>
+
 ## State
 
-`ScaleState`: what its `className`, `style` and `render` functions (React) and its slots (Vue) receive.
+`ScaleState`: what its `className`, `style` and `render` functions (React), its slots (Vue) and its directive's `state()` (Angular) receive.
 
 | field | type | description |
 | --- | --- | --- |

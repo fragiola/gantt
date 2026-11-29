@@ -42,6 +42,29 @@ const features = [selection(), drag(), zoom()] as const;
 
 </Framework>
 
+<Framework name="angular">
+
+```ts
+import { Component } from "@angular/core";
+import { GANTT } from "@fragiola/gantt-angular";
+import { drag } from "@fragiola/gantt-angular/drag";
+import { selection } from "@fragiola/gantt-angular/selection";
+import { zoom } from "@fragiola/gantt-angular/zoom";
+import { plan } from "./plan";
+
+@Component({
+    selector: "app-plan",
+    imports: [GANTT],
+    template: `<div ganttRoot [defaultDocument]="plan" [features]="features" aria-label="Plan"></div>`,
+})
+export class Plan {
+    readonly plan = plan;
+    readonly features = [selection(), drag(), zoom()] as const;
+}
+```
+
+</Framework>
+
 | factory | what it does |
 | --- | --- |
 | `selection()` | single or multiple selection: click, Ctrl/Cmd+click, Shift+click, Space, Shift+arrows |
@@ -61,7 +84,8 @@ The options of each and the names it owns are on [Features](/docs/api/features).
 A model's verbs are typed by its features: `model.run("zoom.in", {})` is a type error without
 `zoom()`, and so is `engine.get("drag-preview")` without `drag()` and the root's `selected` prop
 (Vue's `v-model:selected`) without `selection()`. In Vue, a template takes these types from
-`typedGantt<Types, typeof features>()`. At run time an uninstalled feature's command is `not_found`,
+`typedGantt<Types, typeof features>()`; in Angular, from the model given to `[ganttRoot]`, and
+`[(selected)]` compiles only where the selection entry's directive is imported. At run time an uninstalled feature's command is `not_found`,
 naming it, and its field in a document (a task's `baseline`, a link's `lag`) is a validation issue,
 never dropped.
 

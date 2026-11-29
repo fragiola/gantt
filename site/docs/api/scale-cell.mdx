@@ -43,6 +43,17 @@ function scaleCell(cell: ScaleCell) {
 
 </Framework>
 
+<Framework name="angular">
+
+```html
+<!-- `.cell[data-today]` in your CSS; label(cell) joins `cell.parts` -->
+<ng-template ganttScaleRowItem let-cell>
+    <div [ganttScaleCell]="cell" class="cell">{{ label(cell) }}</div>
+</ng-template>
+```
+
+</Framework>
+
 ## Props
 
 `ScaleCellProps`; it also takes the [common props](/docs/api/root#common-props).
@@ -70,9 +81,21 @@ function scaleCell(cell: ScaleCell) {
 
 </Framework>
 
+<Framework name="angular">
+
+`GanttScaleCellDirective`, selector `[ganttScaleCell]`, `exportAs` `ganttScaleCell` (`state()`, a `ScaleCellState` or `undefined` until its input is set):
+
+| input, output or template | type | description |
+| --- | --- | --- |
+| `ganttScaleCell` | `ScaleCell` | the cell, from `ganttScaleRowItem`'s `let-cell`; required |
+
+`injectScaleCell()` gives the enclosing cell's state to a component inside it.
+
+</Framework>
+
 ## State
 
-`ScaleCellState`: what its `className`, `style` and `render` functions (React) and its slots (Vue) receive.
+`ScaleCellState`: what its `className`, `style` and `render` functions (React), its slots (Vue) and its directive's `state()` (Angular) receive.
 
 | field | type | description |
 | --- | --- | --- |

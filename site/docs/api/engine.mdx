@@ -40,6 +40,24 @@ const { engine } = useGantt();
 
 </Framework>
 
+<Framework name="angular">
+
+```ts title="jump.ts"
+import { Component } from "@angular/core";
+import { injectGantt } from "@fragiola/gantt-angular";
+
+// inside the root: <app-jump />
+@Component({
+    selector: "app-jump",
+    template: `<button type="button" (click)="gantt.engine().run('scroll-to', { taskId: 'build' })">Show the build</button>`,
+})
+export class Jump {
+    readonly gantt = injectGantt();
+}
+```
+
+</Framework>
+
 ## Members
 
 `GanttEngine<T, F>`:

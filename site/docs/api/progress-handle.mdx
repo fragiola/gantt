@@ -5,7 +5,7 @@ description: A part of a bar that drag() takes a press on to set the task's prog
 
 `ProgressHandle` is a `div` inside `Gantt.Bar`. A press and drag on it sets the progress from the pointer's place along the bar; the drop runs one `task.set-progress`.
 
-It comes from `@fragiola/gantt-react/drag` (in Vue, `@fragiola/gantt-vue/drag`), with `drag()`.
+It comes from `@fragiola/gantt-react/drag` (in Vue, `@fragiola/gantt-vue/drag`; in Angular, `@fragiola/gantt-angular/drag`), with `drag()`.
 
 ## Behaviour
 
@@ -51,6 +51,22 @@ import { ProgressHandle } from "@fragiola/gantt-vue/drag";
 
 </Framework>
 
+<Framework name="angular">
+
+```ts
+import { GanttProgressHandleDirective } from "@fragiola/gantt-angular/drag";
+
+// imports: [GANTT, GanttProgressHandleDirective]; the bar's state places the handle at the progress
+const template = `
+    <div *ganttBar="let bar">
+        <div ganttProgress></div>
+        <div ganttProgressHandle class="progress-handle" [style.inset-inline-start.%]="bar.progress * 100"></div>
+    </div>
+`;
+```
+
+</Framework>
+
 ## Props
 
 `ProgressHandleProps`; it also takes the [common props](/docs/api/root#common-props).
@@ -70,6 +86,16 @@ import { ProgressHandle } from "@fragiola/gantt-vue/drag";
 | slot | scope | description |
 | --- | --- | --- |
 | `#default` | `ProgressHandleState` | a grip of yours |
+
+</Framework>
+
+<Framework name="angular">
+
+`GanttProgressHandleDirective` (`@fragiola/gantt-angular/drag`), selector `[ganttProgressHandle]`, `exportAs` `ganttProgressHandle`; it takes no input:
+
+| input, output or template | type | description |
+| --- | --- | --- |
+| `ganttProgressHandle` | the attribute | marks your grip as the bar's progress handle |
 
 </Framework>
 

@@ -3,7 +3,7 @@ title: Baselines
 description: Keep each task's planned span as a baseline and draw it under the bar, to see how the plan moved since it was set.
 ---
 
-`baselines()` (`@fragiola/gantt-react/baselines`, `@fragiola/gantt-vue/baselines`) adds a task
+`baselines()` (`@fragiola/gantt-react/baselines`, `@fragiola/gantt-vue/baselines`, `@fragiola/gantt-angular/baselines`) adds a task
 field, `baseline: { start, end }`, two commands, and the `Baseline` part.
 
 <Example id="baselines" />
@@ -52,6 +52,41 @@ const features = [baselines()] as const;
         </Gantt.Rows>
     </Gantt.Root>
 </template>
+```
+
+</Framework>
+
+<Framework name="angular">
+
+```ts
+import { Component } from "@angular/core";
+import { GANTT } from "@fragiola/gantt-angular";
+import { baselines, GanttBaselineDirective } from "@fragiola/gantt-angular/baselines";
+import { plan } from "./plan";
+
+@Component({
+    selector: "app-baselines",
+    imports: [GANTT, GanttBaselineDirective],
+    template: `
+        <div ganttRoot [defaultDocument]="plan" [features]="features" aria-label="Plan">
+            <div ganttRows>
+                <ng-template ganttRowsItem let-task>
+                    <div ganttRow>
+                        <div ganttCell>{{ task.id }}</div>
+                        <div ganttTimelineCell>
+                            <div *ganttBaseline class="baseline"></div>
+                            <div *ganttBar class="bar"></div>
+                        </div>
+                    </div>
+                </ng-template>
+            </div>
+        </div>
+    `,
+})
+export class Baselines {
+    readonly plan = plan;
+    readonly features = [baselines()] as const;
+}
 ```
 
 </Framework>

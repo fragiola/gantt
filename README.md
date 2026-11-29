@@ -13,7 +13,8 @@ dependencies, opt-in features, virtualised rows and time axis.
 | --- | --- |
 | `@fragiola/gantt` | the framework-free core: the document, the model and its commands, the time scale, the layout, the engine and the opt-in features (`/selection`, `/drag`, `/linking`, `/zoom`, `/working-time`, `/scheduling`, `/critical-path`, `/baselines`, `/reorder`) |
 | `@fragiola/gantt-react` | the `Gantt.*` primitives and their hooks for React, one entry per feature with its parts, and the whole core re-exported |
-| `@fragiola/gantt-vue`, `-angular` | the `Gantt.*` primitives, from their Epics |
+| `@fragiola/gantt-vue` | the `Gantt.*` components and their composables for Vue 3, `typedGantt`, one entry per feature with its parts, and the whole core re-exported |
+| `@fragiola/gantt-angular` | the Gantt directives (standalone, zoneless) and their injection functions for Angular, one secondary entry per feature with its directives, and the whole core re-exported |
 
 The library is documented on [fragiola.com/gantt](https://fragiola.com/gantt) once it is ready; it
 is not published on npm yet.

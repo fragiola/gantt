@@ -17,7 +17,12 @@
 // - the Vue tarball installs in a scratch Vite + Vue app of single-file components (the core's
 //   tarball standing in for its dependency), which imports every entry, renders a chart of every
 //   primitive and feature part through `typedGantt` (a registry, `v-model:selected`, the scoped
-//   slots), is checked by vue-tsc on TypeScript 6 (the published declarations included) and builds.
+//   slots), is checked by vue-tsc on TypeScript 6 (the published declarations included) and builds;
+// - the Angular tarball installs in a scratch zoneless Vite + Angular app of standalone components
+//   (@analogjs/vite-plugin-angular; the core's tarball standing in for its dependency), which
+//   imports every entry, renders a chart of every directive (the typed root, `[(selected)]`, the
+//   templates' contexts, every feature's directives), is checked by ngc with strict templates on
+//   TypeScript 6 (the published declarations included) and builds.
 //
 // A package other than these fails until its Epic lists it here with its smoke app.
 import { execFileSync } from "node:child_process";
@@ -110,7 +115,7 @@ export function featureExportProblems(
 /** The packages/ directories this check does not know yet (an adapter before its smoke app). */
 export function unlistedPackages(dirs: readonly string[]): string[] {
     return dirs.filter(
-        (dir) => dir !== "core" && dir !== "react" && dir !== "vue",
+        (dir) => !["core", "react", "vue", "angular"].includes(dir),
     );
 }
 
@@ -565,6 +570,225 @@ function vueSmoke(core: string, vue: string): void {
     }
 }
 
+/**
+ * The Angular smoke app: a standalone component bootstrapped zoneless, everything from the Angular
+ * package (the core included), every directive of the main entry and of every feature entry.
+ */
+export function angularSmokeMain(): string {
+    const imports = FEATURES.map(
+        ({ subpath, factory }) =>
+            `import { ${factory} } from "@fragiola/gantt-angular/${subpath}";`,
+    );
+    return `${imports.join("\n")}
+import { Component, provideZonelessChangeDetection, signal } from "@angular/core";
+import { bootstrapApplication } from "@angular/platform-browser";
+import { createGanttModel, GANTT, type GanttTypes, injectGanttRef, injectGanttValue } from "@fragiola/gantt-angular";
+import { GanttBaselineDirective } from "@fragiola/gantt-angular/baselines";
+import {
+    GanttDragPreviewDirective,
+    GanttProgressHandleDirective,
+    GanttResizeHandleDirective,
+} from "@fragiola/gantt-angular/drag";
+import { GanttLinkHandleDirective, GanttLinkPreviewDirective } from "@fragiola/gantt-angular/linking";
+import { GanttDropIndicatorDirective } from "@fragiola/gantt-angular/reorder";
+import { GanttSelectionRootDirective } from "@fragiola/gantt-angular/selection";
+
+interface Types extends GanttTypes {
+    readonly kinds: { phase: { owner: string } };
+}
+
+const features = [${FEATURES.map(({ factory }) => `${factory}()`).join(", ")}] as const;
+
+@Component({
+    selector: "app-level",
+    template: "<output>{{ level() }}</output>",
+})
+class Level {
+    readonly level = injectGanttValue<number, Types, typeof features>(
+        (model) => model.get("zoom-level").level,
+    );
+}
+
+@Component({
+    selector: "app-root",
+    imports: [
+        GANTT,
+        Level,
+        GanttBaselineDirective,
+        GanttDragPreviewDirective,
+        GanttProgressHandleDirective,
+        GanttResizeHandleDirective,
+        GanttLinkHandleDirective,
+        GanttLinkPreviewDirective,
+        GanttDropIndicatorDirective,
+        GanttSelectionRootDirective,
+    ],
+    template: \`
+        <div [ganttRoot]="model" [ganttRef]="gantt" [(selected)]="selected" columns="1" aria-label="Smoke" style="height: 300px" (taskClick)="clicked($event.taskId)">
+            <div ganttScale>
+                <ng-template ganttScaleItem let-index="index">
+                    <div [ganttScaleRow]="index">
+                        <ng-template ganttScaleRowItem let-cell><div [ganttScaleCell]="cell">{{ cell.unit }}</div></ng-template>
+                    </div>
+                </ng-template>
+            </div>
+            <div ganttRows>
+                <ng-template ganttRowsItem let-task>
+                    <div ganttRow>
+                        <div ganttCell><span ganttToggle></span>{{ task.id }}</div>
+                        <div ganttTimelineCell>
+                            <div *ganttBaseline></div>
+                            <div *ganttBar="let bar" [style.opacity]="bar.progress">
+                                <div ganttProgress></div>
+                                <div [ganttResizeHandle]="'end'"></div>
+                                <div ganttProgressHandle></div>
+                                <div [ganttLinkHandle]="'finish'"></div>
+                            </div>
+                        </div>
+                    </div>
+                </ng-template>
+            </div>
+            <svg ganttLinks>
+                <ng-template ganttLinksItem let-linkId><svg:path [ganttLink]="linkId" /></ng-template>
+            </svg>
+            <div *ganttDragPreview="let preview">{{ preview.preview.start }}</div>
+            <svg:path *ganttLinkPreview />
+            <div *ganttDropIndicator></div>
+            <app-level />
+        </div>
+    \`,
+})
+class App {
+    readonly model = createGanttModel<Types, typeof features>(
+        {
+            version: 1,
+            tasks: [
+                { id: "a", type: "task", start: "2026-12-01", end: "2026-12-03", kind: "phase", data: { owner: "ana" } },
+                { id: "b", type: "task", start: "2026-12-03", end: "2026-12-04", kind: "phase" },
+            ],
+            links: [{ id: "l", fromTaskId: "a", toTaskId: "b", type: "finish-to-start" }],
+        },
+        { features },
+    );
+    readonly gantt = injectGanttRef<Types, typeof features>();
+    readonly selected = signal<readonly string[]>([]);
+    clicked(taskId: string): void {
+        this.gantt.current?.model.run("selection.set", { taskIds: [taskId] });
+    }
+}
+
+bootstrapApplication(App, {
+    providers: [provideZonelessChangeDetection()],
+}).catch((error: unknown) => console.error(error));
+`;
+}
+
+/** The Angular smoke app's pins: the Angular package's own. */
+function angularPins(): Record<string, string> {
+    return (
+        JSON.parse(
+            readFileSync(join(root, "packages/angular/package.json"), "utf8"),
+        ) as { devDependencies: Record<string, string> }
+    ).devDependencies;
+}
+
+/**
+ * Installs the Angular tarball in a scratch zoneless Vite + Angular app, checks it with ngc
+ * (strict templates, TypeScript 6: the Angular compiler's) and builds it.
+ */
+function angularSmoke(core: string, angular: string): void {
+    const app = mkdtempSync(join(tmpdir(), "gantt-smoke-angular-"));
+    const pin = angularPins();
+    const version = (name: string) => pin[name] as string;
+    try {
+        const manifest = {
+            name: "gantt-smoke-angular",
+            private: true,
+            type: "module",
+            dependencies: {
+                "@angular/common": version("@angular/common"),
+                "@angular/compiler": version("@angular/compiler"),
+                "@angular/core": version("@angular/core"),
+                "@angular/platform-browser": version(
+                    "@angular/platform-browser",
+                ),
+                "@fragiola/gantt-angular": `file:${angular}`,
+                rxjs: version("rxjs"),
+            },
+            devDependencies: {
+                "@analogjs/vite-plugin-angular": version(
+                    "@analogjs/vite-plugin-angular",
+                ),
+                "@angular/build": version("@angular/build"),
+                "@angular/compiler-cli": version("@angular/compiler-cli"),
+                typescript: version("typescript"),
+                vite: version("vite"),
+            },
+        };
+        writeFileSync(join(app, "package.json"), JSON.stringify(manifest));
+        // the core tarball for the version the Angular tarball pins; the Analog plugin's TypeScript
+        // is the app's (6.0), and @angular/build's native helpers keep their prebuilt binaries
+        writeFileSync(
+            join(app, "pnpm-workspace.yaml"),
+            [
+                "overrides:",
+                `  "@fragiola/gantt": "file:${core}"`,
+                "packageExtensions:",
+                '  "@analogjs/vite-plugin-angular":',
+                "    peerDependencies:",
+                '      typescript: "*"',
+                "allowBuilds:",
+                "  esbuild: true",
+                '  "@parcel/watcher": false',
+                "  lmdb: false",
+                "  msgpackr-extract: false",
+                "",
+            ].join("\n"),
+        );
+        writeFileSync(
+            join(app, "vite.config.js"),
+            'import angular from "@analogjs/vite-plugin-angular";\nimport { defineConfig } from "vite";\n\nexport default defineConfig({ plugins: [angular({ tsconfig: "tsconfig.json" })] });\n',
+        );
+        writeFileSync(
+            join(app, "index.html"),
+            '<!doctype html>\n<html lang="en">\n<body>\n<app-root></app-root>\n<script type="module" src="/src/main.ts"></script>\n</body>\n</html>\n',
+        );
+        // strict, strict templates, with the published declarations checked too (no skipLibCheck)
+        writeFileSync(
+            join(app, "tsconfig.json"),
+            JSON.stringify({
+                compilerOptions: {
+                    target: "ES2022",
+                    lib: ["ES2022", "DOM", "DOM.Iterable"],
+                    module: "ESNext",
+                    moduleResolution: "bundler",
+                    strict: true,
+                    noUncheckedIndexedAccess: true,
+                    verbatimModuleSyntax: true,
+                    useDefineForClassFields: false,
+                    types: [],
+                },
+                angularCompilerOptions: {
+                    strictTemplates: true,
+                    strictInjectionParameters: true,
+                    strictInputAccessModifiers: true,
+                },
+                include: ["src"],
+            }),
+        );
+        mkdirSync(join(app, "src"));
+        writeFileSync(join(app, "src/main.ts"), angularSmokeMain());
+        run("pnpm", ["install", "--no-frozen-lockfile"], app);
+        run("pnpm", ["exec", "ngc", "-p", "tsconfig.json", "--noEmit"], app);
+        run("pnpm", ["exec", "vite", "build", "--logLevel", "warn"], app);
+        console.log(
+            "check-package: angular: the smoke app typechecks and builds",
+        );
+    } finally {
+        rmSync(app, { recursive: true, force: true, maxRetries: 5 });
+    }
+}
+
 function main() {
     const packs = mkdtempSync(join(tmpdir(), "gantt-pack-"));
     try {
@@ -578,10 +802,12 @@ function main() {
         const core = pack("core", packs);
         const react = pack("react", packs);
         const vue = pack("vue", packs);
+        const angular = pack("angular", packs);
         const problems = [
             ...lint("core", core),
             ...lint("react", react),
             ...lint("vue", vue),
+            ...lint("angular", angular),
         ];
         if (problems.length > 0) {
             throw new Error(
@@ -591,6 +817,7 @@ function main() {
         coreSmoke(core);
         reactSmoke(core, react);
         vueSmoke(core, vue);
+        angularSmoke(core, angular);
         console.log("check-package: every package can be published");
     } finally {
         rmSync(packs, { recursive: true, force: true, maxRetries: 5 });

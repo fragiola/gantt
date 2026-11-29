@@ -1,6 +1,6 @@
 ---
 title: Installation
-description: Install the React or the Vue package, which brings the core with it, and import each opt-in feature from its own entry so it costs nothing unused.
+description: Install the React, Vue or Angular package, which brings the core with it, and import each opt-in feature from its own entry so it costs nothing unused.
 ---
 
 ## The package
@@ -27,6 +27,18 @@ npm install @fragiola/gantt-vue
 
 Vue 3.5 is its peer dependency. The primitives are render functions: no compiler plugin is
 needed beyond your app's own.
+
+</Framework>
+
+<Framework name="angular">
+
+```bash
+npm install @fragiola/gantt-angular
+```
+
+`@angular/core` 22 is its peer dependency. The directives are standalone and zoneless (no
+`zone.js`); an app bootstrapped with `provideZonelessChangeDetection()` (Angular's default) needs
+nothing more.
 
 </Framework>
 
@@ -88,6 +100,32 @@ const features = [drag(), linking()] as const;
 
 </Framework>
 
+<Framework name="angular">
+
+| entry | factory | directives it adds |
+| --- | --- | --- |
+| `@fragiola/gantt-angular/selection` | `selection()` | `GanttSelectionRootDirective` (`[(selected)]` on the root) |
+| `@fragiola/gantt-angular/drag` | `drag()` | `GanttResizeHandleDirective`, `GanttProgressHandleDirective`, `GanttDragPreviewDirective` |
+| `@fragiola/gantt-angular/linking` | `linking()` | `GanttLinkHandleDirective`, `GanttLinkPreviewDirective` |
+| `@fragiola/gantt-angular/zoom` | `zoom()` | |
+| `@fragiola/gantt-angular/working-time` | `workingTime()` | |
+| `@fragiola/gantt-angular/scheduling` | `scheduling()` | |
+| `@fragiola/gantt-angular/critical-path` | `criticalPath()` | |
+| `@fragiola/gantt-angular/baselines` | `baselines()` | `GanttBaselineDirective` |
+| `@fragiola/gantt-angular/reorder` | `reorder()` | `GanttDropIndicatorDirective` |
+
+```ts
+import { GANTT } from "@fragiola/gantt-angular";
+import { drag, GanttResizeHandleDirective } from "@fragiola/gantt-angular/drag";
+import { linking } from "@fragiola/gantt-angular/linking";
+
+// one list for the life of the model; the directives go in your component's `imports`
+const features = [drag(), linking()] as const;
+const imports = [GANTT, GanttResizeHandleDirective];
+```
+
+</Framework>
+
 A feature's commands, keys, document fields and root props compile only when it is installed,
 and at run time an uninstalled feature's command is `not_found`, naming the feature
 ([Features](/docs/concepts/features)).
@@ -98,11 +136,13 @@ The packages ship their declarations. Strict mode is recommended; with a registr
 the tasks' `data` is typed end to end (`createGanttModel<Types>()`,
 [The JSON document](/docs/api/json-document)). A Vue template cannot pass type arguments:
 `typedGantt<Types, typeof features>()` gives the `Gantt` components typed by both, checked by
-`vue-tsc`.
+`vue-tsc`. An Angular root is typed by the model you give it (`[ganttRoot]="model"`), and
+`ngc` with `strictTemplates` checks the templates' contexts.
 
 ## Styling
 
 Nothing to import: there is no stylesheet. Style the parts by their `data-gantt-part` and state
-attributes, or with `className` functions (in Vue, `class` and the slots' state)
+attributes, or with `className` functions (in Vue, `class` and the slots' state; in Angular, your
+element's `class` and the directive's `state()`)
 ([Styling with plain CSS](/docs/guides/styling-css),
 [Styling with Tailwind](/docs/guides/styling-tailwind)).

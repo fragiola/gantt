@@ -85,5 +85,45 @@ export function useUndoableModel(initial: GanttDocument) {
 
 </Framework>
 
+<Framework name="angular">
+
+```ts title="undoable-model.ts"
+import { effect, signal } from "@angular/core";
+import { createGanttModel, type GanttDocument, type GanttModel } from "@fragiola/gantt-angular";
+
+/** A model and its history of documents (call it in an injection context). */
+export function injectUndoableModel(initial: GanttDocument) {
+    // a signal of the model: pass `[ganttRoot]="model()"` to the root
+    const model = signal<GanttModel>(createGanttModel(initial));
+    const past: GanttDocument[] = [];
+    let future: GanttDocument[] = [];
+    effect((onCleanup) => {
+        const current = model();
+        let last = current.get("gantt-json");
+        onCleanup(
+            current.subscribe(() => {
+                past.push(last);
+                future = [];
+                last = current.get("gantt-json");
+            }),
+        );
+    });
+    const go = (from: GanttDocument[], to: GanttDocument[]) => {
+        const document = from.pop();
+        if (!document) return;
+        to.push(model().get("gantt-json"));
+        // another model makes another engine, which keeps the scroll position
+        model.set(createGanttModel(document));
+    };
+    return {
+        model: model.asReadonly(),
+        undo: () => go(past, future),
+        redo: () => go(future, past),
+    };
+}
+```
+
+</Framework>
+
 One commit is one step: a drop is one entry, a `batch` is one entry. A drag never commits
 mid-gesture, so a gesture is never several entries.

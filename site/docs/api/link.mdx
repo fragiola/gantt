@@ -9,7 +9,7 @@ description: "A dependency link's path inside the links' layer: an orthogonal pa
 
 - The route is orthogonal: it leaves the predecessor's finish going forward (its start going back) and enters the successor's start from before (its finish from after).
 - During a drag of one of its tasks it follows the preview (`dragging` in its state).
-- `data-link-id`, `data-link-type`, `data-critical` (`criticalPath()`); `pointer-events: auto` so a click on it is the root's `onLinkClick` (in Vue, `@link-click`).
+- `data-link-id`, `data-link-type`, `data-critical` (`criticalPath()`); `pointer-events: auto` so a click on it is the root's `onLinkClick` (in Vue, `@link-click`; in Angular, `(linkClick)`).
 - It renders nothing for a link whose tasks have no bars.
 
 It renders `data-gantt-part="link"`.
@@ -33,6 +33,17 @@ import { Gantt } from "@fragiola/gantt-react";
     <!-- `.link[data-critical]` in your CSS -->
     <Gantt.Link :link-id="linkId" class="link" marker-end="url(#arrow)" />
 </template>
+```
+
+</Framework>
+
+<Framework name="angular">
+
+```html
+<!-- `.link[data-critical]` in your CSS; `svg:`, as the template is inside the links' svg -->
+<ng-template ganttLinksItem let-linkId>
+    <svg:path [ganttLink]="linkId" class="link" marker-end="url(#arrow)" />
+</ng-template>
 ```
 
 </Framework>
@@ -64,9 +75,19 @@ import { Gantt } from "@fragiola/gantt-react";
 
 </Framework>
 
+<Framework name="angular">
+
+`GanttLinkDirective`, selector `[ganttLink]`, `exportAs` `ganttLink` (`#link="ganttLink"`, then `link.state()`, a `LinkState` or `undefined` while the link has no path):
+
+| input, output or template | type | description |
+| --- | --- | --- |
+| `ganttLink` | `string` | the link's id, from `ganttLinksItem`'s `let-linkId`; required |
+
+</Framework>
+
 ## State
 
-`LinkState`: what its `className`, `style` and `render` functions (React) and its slots (Vue) receive.
+`LinkState`: what its `className`, `style` and `render` functions (React), its slots (Vue) and its directive's `state()` (Angular) receive.
 
 | field | type | description |
 | --- | --- | --- |

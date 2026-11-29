@@ -3,7 +3,7 @@ title: Reorder and indent
 description: Drag a row by its list cell to move its whole branch before, after or inside another, or move and indent it with Alt and the arrow keys.
 ---
 
-`reorder()` (`@fragiola/gantt-react/reorder`, `@fragiola/gantt-vue/reorder`) moves a task with its
+`reorder()` (`@fragiola/gantt-react/reorder`, `@fragiola/gantt-vue/reorder`, `@fragiola/gantt-angular/reorder`) moves a task with its
 whole branch among its siblings, into a summary, or out of one.
 
 <Example id="reorder-and-indent" />
@@ -50,6 +50,35 @@ const features = [reorder()] as const;
         <DropIndicator class="drop-line" />
     </Gantt.Root>
 </template>
+```
+
+</Framework>
+
+<Framework name="angular">
+
+```ts
+import { Component } from "@angular/core";
+import { GANTT } from "@fragiola/gantt-angular";
+import { GanttDropIndicatorDirective, reorder } from "@fragiola/gantt-angular/reorder";
+import { plan } from "./plan";
+
+@Component({
+    selector: "app-reorder",
+    imports: [GANTT, GanttDropIndicatorDirective],
+    template: `
+        <div ganttRoot [defaultDocument]="plan" [features]="features" aria-label="Plan">
+            <div ganttRows>
+                <ng-template ganttRowsItem let-task><!-- a [ganttRow] of the task --></ng-template>
+            </div>
+            <!-- once, inside the root: its view moves into the rows' layer -->
+            <div *ganttDropIndicator class="drop-line"></div>
+        </div>
+    `,
+})
+export class Reorder {
+    readonly plan = plan;
+    readonly features = [reorder()] as const;
+}
 ```
 
 </Framework>

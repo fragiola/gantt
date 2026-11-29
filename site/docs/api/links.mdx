@@ -3,14 +3,14 @@ title: Gantt.Links
 description: "The links' layer: one SVG over the rows, as wide as the axis, rendering only the links whose rows meet the window and calling your function per link."
 ---
 
-`Gantt.Links` renders one `svg` over the rows and calls your children function (in Vue, its default slot) once per visible link id. Place it inside `Gantt.Root`, after `Gantt.Rows`.
+`Gantt.Links` renders one `svg` over the rows and calls your children function (in Vue, its default slot; in Angular, its `ng-template`) once per visible link id. Place it inside `Gantt.Root`, after `Gantt.Rows`.
 
 ## Behaviour
 
 - It is absolutely placed under the scale and after the list (both measured), as wide as the axis and as tall as the rows; `pointer-events: none` on the layer, a link is hit-tested itself.
 - Only the links whose rows meet the window are rendered (an interval index culls the rest).
 - Paths are logical points: in a right-to-left page the engine mirrors the layer with its own `transform`, which the framework never writes.
-- It is `aria-hidden`: the links are data your app tells. Add `<defs>` (an arrow marker) through `render` (in Vue, the `#render` slot).
+- It is `aria-hidden`: the links are data your app tells. Add `<defs>` (an arrow marker) through `render` (in Vue, the `#render` slot; in Angular, the layer is your own `svg`).
 
 It renders `data-gantt-part="links"`.
 
@@ -68,6 +68,24 @@ function link(linkId: string) {
 
 </Framework>
 
+<Framework name="angular">
+
+```html
+<!-- the layer is your svg: your arrow goes in it -->
+<svg ganttLinks>
+    <defs>
+        <marker id="arrow" viewBox="0 0 6 6" refX="6" refY="3" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M0,0 L6,3 L0,6 z" />
+        </marker>
+    </defs>
+    <ng-template ganttLinksItem let-linkId>
+        <svg:path [ganttLink]="linkId" class="link" marker-end="url(#arrow)" />
+    </ng-template>
+</svg>
+```
+
+</Framework>
+
 ## Props
 
 `LinksProps`; it also takes the [common props](/docs/api/root#common-props).
@@ -90,9 +108,20 @@ function link(linkId: string) {
 
 </Framework>
 
+<Framework name="angular">
+
+`GanttLinksDirective`, selector `[ganttLinks]`, `exportAs` `ganttLinks` (`state()`, a `LinksState`), on your `svg`; `GanttLinksItemDirective`, selector `ng-template[ganttLinksItem]`, inside it:
+
+| input, output or template | type | description |
+| --- | --- | --- |
+| `ganttLinks` | the attribute | on your `svg`: the links' layer over the rows; its `ganttLinksItem` template and your `<defs>` inside |
+| `ganttLinksItem` | `LinksItemContext`: `{ $implicit: string, linkId: string }` | renders one link by its id (a `[ganttLink]`): `let-linkId`; each link's view renders again only when its id comes or goes |
+
+</Framework>
+
 ## State
 
-`LinksState`: what its `className`, `style` and `render` functions (React) and its slots (Vue) receive.
+`LinksState`: what its `className`, `style` and `render` functions (React), its slots (Vue) and its directive's `state()` (Angular) receive.
 
 | field | type | description |
 | --- | --- | --- |

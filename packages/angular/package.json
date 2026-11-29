@@ -1,0 +1,196 @@
+{
+    "name": "@fragiola/gantt-angular",
+    "version": "0.0.0",
+    "description": "Composable, headless Angular directives and injection functions for @fragiola/gantt: an accessible Gantt chart (a task treegrid beside a virtualised timeline, links, drag, linking, zoom) you assemble and style yourself.",
+    "keywords": [
+        "angular",
+        "gantt",
+        "gantt-chart",
+        "project-management",
+        "timeline",
+        "headless",
+        "accessibility",
+        "aria"
+    ],
+    "license": "MIT",
+    "type": "module",
+    "author": {
+        "name": "Mauro de Souza",
+        "email": "maurodesouza.me@gmail.com",
+        "url": "https://github.com/maurodesouza"
+    },
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/fragiola/gantt.git",
+        "directory": "packages/angular"
+    },
+    "homepage": "https://fragiola.com/gantt",
+    "bugs": {
+        "url": "https://github.com/fragiola/gantt/issues"
+    },
+    "sideEffects": false,
+    "exports": {
+        ".": {
+            "@fragiola/source": "./src/public-api.ts",
+            "types": "./dist/types/fragiola-gantt-angular.d.ts",
+            "import": "./dist/fesm2022/fragiola-gantt-angular.mjs",
+            "default": "./dist/fesm2022/fragiola-gantt-angular.mjs"
+        },
+        "./internal": {
+            "@fragiola/source": "./internal/public-api.ts",
+            "types": "./dist/types/fragiola-gantt-angular-internal.d.ts",
+            "import": "./dist/fesm2022/fragiola-gantt-angular-internal.mjs",
+            "default": "./dist/fesm2022/fragiola-gantt-angular-internal.mjs"
+        },
+        "./selection": {
+            "@fragiola/source": "./selection/public-api.ts",
+            "types": "./dist/types/fragiola-gantt-angular-selection.d.ts",
+            "import": "./dist/fesm2022/fragiola-gantt-angular-selection.mjs",
+            "default": "./dist/fesm2022/fragiola-gantt-angular-selection.mjs"
+        },
+        "./drag": {
+            "@fragiola/source": "./drag/public-api.ts",
+            "types": "./dist/types/fragiola-gantt-angular-drag.d.ts",
+            "import": "./dist/fesm2022/fragiola-gantt-angular-drag.mjs",
+            "default": "./dist/fesm2022/fragiola-gantt-angular-drag.mjs"
+        },
+        "./linking": {
+            "@fragiola/source": "./linking/public-api.ts",
+            "types": "./dist/types/fragiola-gantt-angular-linking.d.ts",
+            "import": "./dist/fesm2022/fragiola-gantt-angular-linking.mjs",
+            "default": "./dist/fesm2022/fragiola-gantt-angular-linking.mjs"
+        },
+        "./zoom": {
+            "@fragiola/source": "./zoom/public-api.ts",
+            "types": "./dist/types/fragiola-gantt-angular-zoom.d.ts",
+            "import": "./dist/fesm2022/fragiola-gantt-angular-zoom.mjs",
+            "default": "./dist/fesm2022/fragiola-gantt-angular-zoom.mjs"
+        },
+        "./working-time": {
+            "@fragiola/source": "./working-time/public-api.ts",
+            "types": "./dist/types/fragiola-gantt-angular-working-time.d.ts",
+            "import": "./dist/fesm2022/fragiola-gantt-angular-working-time.mjs",
+            "default": "./dist/fesm2022/fragiola-gantt-angular-working-time.mjs"
+        },
+        "./scheduling": {
+            "@fragiola/source": "./scheduling/public-api.ts",
+            "types": "./dist/types/fragiola-gantt-angular-scheduling.d.ts",
+            "import": "./dist/fesm2022/fragiola-gantt-angular-scheduling.mjs",
+            "default": "./dist/fesm2022/fragiola-gantt-angular-scheduling.mjs"
+        },
+        "./critical-path": {
+            "@fragiola/source": "./critical-path/public-api.ts",
+            "types": "./dist/types/fragiola-gantt-angular-critical-path.d.ts",
+            "import": "./dist/fesm2022/fragiola-gantt-angular-critical-path.mjs",
+            "default": "./dist/fesm2022/fragiola-gantt-angular-critical-path.mjs"
+        },
+        "./baselines": {
+            "@fragiola/source": "./baselines/public-api.ts",
+            "types": "./dist/types/fragiola-gantt-angular-baselines.d.ts",
+            "import": "./dist/fesm2022/fragiola-gantt-angular-baselines.mjs",
+            "default": "./dist/fesm2022/fragiola-gantt-angular-baselines.mjs"
+        },
+        "./reorder": {
+            "@fragiola/source": "./reorder/public-api.ts",
+            "types": "./dist/types/fragiola-gantt-angular-reorder.d.ts",
+            "import": "./dist/fesm2022/fragiola-gantt-angular-reorder.mjs",
+            "default": "./dist/fesm2022/fragiola-gantt-angular-reorder.mjs"
+        },
+        "./package.json": "./package.json"
+    },
+    "files": [
+        "dist",
+        "README.md",
+        "CHANGELOG.md",
+        "LICENSE"
+    ],
+    "publishConfig": {
+        "exports": {
+            ".": {
+                "types": "./dist/types/fragiola-gantt-angular.d.ts",
+                "import": "./dist/fesm2022/fragiola-gantt-angular.mjs",
+                "default": "./dist/fesm2022/fragiola-gantt-angular.mjs"
+            },
+            "./internal": {
+                "types": "./dist/types/fragiola-gantt-angular-internal.d.ts",
+                "import": "./dist/fesm2022/fragiola-gantt-angular-internal.mjs",
+                "default": "./dist/fesm2022/fragiola-gantt-angular-internal.mjs"
+            },
+            "./selection": {
+                "types": "./dist/types/fragiola-gantt-angular-selection.d.ts",
+                "import": "./dist/fesm2022/fragiola-gantt-angular-selection.mjs",
+                "default": "./dist/fesm2022/fragiola-gantt-angular-selection.mjs"
+            },
+            "./drag": {
+                "types": "./dist/types/fragiola-gantt-angular-drag.d.ts",
+                "import": "./dist/fesm2022/fragiola-gantt-angular-drag.mjs",
+                "default": "./dist/fesm2022/fragiola-gantt-angular-drag.mjs"
+            },
+            "./linking": {
+                "types": "./dist/types/fragiola-gantt-angular-linking.d.ts",
+                "import": "./dist/fesm2022/fragiola-gantt-angular-linking.mjs",
+                "default": "./dist/fesm2022/fragiola-gantt-angular-linking.mjs"
+            },
+            "./zoom": {
+                "types": "./dist/types/fragiola-gantt-angular-zoom.d.ts",
+                "import": "./dist/fesm2022/fragiola-gantt-angular-zoom.mjs",
+                "default": "./dist/fesm2022/fragiola-gantt-angular-zoom.mjs"
+            },
+            "./working-time": {
+                "types": "./dist/types/fragiola-gantt-angular-working-time.d.ts",
+                "import": "./dist/fesm2022/fragiola-gantt-angular-working-time.mjs",
+                "default": "./dist/fesm2022/fragiola-gantt-angular-working-time.mjs"
+            },
+            "./scheduling": {
+                "types": "./dist/types/fragiola-gantt-angular-scheduling.d.ts",
+                "import": "./dist/fesm2022/fragiola-gantt-angular-scheduling.mjs",
+                "default": "./dist/fesm2022/fragiola-gantt-angular-scheduling.mjs"
+            },
+            "./critical-path": {
+                "types": "./dist/types/fragiola-gantt-angular-critical-path.d.ts",
+                "import": "./dist/fesm2022/fragiola-gantt-angular-critical-path.mjs",
+                "default": "./dist/fesm2022/fragiola-gantt-angular-critical-path.mjs"
+            },
+            "./baselines": {
+                "types": "./dist/types/fragiola-gantt-angular-baselines.d.ts",
+                "import": "./dist/fesm2022/fragiola-gantt-angular-baselines.mjs",
+                "default": "./dist/fesm2022/fragiola-gantt-angular-baselines.mjs"
+            },
+            "./reorder": {
+                "types": "./dist/types/fragiola-gantt-angular-reorder.d.ts",
+                "import": "./dist/fesm2022/fragiola-gantt-angular-reorder.mjs",
+                "default": "./dist/fesm2022/fragiola-gantt-angular-reorder.mjs"
+            },
+            "./package.json": "./package.json"
+        }
+    },
+    "scripts": {
+        "build": "ng-packagr -p ng-package.json -c tsconfig.build.json && node scripts/check-dist.ts",
+        "typecheck": "ngc -p tsconfig.json",
+        "test": "vitest run"
+    },
+    "dependencies": {
+        "@fragiola/gantt": "workspace:*"
+    },
+    "peerDependencies": {
+        "@angular/core": "^22.0.0"
+    },
+    "devDependencies": {
+        "@analogjs/vite-plugin-angular": "2.9.7",
+        "@analogjs/vitest-angular": "2.9.7",
+        "@angular/build": "22.2.7",
+        "@angular/common": "22.2.6",
+        "@angular/compiler": "22.2.6",
+        "@angular/compiler-cli": "22.2.6",
+        "@angular/core": "22.2.6",
+        "@angular/platform-browser": "22.2.6",
+        "@angular/platform-server": "22.2.6",
+        "@testing-library/dom": "10.4.2",
+        "jsdom": "31.0.1",
+        "ng-packagr": "22.2.6",
+        "rxjs": "7.8.2",
+        "typescript": "6.0.3",
+        "vite": "8.3.8",
+        "vitest": "5.1.0"
+    }
+}

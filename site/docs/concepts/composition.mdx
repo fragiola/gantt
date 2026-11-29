@@ -4,7 +4,7 @@ description: The chart renders no markup for you. Its collection parts call your
 ---
 
 The library does not render a Gantt chart for you. It gives primitives and calls **your
-functions** to render each entity: children functions in React, the default scoped slot in Vue.
+functions** to render each entity: children functions in React, the default scoped slot in Vue, an `ng-template` in Angular.
 
 <Framework name="react">
 
@@ -23,6 +23,20 @@ functions** to render each entity: children functions in React, the default scop
 - `Gantt.Rows` once per visible row: `v-slot="{ task, row }"`, the task typed by your registry
   through `typedGantt<Types>()`;
 - `Gantt.Links` once per visible link: `v-slot="{ linkId }"`.
+
+</Framework>
+
+<Framework name="angular">
+
+- `<ng-template ganttScaleItem let-unit let-index="index">` inside `[ganttScale]` renders once per
+  scale row;
+- `<ng-template ganttScaleRowItem let-cell>` inside `[ganttScaleRow]` once per visible cell of that
+  row (your list's header cells are the row's own content, before the template);
+- `<ng-template ganttRowsItem let-task let-row="row">` inside `[ganttRows]` once per visible row;
+- `<ng-template ganttLinksItem let-linkId>` inside `[ganttLinks]` once per visible link.
+
+A part React renders only in some states is structural: `*ganttBar="let bar"`, `*ganttBaseline`,
+and the previews (`*ganttDragPreview`, `*ganttLinkPreview`, `*ganttDropIndicator`).
 
 </Framework>
 
@@ -74,6 +88,25 @@ function row(task: GanttTask, row: Row) {
         </Gantt.Row>
     </Gantt.Rows>
 </template>
+```
+
+</Framework>
+
+<Framework name="angular">
+
+```html
+<div ganttRows>
+    <ng-template ganttRowsItem let-task let-row="row">
+        <div ganttRow>
+            <div ganttCell [style.padding-inline-start.px]="row.level * 16">
+                <span ganttToggle>▸</span>{{ task.id }}
+            </div>
+            <div ganttTimelineCell>
+                <div *ganttBar><div ganttProgress></div></div>
+            </div>
+        </div>
+    </ng-template>
+</div>
 ```
 
 </Framework>
@@ -137,6 +170,39 @@ defineProps<{ highlight: string }>();
         <Gantt.Row :data-highlight="task.id === highlight ? '' : undefined"><!-- … --></Gantt.Row>
     </Gantt.Rows>
 </template>
+```
+
+</Framework>
+
+<Framework name="angular">
+
+Each entity's view is a view of its own (not an embedded view of your component), so a change
+renders again only the views whose entity changed: one `task.update` renders that row's view, a
+scroll only the rows entering the window. The templates' contexts are signals: a view reads them,
+and a signal of yours it reads (`highlight()`) renders it again when it changes, so the state it
+reads is never stale. When the template that holds the chart is checked, its views are checked
+too, as embedded views would be: bounded by the window, and a view whose bindings did not change
+writes nothing.
+
+```ts
+import { Component, input } from "@angular/core";
+import { GANTT } from "@fragiola/gantt-angular";
+
+@Component({
+    selector: "app-highlighted",
+    imports: [GANTT],
+    template: `
+        <!-- each row's view reads highlight(): it renders again when it changes -->
+        <div ganttRows>
+            <ng-template ganttRowsItem let-task>
+                <div ganttRow [attr.data-highlight]="task.id === highlight() ? '' : null"><!-- … --></div>
+            </ng-template>
+        </div>
+    `,
+})
+export class Highlighted {
+    readonly highlight = input("");
+}
 ```
 
 </Framework>

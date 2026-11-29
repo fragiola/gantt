@@ -24,11 +24,11 @@ one `div` with the children you give it: the scale, the rows, the links, the pre
   `aria-colcount` (`columns` plus the timeline cell), `data-readonly` with `settings.readonly`.
   Its name is yours: `aria-label` or `aria-labelledby`.
 - **Engine events become callbacks.** A press that did not become a gesture is `onTaskClick` or
-  `onLinkClick` (Vue: `@task-click`, `@link-click`); a keyboard gesture's step is `onAnnounce`
-  (`@announce`).
+  `onLinkClick` (Vue: `@task-click`, `@link-click`; Angular: `(taskClick)`, `(linkClick)`); a
+  keyboard gesture's step is `onAnnounce` (`@announce`, `(announce)`).
 - **A feature's controlled props.** With `selection()`, `selected` runs `selection.set` when it
   changes and `onSelectedChange` hears every change (Vue: `v-model:selected` and
-  `@selected-change`); without it, both are type errors.
+  `@selected-change`; Angular: `[(selected)]`); without it, both are type errors.
 
 It renders `data-gantt-part="root"`.
 
@@ -119,6 +119,74 @@ Another `model` remounts the chart (a new engine), keeping its scroll position.
 
 </Framework>
 
+<Framework name="angular">
+
+The root is `GanttRootDirective` on your element: `[ganttRoot]="model"`, or `ganttRoot` with
+`[defaultDocument]` and `[features]` for a model it creates. It is typed by the model you give
+it, so the templates inside are too.
+
+```ts title="plan.ts"
+import { Component, signal } from "@angular/core";
+import { type AnyTypes, createGanttModel, GANTT, injectGanttRef } from "@fragiola/gantt-angular";
+import { drag } from "@fragiola/gantt-angular/drag";
+import { GanttSelectionRootDirective, selection } from "@fragiola/gantt-angular/selection";
+import { plan } from "./plan";
+
+const features = [selection(), drag()] as const;
+
+@Component({
+    selector: "app-plan",
+    imports: [GANTT, GanttSelectionRootDirective],
+    template: `
+        <div
+            [ganttRoot]="model"
+            [ganttRef]="gantt"
+            [(selected)]="selected"
+            columns="2"
+            aria-label="Release plan"
+            style="height: 480px"
+            (taskClick)="open($event.taskId)"
+        >
+            <div ganttScale>
+                <ng-template ganttScaleItem let-index="index">
+                    <div [ganttScaleRow]="index">
+                        <ng-template ganttScaleRowItem let-cell><div [ganttScaleCell]="cell"></div></ng-template>
+                    </div>
+                </ng-template>
+            </div>
+            <div ganttRows>
+                <ng-template ganttRowsItem let-task>
+                    <div ganttRow>
+                        <div ganttCell>{{ task.id }}</div>
+                        <div [ganttCell]="1" style="inset-inline-start: 200px">{{ task.start }}</div>
+                        <div ganttTimelineCell><div *ganttBar></div></div>
+                    </div>
+                </ng-template>
+            </div>
+            <svg ganttLinks>
+                <ng-template ganttLinksItem let-linkId><svg:path [ganttLink]="linkId" /></ng-template>
+            </svg>
+        </div>
+    `,
+})
+export class Plan {
+    readonly model = createGanttModel<AnyTypes, typeof features>(plan, { features });
+    readonly gantt = injectGanttRef<AnyTypes, typeof features>();
+    readonly selected = signal<readonly string[]>([]);
+
+    open(taskId: string): void {
+        console.log(taskId);
+    }
+}
+```
+
+Another model (a new `[ganttRoot]` value) makes another engine, which keeps the scroll position.
+The engine attaches and the model is subscribed once the root is rendered in a browser (a server
+render subscribes to nothing); a change of the chart is rendered in a microtask (one
+`ApplicationRef.tick()` per root and task), so it is on screen before the next task, zoneless.
+
+</Framework>
+
 ## Props
 
 `RootBaseProps`, and the [common props](#common-props).
@@ -183,6 +251,32 @@ The events, `RootEngineEmits`:
 
 </Framework>
 
+<Framework name="angular">
+
+`GanttRootDirective<T, F>`, selector `[ganttRoot]`, `exportAs` `ganttRoot` (`#gantt="ganttRoot"`:
+`gantt.model()`, `gantt.engine()`, `gantt.state()`), its inputs and outputs:
+
+| input, output or template | type | description |
+| --- | --- | --- |
+| `ganttRoot` | `GanttModel<T, F>` | the model. Give it, or let the root create one from the inputs below (a bare `ganttRoot`); another model makes another engine (its scroll kept) |
+| `defaultDocument` | `GanttDocumentInput<T>` | the document of the model the root creates (read once) |
+| `features` | `F` | the features of the model the root creates: `[drag(), linking()]`, each from its entry |
+| `now` | `() => number` | the clock of the model the root creates, epoch ms ("today") |
+| `createId` | `CreateId` | the id generator of the model the root creates |
+| `columns` | `number` | the task list's column count: its `[ganttCell]`s before the timeline cell (default 1) |
+| `overscanRows` | `number` | rows rendered beyond each edge of the viewport (default 4) |
+| `overscanInline` | `number` | pixels of time rendered beyond each edge (default 200) |
+| `host` | `Partial<EngineHost>` | the frames, timers and observer the engine uses instead of the window's (tests) |
+| `ganttRef` | `GanttRef<T, F>` | access to the model and the engine from outside the root (`injectGanttRef`, `createGanttRef`) |
+| `taskClick` | `{ type: "task-click", taskId, event }` | an output: a press on a task's row or bar that did not become a gesture |
+| `linkClick` | `{ type: "link-click", linkId, event }` | an output: a press on a link that did not become a gesture |
+| `announce` | `{ kind, taskId, start, end, linkId }` | an output: what a keyboard gesture did, for your live region |
+
+`GANTT` lists the main entry's directives for a component's `imports`; the features' directives
+are in their entries.
+
+</Framework>
+
 ## Selection props
 
 `RootSelectionProps`, with `selection()` only.
@@ -206,6 +300,20 @@ the root's only controlled prop.
 | `selected` | `readonly string[]` | controlled selection (`v-model:selected`): a new list runs `selection.set` |
 | `@update:selected` | `(taskIds: readonly string[]) => void` | the selected task ids, after every change |
 | `@selected-change` | `(taskIds: readonly string[]) => void` | the same, for a listener beside `v-model` |
+
+</Framework>
+
+<Framework name="angular">
+
+`[(selected)]` is `GanttSelectionRootDirective`'s (`@fragiola/gantt-angular/selection`, selector
+`[ganttRoot][selected], [ganttRoot][selectedChange]`, `exportAs` `ganttSelection`): an input and
+its output, the shape of a two-way binding; it is the root's only controlled prop. Without
+`selection()` in the model's features it warns once and does nothing.
+
+| input, output or template | type | description |
+| --- | --- | --- |
+| `selected` | `readonly string[]` | controlled selection: a new list runs `selection.set` (a list the app gave back runs nothing) |
+| `selectedChange` | `readonly string[]` | an output: the selected task ids, after every change |
 
 </Framework>
 
@@ -246,6 +354,24 @@ The default slot receives the part's state too (`v-slot="state"`), except on the
 parts, whose default slot renders one entity (a `SlotFunction<Scope>`). Every other attribute
 falls through to the element (`ElementRef` is the function ref a part puts on it); your listeners
 (`@click`, `@keydown`) run after the part's own.
+
+</Framework>
+
+<Framework name="angular">
+
+A directive on your element: there is no `render`, `className` or `style` prop.
+
+| prop, slot or attribute | type | description |
+| --- | --- | --- |
+| your element | any tag | the part's element is yours: its tag, attributes, classes and style stay; the part's attributes are kept on it by an effect |
+| `class` | the attribute | yours; a state look selects the state's `data-*`, or binds the directive's `state()` (a structural part's `let-`) |
+| `style` | the attribute | yours, under the part's structural style: its structural keys win |
+| `exportAs` | a template reference | `#row="ganttRow"` gives the directive: `row.state()` is a signal of its state |
+
+A collection part's entities are `ng-template`s with a typed context (`ganttScaleItem`,
+`ganttScaleRowItem`, `ganttRowsItem`, `ganttLinksItem`); a part rendered only in some states is
+structural (`*ganttBar`, `*ganttBaseline`, the previews). Your listeners (`(click)`, `(keydown)`)
+run beside the engine's, which listens on the root.
 
 </Framework>
 

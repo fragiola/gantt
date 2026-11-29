@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { FEATURES } from "../../scripts/check-features.ts";
 import {
+    angularSmokeMain,
     coreSmokeScript,
     exportProblems,
     featureExportProblems,
@@ -73,10 +74,12 @@ describe("the package check", () => {
     });
 
     it("fails a package that is not the core until its Epic adds its smoke app", () => {
-        expect(unlistedPackages(["core", "react", "vue"])).toEqual([]);
-        expect(unlistedPackages(["core", "react", "vue", "angular"])).toEqual([
-            "angular",
-        ]);
+        expect(unlistedPackages(["core", "react", "vue", "angular"])).toEqual(
+            [],
+        );
+        expect(
+            unlistedPackages(["core", "react", "vue", "angular", "svelte"]),
+        ).toEqual(["svelte"]);
     });
 
     it("renders every primitive and feature part in the React smoke app, from its entries", () => {
@@ -155,6 +158,45 @@ describe("the package check", () => {
             expect(script).toContain(
                 `import { ${factory} } from "@fragiola/gantt/${subpath}";`,
             );
+        }
+    });
+
+    it("renders every directive in the Angular smoke app, from its entries", () => {
+        const main = angularSmokeMain();
+        expect(main).toContain('from "@fragiola/gantt-angular"');
+        for (const { subpath, factory } of FEATURES) {
+            expect(main).toContain(
+                `import { ${factory} } from "@fragiola/gantt-angular/${subpath}";`,
+            );
+        }
+        for (const part of [
+            "[ganttRoot]",
+            "ganttScale",
+            "ganttScaleItem",
+            "[ganttScaleRow]",
+            "ganttScaleRowItem",
+            "[ganttScaleCell]",
+            "ganttRows",
+            "ganttRowsItem",
+            "ganttRow",
+            "ganttCell",
+            "ganttToggle",
+            "ganttTimelineCell",
+            "*ganttBar",
+            "ganttProgress",
+            "ganttLinks",
+            "ganttLinksItem",
+            "[ganttLink]",
+            "*ganttBaseline",
+            "[ganttResizeHandle]",
+            "ganttProgressHandle",
+            "[ganttLinkHandle]",
+            "*ganttDragPreview",
+            "*ganttLinkPreview",
+            "*ganttDropIndicator",
+            "[(selected)]",
+        ]) {
+            expect(main).toContain(part);
         }
     });
 });
