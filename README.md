@@ -6,3 +6,26 @@ Fragiola model API, and thin adapters (`@fragiola/gantt-react`, `-vue`, `-angula
 composable, unstyled primitives: a task tree, a timeline with bars, milestones and dependency links,
 moving and resizing tasks by pointer and keyboard. Small and fast first: zero runtime
 dependencies, opt-in features, virtualised rows and time axis.
+
+## Packages
+
+| package | what it is |
+| --- | --- |
+| `@fragiola/gantt` | the framework-free core: the document, the model and its commands, the time scale, the layout, the engine and the opt-in features (`/selection`, `/drag`, `/linking`, `/zoom`, `/working-time`, `/scheduling`, `/critical-path`, `/baselines`, `/reorder`) |
+| `@fragiola/gantt-react`, `-vue`, `-angular` | the `Gantt.*` primitives, from their Epics |
+
+The library is documented on [fragiola.com/gantt](https://fragiola.com/gantt) once it is ready; it
+is not published on npm yet.
+
+## Development
+
+```sh
+pnpm install
+pnpm check && pnpm typecheck && pnpm test && pnpm build && pnpm size && pnpm bench
+```
+
+The rules every change follows are in [`AGENTS.md`](AGENTS.md).
+
+## Licence
+
+[MIT](LICENSE)

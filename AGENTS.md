@@ -1,0 +1,400 @@
+# Fragiola Gantt
+
+A **headless**, accessible Gantt chart: a task tree with summary tasks and milestones, dependency
+links of the four types, a multi-row time scale, a task list that is an APG treegrid, moving,
+resizing, linking and reordering tasks by pointer and by keyboard, working time, auto-scheduling,
+the critical path and baselines, and virtualised rows and time. It ships behaviour, accessibility
+and composable primitives. It ships **no CSS, no icons, no menus, no editors and no text**: styling
+belongs 100% to the consuming developer.
+
+Its behaviour reference is SVAR React Gantt (`../references/react-gantt`, [Provenance](#provenance)),
+studied and never copied. Its architecture is Fragiola's (`../guidelines`): a framework-free core, a
+typed model of commands, an engine per chart on screen, a feature registry from the first feature,
+and thin adapters that only render and wire.
+
+| package | name | contains | depends on |
+|---|---|---|---|
+| `packages/core` | `@fragiola/gantt` | the document and its JSON Schemas, the date engine and the time scale, the model and its commands, the roll-up, the layout and the virtual window, the attribute records, the feature registry, the engine (viewport, keyboard, gestures), and one subpath entry per feature | DOM only through an owner document, **zero runtime deps** |
+| later | `@fragiola/gantt-react`, `-vue`, `-angular` | the `Gantt.*` primitives over the core, from their Epics | the core, their framework as a peer |
+| `site` | private | the repository's script tests (the docs export arrives with the React Epic) | |
+
+## Non-negotiable rules
+
+The two ground rules come before every other requirement. A change that breaks a rule here is a
+decision for the maintainer, never an implementation detail.
+
+1. **References are references only.** `../references/react-gantt` is studied to understand
+   features, behaviour, edge cases and how things work. **Nothing is copied from it**: no code, no
+   files, no types, no tests, no CSS, no docs text, no API copied as is, not even "adapted" or
+   translated snippets. The model, API, primitives and implementation are Fragiola's own. Upstream
+   tests and issues describe behaviour that our own tests reproduce ([`docs/survey.md`](docs/survey.md)).
+   `packages/core/tests/guard.test.ts` fails on a header claiming a port.
+2. **Lightweight and fast are the main requirements**, weighed above feature count and
+   convenience (`../guidelines/architecture/size-and-performance.md`):
+   - zero runtime dependencies in the core; ESM only, `"sideEffects": false`; every optional
+     behaviour an opt-in feature on its subpath, so an unused feature costs zero bytes;
+   - every entry has a gzip budget in `size-budgets.json`, checked by `pnpm size` in CI: **going
+     over fails the build**;
+   - work proportional to the change, never to the state; fine-grained identity so adapters
+     re-render only what changed; no layout reads in hot paths; pointer and scroll work batched
+     on `requestAnimationFrame` of the root's `defaultView`; rows, time cells and links virtualised;
+   - every hot path has a bench (`pnpm bench`) with a target and a deterministic work-count test;
+   - a feature that cannot meet the budgets is redesigned, made opt-in or moved to "later", never
+     shipped over budget. **Raising a budget or a target is the maintainer's decision**, recorded
+     here.
+3. **Core rules** (`packages/core/tests/guard.test.ts`): no framework import, no global `document`,
+   `window`, `requestAnimationFrame`, `ResizeObserver`, timers or `crypto` (everything through the
+   root's `ownerDocument` / `defaultView`), no `Date` object (strict parsers and `Date.UTC`
+   arithmetic only), nothing only Node has, no `any` in exported declarations, no CSS class names,
+   no text, and no `.style` outside `src/engine/structural-style.ts`.
+4. **The model API** (`../guidelines/architecture/model-api.md`): plain, frozen, JSON-shaped state;
+   every change a command through the bus; every question a key on `run`, `can`, `check`, `get`,
+   `is`. The model and the engine expose exactly their verbs plus `use`, `subscribe`, `dispatch`
+   (model) and `subscribe`, `adapter` (engine); guard tests keep both surfaces exact.
+5. **App policy stays in the app**: no task editor or modal, toolbar, context menu, tooltip,
+   link-delete button, list/chart resizer, display mode, fullscreen, theme, undo/redo, persistence
+   or translation in a package. They are copyable example code, from the React Epic.
+
+## Decisions (D1–D27)
+
+From Epic #6. Each was settled before the code; the names below are the final ones.
+
+- **D1 Packages.** `@fragiola/gantt` (core), then `@fragiola/gantt-react`, `-vue`, `-angular`, all
+  at `0.0.0` in the repo, each adapter re-exporting the core (`export *`) and depending on it with
+  `workspace:*` (published as the exact version). Slug `gantt`, title "Gantt", namespace `Gantt`
+  (`Gantt.Root`, …). Dev port **5197** (5196 is `query-builder`'s).
+- **D2 Feature registry from the first feature** (`../guidelines/architecture/features.md`,
+  data-grid's form). The core holds the document, tasks, links and settings, the date engine and
+  the time scale, the summary roll-up, expand and collapse, the layout and the virtual window, the
+  task and link commands with their rules, the treegrid keyboard and the viewport. Every other
+  capability is a feature, a factory on its own subpath:
+
+  | factory | subpath | what it does |
+  | --- | --- | --- |
+  | `selection()` | `/selection` | single or multiple selection, click modifiers, Space, Shift+arrows |
+  | `drag()` | `/drag` | move, resize start and end, progress, by pointer and keyboard |
+  | `linking()` | `/linking` | links drawn by pointer and keyboard |
+  | `zoom()` | `/zoom` | zoom levels, Ctrl/Cmd+wheel and pinch anchored at the pointer |
+  | `workingTime()` | `/working-time` | working days, hours and exceptions; working durations |
+  | `scheduling()` | `/scheduling` | auto-scheduling over the links, with `lag` and `manual` |
+  | `criticalPath()` | `/critical-path` | the critical path and slack; requires `scheduling` |
+  | `baselines()` | `/baselines` | a baseline per task, and its bar |
+  | `reorder()` | `/reorder` | reorder, indent and outdent, by pointer and keyboard |
+
+  The names a feature owns (commands, `get`/`is` keys, task, link and settings fields, root props)
+  are a table in the core (`FEATURE_KEYS`, `src/features/keys.ts`): an uninstalled feature's
+  command is `not_found` naming it, and its field in a document is a validation issue naming it,
+  never dropped. The bundle guard (`scripts/check-features.ts`, run by `pnpm build`, with a
+  planted-import test) keeps every feature's code out of the main entry. No feature needs a
+  `/local` derivation.
+- **D3 Document.** `{ version: 1, tasks: GanttTask[], links: GanttLink[], settings? }`, JSON-shaped,
+  frozen, validated: `createGanttModel` throws a `GanttValidationError` with `issues` (each with its
+  JSON path); `validateGantt(json)` returns them. `model.get("gantt-json")` round-trips stably.
+  - **Ids are strings** (a number is an issue); missing ids are generated at load with the
+    injectable `createId`; no global `crypto`.
+  - **Tasks are a flat array** with `parentId?` (absent at the root); sibling order is array order;
+    the core keeps the children lists.
+  - **A task:** `id`, `parentId?`, `type: "task" | "summary" | "milestone"`, `start`, `end`
+    (exclusive), `progress?` (0–1), `expanded?` (default `true`), `manual?`, `kind?` and `data?`
+    (narrowed by the `Types` registry on `kind`), the flags `editable`, `movable`, `resizable`,
+    `linkable`, `deletable`, and `baseline?` (with `baselines()` only).
+  - A `summary`'s dates are **derived** from its descendants (dates written on one are an issue; a
+    summary with no dated descendant has no bar). A `milestone` has `start` only. A `task` needs
+    `start` and `end`, `end > start`.
+  - **A link:** `{ id, fromTaskId, toTaskId, type: "finish-to-start" | "start-to-start" |
+    "finish-to-finish" | "start-to-finish", lag? }`; `lag` exists only with `scheduling()`. Links
+    join tasks and milestones (a summary end is "later").
+  - **Issues, never repaired:** a self-link, a duplicate link (same from, to and type), a dependency
+    cycle, a missing task, a parent cycle, a parent that is not a summary.
+  - **Settings:** `timeZone` (IANA or `"UTC"`, default `"UTC"`), `locale`, `firstDayOfWeek`,
+    `scales` (rows of `{ unit: "hour" | "day" | "week" | "month" | "quarter" | "year", step }`, top
+    to bottom), `cellWidth` (integer px per cell of the lowest scale), `rowHeight` (integer px,
+    fixed in v1), `snap` (`{ unit, step }`, default the lowest scale's), `range?` (`{ start, end }`,
+    derived when absent), `readonly`; `workingTime` with `workingTime()`.
+- **D4 Dates** (`../guidelines/decisions.md#date-time`: zero dependencies, `Intl` only, no Temporal
+  polyfill). A day-precision value is `YYYY-MM-DD`; a timed value is RFC 3339 with its offset; ends
+  are exclusive (a one-day task is `2026-12-01` → `2026-12-02`; an inclusive display is the app's
+  `end - 1 day`). Internally a value is a number on the **wall-clock axis** of `settings.timeZone`
+  (the zone's wall clock written as UTC milliseconds), so every day is 24 hours long on the axis and
+  the scale never needs a zone. Zone offsets come from `Intl.DateTimeFormat#formatToParts`, cached
+  per zone and quarter hour; wall clock → instant uses `"compatible"` disambiguation. **A document
+  of day-precision values never touches the zone code.** A move by whole days keeps the wall clock;
+  a time delta is an instant delta. Scale labels are `Intl` parts (data, never text). Tests force
+  `TZ` and run under `UTC`, `America/Sao_Paulo`, `America/New_York`, `Europe/London`,
+  `Australia/Lord_Howe` and `Pacific/Apia`.
+- **D5 Glossary.** A **task** (leaf), a **summary task** (has children; derived dates), a
+  **milestone** (a point in time); a **link** runs from its **predecessor** (`fromTaskId`) to its
+  **successor** (`toTaskId`); the **task list** (treegrid columns) and the **timeline** (scale and
+  bars); a **scale** has **cells**, a **row** shows one visible task, a **bar** draws a task in its
+  row; the **range** is the time span shown, the **window** the visible part (rows × time); a task
+  is **expanded**, **selected**, **focused**, **grabbed** (keyboard drag) and **critical**.
+- **D6 View state is model state, not document.** The range (derived from the tasks plus one unit
+  of the top scale on each side when `settings.range` is absent; a last milestone counts with its
+  own date), the scales and the cell width are model state (`get("range")`, `get("scales")`,
+  `get("cell-width")`), and so is the zoom level, so an AI can zoom without a screen. Scroll and
+  viewport size are engine state.
+- **D7 Commands** (`<entity>.<verb>`, ids `<entity>Id`), with `defineCommand`, JSON Schemas and
+  descriptions, listed by `model.get("commands")`; `site/docs/api/commands.mdx` is generated
+  (`pnpm check:commands`). Core: `task.add`, `task.update` (a partial merge; `null` removes an
+  optional field; unknown fields are never dropped), `task.move` (`{ taskId, start }` keeping the
+  duration, or `{ taskId, delta: { days?, minutes? } }`), `task.resize` (`{ taskId, edge, to }`),
+  `task.set-progress`, `task.remove` (the branch and every link touching it), `task.set-expanded`,
+  `task.set-data`, `task.set-flags`, `link.add`, `link.update`, `link.remove`, `settings.set`,
+  `view.set-range`, `batch`. Features: `selection.set`; `task.reorder`, `task.indent`,
+  `task.outdent`; `task.set-baseline`, `project.set-baseline`; `zoom.set`, `zoom.in`, `zoom.out`;
+  `project.schedule`.
+- **D8 Edit rules live in the commands.** Most specific wins (the task's own flag → its `editable`
+  → `settings.readonly`); `readonly` refuses every editing command (`refused`, reason `readonly`),
+  and `model.can` / `check` answer the same. Moving a summary moves its whole subtree by the same
+  delta in one step; resizing a summary or a milestone is `refused`. Nonsense is refused, never
+  repaired: `end <= start` is `invalid_payload`. `link.add` refuses a self-link, a duplicate and a
+  cycle (`refused`, reason `cycle`; a DFS from the successor, O(reachable)).
+- **D9 The summary roll-up is incremental.** A summary's span is the min and max of its dated
+  children; a change recomputes only its ancestors (a child extending an extreme is O(1), one
+  leaving an extreme rescans that parent's children). A summary never commits mid-gesture.
+- **D10 Layout is model state and pure arithmetic.** `get("rows")` (the visible tasks; cached,
+  invalidated only by structure or expand changes) and `get("row-index-by")` (O(1));
+  `x(t) = (t - range.start) * pxPerMs`, rounded to integer pixel edges, so cell widths are integers
+  and a row's widths sum to its span; `get("bar-by")` (`{ taskId, inlineStart, width, row, kind }`)
+  memoised on the task's identity; `get("link-path-by")` (an orthogonal path of logical points)
+  memoised on both bars' identities; `get("scale-cells", { from, to })` (each scale row's cells in a
+  window of the axis, an upper row's first cell starting before it).
+- **D11 Virtualization in the core.** The engine holds the viewport (scroll offsets and size,
+  measured through the host's `ResizeObserver`), and gives `window`, `visible-rows`,
+  `visible-cells` and `visible-links` with overscan. Links are culled through an interval index on
+  their row spans, built lazily, rebuilt on structural change: a scroll frame visits only candidate
+  links. The scroll position survives a height change and a new model.
+- **D12 One treegrid across the list and the timeline.** One scroll container holds the rows; each
+  row is one `role="row"` element with the list's gridcells and one timeline gridcell holding the
+  bar. List cells are sticky at `inset-inline-start`, the scale header sticky at the block start,
+  so the list and the chart can never drift. `role="treegrid"` with `aria-rowcount` and
+  `aria-colcount`; rows carry `aria-rowindex`, `aria-level`, `aria-posinset`, `aria-setsize` and
+  `aria-expanded` (summaries). Keyboard (APG treegrid, one tab stop, roving focus): Up/Down rows,
+  Home/End the first and last cell, Ctrl+Home/End the first and last row, PageUp/PageDown a page,
+  Right expands a collapsed summary or moves into its cells, Left collapses it or moves to the
+  parent; from the last list cell, Right enters the timeline cell. Every name is the app's.
+- **D13 Logical geometry.** Time follows the inline axis (in RTL it runs right to left); bars use
+  `inset-inline-start` and `inline-size`; link paths are logical points (`inline`, `block`), and the
+  engine mirrors the links' SVG with a structural `transform` when the root's computed `direction`
+  is `rtl`. Unlike Flow's diagram exception: a Gantt's time axis is reading order.
+- **D14 Gestures on Pointer Events.** The engine's own drag machinery, with pointer capture; a
+  feature's press hook returns a gesture object `{ move, end, cancel }` and the engine owns capture,
+  Escape, `pointercancel`, a lost capture and a missed release. A mouse drag starts after 4 px;
+  touch needs a long press (`longPressDelay`, 500 ms) unless the bar is focused; a press that never
+  becomes a drag is a tap (`task-click`, `link-click` events). Hit-testing is arithmetic (no DOM
+  reads in `move`); moves are coalesced on rAF; autoscroll near the edges. During a gesture the
+  model is not changed: the preview is engine state (`drag-preview`), and the drop runs **one**
+  command; `model.can` marks a refused candidate (`data-refused`).
+- **D15 `drag()`.** The bar body moves; `resize-handle` (`data-edge="start|end"`) and
+  `progress-handle` are parts the app renders on the bar. Snapping to `settings.snap` (over working
+  time with `workingTime()`); a resize from the start moves freely over many cells. Keyboard on a
+  focused bar: Space grabs (`data-grabbed`), Left/Right move one snap step, Shift+Left/Right resize
+  the end, Alt+Shift+Left/Right the start, Enter drops (the same command as a pointer drop), Escape
+  cancels. Announcements are engine events the app feeds into its own live region.
+- **D16 `linking()`.** Drag from a `link-handle` (`data-end="start|finish"`) to another bar's
+  handle or body (the nearer end); the ends decide the type; the preview is engine state and
+  `model.can("link.add")` marks a refused target. Keyboard: Enter on a focused bar (or handle)
+  starts linking; Up/Down pick the target row, Left/Right its end, Enter creates, Escape cancels.
+- **D17 `zoom()`.** `zoom({ levels: [{ scales, cellWidth, minCellWidth, maxCellWidth }] })`;
+  Ctrl/Cmd+wheel and trackpad pinch anchored at the pointer's time (the date under the pointer stays
+  under it); wheel deltas normalised (pixel, line, page) and coalesced once per frame with a capped
+  rate; within a level `cellWidth` steps as an integer, crossing a bound switches the level.
+- **D18 `workingTime()`.** `settings.workingTime: { weekdays, hours?, exceptions? }`. Durations
+  count working time (a move keeps the working duration; a resize snaps to working boundaries;
+  `task-duration-by` reports working minutes). A per-weekday mask, an exception map and cumulative
+  working minutes per day built lazily over the range: a duration is O(1) after warm-up, the cache
+  O(days in range). Scale cells get `nonWorking` (`data-non-working`).
+- **D19 `scheduling()`.** As soon as possible over the links, with a signed `lag` (in minutes;
+  working minutes with `workingTime()`). For each link type the successor's start or end is at
+  least the predecessor's start or end plus lag. A state rule after every command reschedules
+  **only the changed tasks' successor closure**, in topological order, in the same step (one
+  event). `manual: true` tasks are never moved; mode `"push"` (default) only pushes later,
+  `"strict"` also pulls successors to their earliest date. A full pass: `project.schedule`, and the
+  option `scheduleOnLoad`. Cycles cannot exist, so every pass terminates.
+- **D20 `criticalPath()`** (requires `scheduling`): a forward and a backward pass, O(T+L), memoised
+  on the state and computed only when asked (`get("critical-tasks")`, `is("task-critical")`,
+  `is("link-critical")`, `get("task-slack-by")`); `data-critical` on parts.
+- **D21 `baselines()`.** The task field `baseline?: { start, end }`, `task.set-baseline`,
+  `project.set-baseline` (a snapshot of every task, one step), `get("baseline-bar-by")`.
+- **D22 `reorder()`.** `task.reorder` (`{ taskId, to: { parentId?, index } }`), `task.indent`,
+  `task.outdent`, moving the whole branch; a move into the task's own descendants is refused. A row
+  drag shows a drop indicator `before | after | inside` (engine state, `data-drop-position`);
+  keyboard on a focused row: Alt+Up/Down move, Alt+Right/Left indent and outdent.
+- **D23 `selection()`.** `selection({ mode: "single" | "multiple" })`, `selection.set`,
+  `get("selected-task-ids")`, `is("task-selected")`; click, Ctrl/Cmd+click and Shift+click; Space
+  toggles on a focused row and Shift+Up/Down extend; a controlled `selected` root prop.
+- **D24 Part attributes.** `data-gantt-part` on every element (`root`, `scale`, `scale-row`,
+  `scale-cell`, `rows`, `row`, `cell`, `toggle`, `timeline-cell`, `bar`, `progress`,
+  `resize-handle`, `progress-handle`, `link-handle`, `links`, `link`, `baseline`, `drag-preview`,
+  `link-preview`, `drop-indicator`; the adapter Epics fix the final list); `data-gantt-path`
+  (`/0/2`) on rows and bars, `data-task-id` on rows and bars, `data-link-id` on links; `data-date`,
+  `data-time` (hour units) and `data-unit` on scale cells. Boolean state present or absent:
+  `data-expanded`, `data-summary`, `data-milestone`, `data-selected`, `data-focused`,
+  `data-critical`, `data-dragging`, `data-grabbed`, `data-refused`, `data-readonly`,
+  `data-non-working`, `data-today`. The records come from core keys (`row-attributes-by`,
+  `bar-attributes-by`, `cell-attributes-by`), so every adapter is identical.
+- **D25 Clock and ids.** `createGanttModel(json, { now?, createId?, features? })`; "today"
+  (`get("today")`, `data-today`) reads the injected clock; the engine schedules its refresh at the
+  next midnight through the root's `defaultView`.
+- **D26 Ecosystem decisions** written in `../guidelines` by this Epic: the part and position
+  attributes of a tree that is also a timeline; logical link geometry; one treegrid, one scroll
+  owner and sticky list cells; the working-time and scheduling model; `size-budgets.json` as the
+  first real size gate; contract v1.8; the gantt row and dev port 5197.
+- **D27 Toolchain**, pinned to the newest sibling (`../calendar`) and re-checked as published at
+  least 7 days before: pnpm 12.21.0, Node >= 24, TypeScript 7.0.2, tsdown 0.23.7, Vite 8.3.8,
+  Vitest 5.1.0, Biome 2.6.7, jsdom 31.0.1, publint 0.3.25, `@arethetypeswrong/cli` 0.18.5,
+  `@changesets/cli` 3.0.3 (Playwright 1.65.1 and TypeScript 6.0.3 where `vue-tsc` and Angular need
+  it, in later Epics).
+
+## Budgets and hot paths
+
+**Size** (`size-budgets.json`, minified + gzip, `pnpm size` fails over budget). A main entry counts
+every chunk it imports; a feature entry counts what it adds to the main entry.
+
+| entry | budget |
+| --- | --- |
+| `@fragiola/gantt` main | ≤ 14 KB |
+| `/drag` | ≤ 3 KB |
+| `/linking` | ≤ 2.5 KB |
+| `/reorder` | ≤ 2.5 KB |
+| `/scheduling` | ≤ 4 KB |
+| `/working-time` | ≤ 2 KB |
+| `/zoom` | ≤ 1.5 KB |
+| `/critical-path` | ≤ 1.5 KB |
+| `/selection` | ≤ 1.5 KB |
+| `/baselines` | ≤ 1 KB |
+
+The adapter budgets (React ≤ 6 KB, Vue ≤ 7 KB, Angular ≤ 8 KB per main entry, the core excluded)
+arrive with their Epics.
+
+**Hot paths**, at 10k tasks and 10k links (the median, about 2× a developer machine). Each has a
+bench in `packages/core/tests/**/*.bench.ts` and a deterministic work-count test:
+
+| hot path | target | work-count test |
+| --- | --- | --- |
+| model load | ≤ 30 ms | |
+| scale cells of a 3-row scale, 4000 px | ≤ 0.5 ms | cells = those in the window + one per upper row |
+| layout of the visible window | ≤ 4 ms | items visited ≤ window rows + candidate links |
+| one drag frame | ≤ 4 ms of core work | the preview touches only the bar, its links and its ancestors |
+| one task update | ≤ 1 ms | tasks visited ≤ ancestors + their children rescans; never O(n) |
+| one scroll frame | | links visited ≤ candidates from the interval index |
+| zoom step | ≤ 8 ms | |
+| `project.schedule` over 10k chained tasks | ≤ 50 ms | linear: visits = T + L |
+| incremental schedule after one move | | visits = the successor closure only |
+| critical path at 10k | ≤ 50 ms | memoised: a second read visits 0 |
+
+## Commands
+
+| command | does |
+|---|---|
+| `pnpm install` | install dependencies (pnpm 12.21.0, `packageManager`) |
+| `pnpm check` | Biome lint + format (non-mutating), `check:layout`, then `check:commands` |
+| `pnpm check:layout` | the source layout check (`scripts/check-layout.ts`): every tracked name kebab-case, a package's `src/` root holds only its entries |
+| `pnpm check:commands` | builds the core, then `packages/core/scripts/generate-command-docs.ts --check`: fails when `site/docs/api/commands.mdx` drifts from the catalogue (`pnpm --filter @fragiola/gantt generate:commands` rewrites it) |
+| `pnpm check:fix` | Biome check with auto-fix |
+| `pnpm typecheck` | `pnpm -r typecheck` (TypeScript 7, no emit) |
+| `pnpm test` | Vitest: the core's suite once per forced host zone (`core (TZ=UTC)`, `America/Sao_Paulo`, `America/New_York`, `Europe/London`, `Australia/Lord_Howe`, `Pacific/Apia`; node, jsdom per file with a docblock), and `site` (the repository's script tests) |
+| `pnpm bench` | the hot paths' benches (`packages/core/tests/**/*.bench.ts`, the `core (TZ=UTC) (bench)` project): each prints its median and fails over its target |
+| `pnpm build` | `pnpm -r build` (tsdown), then `scripts/check-dts.ts` (no `any` in the built declarations) and `scripts/check-features.ts` (the bundle guard) |
+| `pnpm size` | the bundle report (`scripts/size-report.ts`), then **the size gate** (`scripts/size-budgets.ts` over `size-budgets.json`); after `pnpm build` |
+| `pnpm check:package` | builds and packs the packages with pnpm, checks the packed `exports` (dist-only, the repo's without the source condition), runs `publint --strict` and `attw --profile esm-only`, checks every feature subpath is packed, and installs the core's tarball in a scratch project that imports every entry and loads a model with every feature |
+| `pnpm changeset` | adds a changeset: every PR that changes what a package ships carries one; every package is in one `fixed` group (`@fragiola/*`) |
+| `pnpm release:version` | `changeset version`: only a release workflow runs it (none: the library is published on fragiola.com only for now, not on npm) |
+
+## CI
+
+`.github/workflows/ci.yml` (its comment header describes every job) runs on pull requests and on a
+manual run only: the push trigger arrives with the `Trigger www build` job in the React Epic.
+
+- **Checks:** `pnpm check`, `typecheck`, `test` (the work-count tests gate here), `build`, `size`
+  (**a gate**), then `bench` (a report copied into the job summary: timings are noisy on shared
+  runners).
+- **Package:** `pnpm check:package`.
+- **Changesets:** `pnpm changeset status --since=origin/<base>`, pull requests only, skipped for
+  `changeset-release/*`.
+- **Changes:** `node scripts/e2e-suites.ts` (`fetch-depth: 2`, a diff against `HEAD^1` with
+  `--no-renames`): docs only run none, an adapter's package or examples app only its suites,
+  anything else every suite. An allow-list of what may skip. The E2E jobs that read it, in
+  Playwright's image (no browser install), and the Site export job arrive with the React Epic.
+
+`site/tests/ci-workflow.test.ts` keeps this shape.
+
+## Repository layout
+
+```
+packages/core/      @fragiola/gantt   src/<domain>/ (document, dates, scale, schema, model, commands,
+                                      state, layout, attributes, features, engine) and one folder per
+                                      feature entry (selection, drag, linking, zoom, working-time,
+                                      scheduling, critical-path, baselines, reorder); tests/ mirroring
+                                      src/, tests/types/ (type fixtures), tests/guard.test.ts, the
+                                      benches (*.bench.ts); scripts/generate-command-docs.ts
+site/               site              tests/ (layout, e2e selection, CI workflow, bundle guard, size
+                                      gate, package check); docs/api/commands.mdx (generated)
+scripts/                              check-layout, check-dts, check-features, check-package,
+                                      e2e-suites, source-condition, exported-names, built-files,
+                                      minify, size-report, size-budgets
+docs/                                 survey.md (the reference's behaviour notes, our own words)
+.changeset/                           config.json and the pending changesets
+size-budgets.json                     the size gate's budgets (bytes, min + gzip)
+```
+
+## Provenance
+
+`../references/react-gantt` (**SVAR React Gantt 2.8.3**, MIT community edition, GPLv3 before
+2.4.3; its PRO features are commercial, and its store `@svar-ui/gantt-store` is closed and not in
+the checkout) is a **read-only behaviour reference**. Its features, behaviour, edge cases and
+changelog were studied; **no code, file, type, test, CSS or docs text is copied or ported**, not
+even adapted or translated (ground rule 1). Every algorithm (date math, scale cells, summary
+roll-up, link routing, scheduling, critical path, gesture mapping) is written fresh from the
+behaviour description. Left behind on purpose: its PRO features beyond their public description,
+its store, its API shapes (action names, task fields, link type codes), its UI components, CSS,
+themes and strings. [`docs/survey.md`](docs/survey.md) holds the feature map and the upstream edge
+cases (E1–E51), each reproduced by a test of ours. No file in this repository comes from
+`references/`.
+
+Code reused from another Fragiola project carries the header `// From <Project>
+(fragiola/<project>, <path>), same author and licence.` (or "Shaped like …" when only the structure
+is reused).
+
+## Conventions
+
+- Biome: 4-space indent, double quotes, LF, trailing newline, organized imports.
+- **Source layout** (`../guidelines/repository.md#source-layout`; `pnpm check:layout` enforces it):
+  kebab-case names (the kebab-case of the main export); a package's `src/` root holds only its
+  entries; the core has one folder per domain and one per feature, and its `tests/` mirror `src/`.
+  No barrel files.
+- TypeScript strict with `noUncheckedIndexedAccess` and `verbatimModuleSyntax`.
+- Pin dependencies to exact versions published at least 7 days ago (`npm view <pkg> time`).
+- Commits are gitmoji-conventional (`✨ feat(core): …`, `🐛 fix(core): …`, `✅ test(core): …`,
+  `🔧 chore: …`, `👷 ci: …`, `📝 docs: …`). Branches `<type>/epic-<n>-…`, worktrees under
+  `.worktrees/`.
+- Code, docs, commit messages, issues and pull requests in English.
+- The repository is private until the last Epic (fragiola.com/gantt, in `fragiola/www`) makes it
+  public; nothing is published on npm.
+
+## Type safety
+
+- **No `any` in public types**: the guard test checks the core's exported declarations, and
+  `pnpm build` the emitted `.d.ts` (`scripts/check-dts.ts`).
+- **Data is typed by the registry**: `createGanttModel<Types>(json)`; a task's `data` narrows on its
+  `kind`. Payloads are typed by the installed features.
+- **Result objects, not throws**: a command returns `{ ok: true, value } | { ok: false, error }`;
+  only loading an invalid document throws (`GanttValidationError`).
+- **Schemas and types are tested together** (`packages/core/tests/types/`), and type fixtures with
+  `@ts-expect-error` mark what must not compile.
+
+## Code quality
+
+- **Reuse first**; logic needed twice becomes one function.
+- **The core grows only for the chart's own job**: text, editors, menus and persistence are the
+  app's.
+- **Write the small version**: no defensive branch the types exclude, no wrapper with one caller,
+  no duplicate code path for one behaviour. Every byte of the main entry is counted against 14 KB.
+- **Hot paths allocate nothing they do not need**: a drag frame, a scroll frame, the layout of
+  unchanged rows (identity of unchanged parts).
+
+## The primitive contract
+
+Filled in by the adapter Epics (`../guidelines/components/primitives.md`): one `Gantt` namespace,
+`render` (never `asChild`), `ref` a plain prop, forwarded props, `className`/`style` from state,
+structural style only, state through `data-*` and ARIA from the core's attribute records, no text.
