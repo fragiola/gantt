@@ -27,15 +27,13 @@ const features = [selection(), drag(), zoom()] as const;
 
 ```vue
 <script setup lang="ts">
-import { type AnyTypes, typedGantt } from "@fragiola/gantt-vue";
+import { Gantt } from "@fragiola/gantt-vue";
 import { drag } from "@fragiola/gantt-vue/drag";
 import { selection } from "@fragiola/gantt-vue/selection";
 import { zoom } from "@fragiola/gantt-vue/zoom";
 import { plan } from "./plan";
 
 const features = [selection(), drag(), zoom()] as const;
-// the namespace typed by the features: `:features` takes them
-const Gantt = typedGantt<AnyTypes, typeof features>();
 </script>
 
 <template>
@@ -86,8 +84,8 @@ The options of each and the names it owns are on [Features](/docs/api/features).
 
 A model's verbs are typed by its features: `model.run("zoom.in", {})` is a type error without
 `zoom()`, and so is `engine.get("drag-preview")` without `drag()` and the root's `selected` prop
-(Vue's `v-model:selected`) without `selection()`. In Vue, a template takes these types from
-`typedGantt<Types, typeof features>()`; in Angular, from the model given to `[ganttRoot]`, and
+(Vue's `v-model:selected`) without `selection()`. In Vue, `Gantt.Root` infers them from its
+`model` or `features`; in Angular, from the model given to `[ganttRoot]`, and
 `[(selected)]` compiles only where the selection entry's directive is imported. At run time an uninstalled feature's command is `not_found`,
 naming it, and its field in a document (a task's `baseline`, a link's `lag`) is a validation issue,
 never dropped.

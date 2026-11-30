@@ -40,7 +40,8 @@ examples/vue/src/
 - **`index.vue` renders `<Gantt.Root>`**, with the parts under it, as the React one does. A
   template passes no type argument (React's `<Gantt.Rows<Types>>`): the namespace is typed by the
   registry and the features in `index.vue`, `const Gantt = typedGantt<Types, typeof features>()`,
-  so the slots' `task` is a task of `Types` and `v-model:selected` compiles with `selection()`. The
+  so the slots' `task` is a task of `Types` and `v-model:selected` compiles with `selection()` (the
+  plain `Gantt.Root` infers the features from its `model` too; the registry needs `typedGantt`). The
   model is a plain `const` (React's `useState(() => createGanttModel(…))`): it never changes.
 - **Children functions are template slots**, never render functions: `<Gantt.Scale
   v-slot="{ index }">`, `<Gantt.ScaleRow :index="index">` with `#start` (the list's header cells,

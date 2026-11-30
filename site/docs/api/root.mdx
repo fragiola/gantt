@@ -72,19 +72,18 @@ export function Plan() {
 
 <Framework name="vue">
 
-A template cannot pass type arguments: `typedGantt<T, F>()` gives the same components typed by
-your registry and features, so `v-model:selected` compiles only with `selection()` installed.
+`Gantt.Root` infers your registry and features from its `model` (or `features`, or `gantt-ref`),
+as React's does: `v-model:selected` compiles only with `selection()` installed.
 
 ```vue title="plan.vue"
 <script setup lang="ts">
-import { type AnyTypes, typedGantt, useGanttRef } from "@fragiola/gantt-vue";
+import { type AnyTypes, Gantt, useGanttRef } from "@fragiola/gantt-vue";
 import { drag } from "@fragiola/gantt-vue/drag";
 import { selection } from "@fragiola/gantt-vue/selection";
 import { ref } from "vue";
 import { plan } from "./plan";
 
 const features = [selection(), drag()] as const;
-const Gantt = typedGantt<AnyTypes, typeof features>();
 const gantt = useGanttRef<AnyTypes, typeof features>();
 const selected = ref<readonly string[]>([]);
 const open = (taskId: string) => console.log(taskId);
@@ -245,10 +244,12 @@ The events, `RootEngineEmits`:
 | `@link-click` | `{ type: "link-click", linkId, event }` | a press on a link that did not become a gesture |
 | `@announce` | `{ kind, taskId, start, end, linkId }` | what a keyboard gesture did, for your live region |
 
-`typedGantt<T, F>()` returns the namespace as a `TypedGantt<T, F>` (the same components as
-`Gantt`, each a `GanttComponent<Props, Slots, Emits>`): its `Gantt.Root` takes `RootProps<T, F>`
-(`RootBaseProps<T, F>` with `RootFeatureProps<F>`), its slots are `RootSlots` and its events
-`RootEmits<F>` (`RootEngineEmits`, and `RootSelectionEmits` with `selection()`).
+`Gantt.Root` is a `GanttRoot`, generic over `T` and `F` and inferred from its props: it takes
+`RootProps<T, F>` (`RootBaseProps<T, F>` with `RootFeatureProps<F>`) and the listeners of
+`RootEmits<F>` (`RootEngineEmits`, and `RootSelectionEmits` with `selection()`); its slots are
+`RootSlots`. `typedGantt<T, F>()` returns the namespace as a `TypedGantt<T, F>` (the same
+components, each a `GanttComponent<Props, Slots, Emits>`), its `Gantt.Root` typed explicitly: the
+other parts take the registry `T` from it (`Gantt.Rows`' tasks).
 
 </Framework>
 

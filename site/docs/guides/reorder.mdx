@@ -37,13 +37,11 @@ const features = [reorder()] as const;
 
 ```vue
 <script setup lang="ts">
-import { type AnyTypes, typedGantt } from "@fragiola/gantt-vue";
+import { Gantt } from "@fragiola/gantt-vue";
 import { DropIndicator, reorder } from "@fragiola/gantt-vue/reorder";
 import { plan } from "./plan";
 
 const features = [reorder()] as const;
-// the namespace typed by the features: `:features` takes them
-const Gantt = typedGantt<AnyTypes, typeof features>();
 </script>
 
 <template>
