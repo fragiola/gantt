@@ -14,6 +14,7 @@ inside the bar.
 ```tsx
 import { Gantt } from "@fragiola/gantt-react";
 import { DragPreview, drag, ProgressHandle, ResizeHandle } from "@fragiola/gantt-react/drag";
+import { plan } from "./plan";
 
 const features = [drag({ longPressDelay: 400 })] as const;
 
@@ -40,11 +41,13 @@ function bar() {
 
 ```vue
 <script setup lang="ts">
-import { Gantt } from "@fragiola/gantt-vue";
+import { type AnyTypes, typedGantt } from "@fragiola/gantt-vue";
 import { DragPreview, drag, ProgressHandle, ResizeHandle } from "@fragiola/gantt-vue/drag";
 import { plan } from "./plan";
 
 const features = [drag({ longPressDelay: 400 })] as const;
+// the namespace typed by the features: `:features` takes them
+const Gantt = typedGantt<AnyTypes, typeof features>();
 </script>
 
 <template>

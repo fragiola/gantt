@@ -27,7 +27,11 @@ export interface ScaleProps extends DivPrimitiveProps<ScaleState> {
 export function Scale(props: ScaleProps): React.ReactElement {
     const { children, ...rest } = props;
     const context = useGanttContext("Scale");
-    const scales = useSlice(context, () => context.model.get("scales"));
+    const scales = useSlice(
+        context,
+        () => context.model.get("scales"),
+        "model",
+    );
     return useRender(
         "div",
         rest,
@@ -81,15 +85,20 @@ export function ScaleRow(props: ScaleRowProps): React.ReactElement {
     const cells = useSlice(
         context,
         () => engine.get("visible-cells")[index] ?? [],
+        "window",
     );
-    const [unit, step, width] = useSlice(context, () => {
-        const row = model.get("scales")[index];
-        return [
-            row?.unit,
-            row?.step,
-            engine.get("viewport").list + model.get("axis").width,
-        ];
-    }) as [string, number, number];
+    const [unit, step, width] = useSlice(
+        context,
+        () => {
+            const row = model.get("scales")[index];
+            return [
+                row?.unit,
+                row?.step,
+                engine.get("viewport").list + model.get("axis").width,
+            ];
+        },
+        "layout",
+    ) as [string, number, number];
     return useRender(
         "div",
         rest,
@@ -133,14 +142,17 @@ export function useScaleCell(cell: Cell): {
 } {
     const context = useGanttContext("ScaleCell");
     const { model, engine } = context;
-    const attributes = useSlice(context, () =>
-        model.get("cell-attributes-by", {
-            start: cell.start,
-            end: cell.end,
-            unit: cell.unit,
-        }),
+    const attributes = useSlice(
+        context,
+        () =>
+            model.get("cell-attributes-by", {
+                start: cell.start,
+                end: cell.end,
+                unit: cell.unit,
+            }),
+        "model",
     );
-    const list = useSlice(context, () => engine.get("viewport").list);
+    const list = useSlice(context, () => engine.get("viewport").list, "layout");
     return {
         state: { cell, ...flagsOf(attributes) },
         part: {

@@ -28,10 +28,13 @@ export interface ToggleState {
 export class GanttToggleDirective {
     private readonly context = injectGanttContext("[ganttToggle]");
     private readonly row = injectRowContext("[ganttToggle]");
-    private readonly expanded = ganttValue(this.context, () =>
-        this.context
-            .model()
-            .is("task-expanded", { taskId: this.row.row().taskId }),
+    private readonly expanded = ganttValue(
+        this.context,
+        () =>
+            this.context
+                .model()
+                .is("task-expanded", { taskId: this.row.row().taskId }),
+        "model",
     );
 
     /** what it shows */

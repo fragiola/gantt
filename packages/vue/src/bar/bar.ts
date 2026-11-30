@@ -9,7 +9,7 @@ import type {
     PreviewSpan,
 } from "@fragiola/gantt";
 import { type ComputedRef, computed } from "vue";
-import { useSlice } from "../composables/use-gantt-value";
+import { useSlice, useTasks } from "../composables/use-gantt-value";
 import {
     type GanttContextValue,
     useGanttContext,
@@ -49,13 +49,18 @@ export function usePreview(
     span?: PreviewSpan | undefined;
     preview?: DragPreview | undefined;
 }> {
-    return useSlice(context, () => {
-        const preview = context.engine.get("drag-preview");
-        if (!preview) return {};
-        const id = taskId();
-        if (preview.taskId === id) return { span: preview.bar, preview };
-        return { span: preview.ancestors.find((a) => a.taskId === id) };
-    });
+    return useSlice(
+        context,
+        () => {
+            const preview = context.engine.get("drag-preview");
+            if (!preview) return {};
+            const id = taskId();
+            if (preview.taskId === id) return { span: preview.bar, preview };
+            return { span: preview.ancestors.find((a) => a.taskId === id) };
+        },
+        "bar",
+        useTasks(taskId),
+    );
 }
 
 /** @internal the progress shown: the preview's while its handle is dragged */
@@ -76,11 +81,16 @@ export function useBar<T extends GanttTypes = AnyTypes>(): {
     const context = useGanttContext("Bar");
     const row = useRowContext("Bar");
     const taskId = () => row.value.row.taskId;
-    const bar = useSlice(context, () =>
-        context.model.get("bar-by", { taskId: taskId() }),
+    const bar = useSlice(
+        context,
+        () => context.model.get("bar-by", { taskId: taskId() }),
+        "model",
     );
-    const attributes = useSlice(context, () =>
-        context.engine.get("bar-attributes-by", { taskId: taskId() }),
+    const attributes = useSlice(
+        context,
+        () => context.engine.get("bar-attributes-by", { taskId: taskId() }),
+        "bar",
+        useTasks(taskId),
     );
     const live = usePreview(context, taskId);
     const at = computed(() =>

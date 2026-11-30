@@ -145,10 +145,41 @@ export class Jump {
 
 | event | when |
 | --- | --- |
-| `"change"` | the view changed (a scroll, a measure, the focus, a preview) |
+| `"change"` | the view changed (a scroll, a measure, the focus, a preview); its `view` says what it may have touched |
 | `"task-click"` | a press on a task that did not become a gesture (`taskId`, `event`) |
 | `"link-click"` | a press on a link (`linkId`, `event`) |
 | `"announce"` | a keyboard gesture's step (`kind`, `taskId`, `start`, `end`, `linkId`) |
+
+## For an adapter: fine-grained reads
+
+A `"change"` event carries a `ViewChange` when the engine knows what it touched: `window` (a
+scroll), `layout` (a measure: the viewport's, the header's or the list's size), `focus`, `preview`
+(a feature's preview), and `tasks`, the tasks whose parts a focus or a preview change touches. A
+change without one (the clock, the columns, a reading direction, a feature of the app's) may have
+touched anything, as a commit.
+
+An adapter reads a part's slice again only when `affects(view, scope, tasks)` says a change may
+change it. A part's `PartScope` is what its read depends on besides the model: `"window"` (the
+visible rows, cells and links), `"layout"` (the viewport's sizes), `"row"` (a task's row and
+cells: its focus), `"bar"` (a task's bar: a preview of it), `"link"` (a link's live path, of its
+two tasks), `"preview"` (a feature's preview) or `"model"` (nothing of the view's). A
+`createViewLog()` (a `ViewLog`) keeps a chart's last changes and answers
+`changedSince(version, scope, tasks)` for a part that read at `version`; one that missed more
+changes than it keeps reads again.
+
+```ts
+import { createViewLog, type GanttEngine, type GanttModel } from "@fragiola/gantt";
+
+export function follow(model: GanttModel, engine: GanttEngine) {
+    const log = createViewLog();
+    model.subscribe(() => log.add()); // a commit: every part
+    engine.subscribe((event) => {
+        if (event.type === "change") log.add(event.view);
+    });
+    // a bar's read at version `seen` is read again only when a change since may change it
+    return (seen: number, taskId: string) => log.changedSince(seen, "bar", [taskId]);
+}
+```
 
 ## For a feature's engine part
 

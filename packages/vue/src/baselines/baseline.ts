@@ -32,10 +32,13 @@ export const Baseline: GanttComponent<BaselineProps, BaselineSlots> =
         (props, context) => {
             const gantt = useGanttContext("Baseline");
             const row = useRowContext("Baseline");
-            const bar = useSlice(gantt, () =>
-                gantt.model.get("baseline-bar-by", {
-                    taskId: row.value.row.taskId,
-                }),
+            const bar = useSlice(
+                gantt,
+                () =>
+                    gantt.model.get("baseline-bar-by", {
+                        taskId: row.value.row.taskId,
+                    }),
+                "model",
             );
             return () => {
                 const at = bar.value;

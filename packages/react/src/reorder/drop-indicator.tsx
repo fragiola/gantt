@@ -23,8 +23,12 @@ export function DropIndicator(props: DropIndicatorProps): React.ReactNode {
     const { children, ...rest } = props;
     const context = useGanttContext("DropIndicator");
     const { model, engine } = context;
-    const indicator = useSlice(context, () => engine.get("drop-indicator"));
-    const height = useSlice(context, () => model.get("row-height"));
+    const indicator = useSlice(
+        context,
+        () => engine.get("drop-indicator"),
+        "preview",
+    );
+    const height = useSlice(context, () => model.get("row-height"), "model");
     const at = indicator?.position;
     const element = useRender(
         "div",

@@ -4,7 +4,7 @@
 // as the time axis and holds the bar. One of them is the treegrid's tab stop (roving focus).
 import type { AnyTypes, GanttTypes } from "@fragiola/gantt";
 import { computed } from "vue";
-import { useSlice } from "../composables/use-gantt-value";
+import { useSlice, useTasks } from "../composables/use-gantt-value";
 import { useGanttContext, useRowContext } from "../context";
 import { type PartComposableResult, px, renderPart } from "../utils/part";
 import {
@@ -45,19 +45,27 @@ export function useCell<T extends GanttTypes = AnyTypes>(
     const context = useGanttContext("Cell");
     const row = useRowContext("Cell");
     const { model, engine } = context;
-    const at = useSlice(context, () => {
-        const given = column?.();
-        return given === undefined
-            ? Number(engine.get("root-attributes")["aria-colcount"]) - 1
-            : given;
-    });
+    const at = useSlice(
+        context,
+        () => {
+            const given = column?.();
+            return given === undefined
+                ? Number(engine.get("root-attributes")["aria-colcount"]) - 1
+                : given;
+        },
+        "model",
+    );
     const timeline = () => column?.() === undefined;
-    const width = useSlice(context, () => model.get("axis").width);
-    const attributes = useSlice(context, () =>
-        engine.get("gridcell-attributes-by", {
-            taskId: row.value.row.taskId,
-            column: at.value,
-        }),
+    const width = useSlice(context, () => model.get("axis").width, "model");
+    const attributes = useSlice(
+        context,
+        () =>
+            engine.get("gridcell-attributes-by", {
+                taskId: row.value.row.taskId,
+                column: at.value,
+            }),
+        "row",
+        useTasks(() => row.value.row.taskId),
     );
     return {
         state: computed(

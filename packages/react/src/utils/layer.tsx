@@ -13,7 +13,7 @@ export function usePortal(
     name: LayerName,
     element: React.ReactElement | null,
 ): React.ReactPortal | null {
-    const layer = useSlice(context, () => context.store.layer(name));
+    const layer = useSlice(context, () => context.store.layer(name), "preview");
     return layer && element ? createPortal(element, layer) : null;
 }
 

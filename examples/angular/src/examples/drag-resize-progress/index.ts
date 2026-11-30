@@ -125,7 +125,7 @@ const FEATURES = [drag()] as const;
                         </marker>
                     </defs>
                     <ng-template ganttLinksItem let-linkId>
-                        <svg:path [ganttLink]="linkId" [class]="styles.link" marker-end="url(#drag-resize-progress-arrow)" />
+                        <svg:path *ganttLink="linkId" [class]="styles.link" marker-end="url(#drag-resize-progress-arrow)" />
                     </ng-template>
                 </svg>
                 <!-- the candidate dates over the dragged bar -->

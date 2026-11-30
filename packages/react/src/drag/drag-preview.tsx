@@ -23,12 +23,21 @@ export function DragPreview(props: DragPreviewProps): React.ReactNode {
     const { children, ...rest } = props;
     const context = useGanttContext("DragPreview");
     const { model, engine } = context;
-    const preview = useSlice(context, () => engine.get("drag-preview"));
-    const [row, height, list] = useSlice(context, () => [
-        preview ? model.get("row-index-by", { taskId: preview.taskId }) : 0,
-        model.get("row-height"),
-        engine.get("viewport").list,
-    ]) as number[];
+    const preview = useSlice(
+        context,
+        () => engine.get("drag-preview"),
+        "preview",
+    );
+    // read again on every render too: a new preview renders this part
+    const [row, height, list] = useSlice(
+        context,
+        () => [
+            preview ? model.get("row-index-by", { taskId: preview.taskId }) : 0,
+            model.get("row-height"),
+            engine.get("viewport").list,
+        ],
+        "layout",
+    ) as number[];
     const state = { preview } as DragPreviewState;
     const element = useRender("div", preview ? rest : {}, state, {
         props: {

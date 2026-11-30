@@ -4,6 +4,7 @@ import type {
     GanttFeatures,
     GanttModel,
     GanttTypes,
+    PartScope,
 } from "@fragiola/gantt";
 import { type ComputedRef, computed } from "vue";
 import { type GanttContextValue, useGanttContext } from "../context";
@@ -28,22 +29,48 @@ export function sameValue(a: unknown, b: unknown): boolean {
 
 /**
  * @internal a slice read from a root's model and engine, as a computed: read again after every
- * change of the root's `version` and of any reactive value `read` uses (a prop), the last value
- * kept while equal (`sameValue`), so a render that reads it re-runs only when the slice changed
- * (packages/react's `useSlice`)
+ * change that may change it (any change of the root's `version`, or, with a `scope`, a commit and
+ * the view changes the core's `affects` names for it and its `tasks`) and of any reactive value
+ * `read` uses (a prop), the last value kept while equal (`sameValue`), so a render that reads it
+ * re-runs only when the slice changed (packages/react's `useSlice`). With a scope, a gate computed
+ * follows `version` and changes only when a change affects the slice: the slice's computed, which
+ * keeps the reactive values `read` used, runs only then (Vue re-runs a computed only when a
+ * computed it reads changed value).
  */
 export function useSlice<S>(
     context: GanttContextValue,
     read: () => S,
+    scope?: PartScope,
+    tasks?: () => readonly string[],
 ): ComputedRef<S> {
     let has = false;
+    let seen = -1;
+    let token = 0;
+    const gate = scope
+        ? computed(() => {
+              const version = context.version.value;
+              if (seen < 0 || context.changedSince(seen, scope, tasks?.()))
+                  token++;
+              seen = version;
+              return token;
+          })
+        : context.version;
     return computed((previous?: S) => {
-        context.version.value;
+        gate.value;
         const value = read();
         if (has && sameValue(previous, value)) return previous as S;
         has = true;
         return value;
     });
+}
+
+/** @internal the tasks a `row`, `bar` or `link` read is of, one array while they are the same */
+export function useTasks(
+    a: () => string,
+    b?: () => string,
+): () => readonly string[] {
+    const ids = computed(() => (b ? [a(), b()] : [a()]));
+    return () => ids.value;
 }
 
 /**

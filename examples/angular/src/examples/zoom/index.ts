@@ -110,7 +110,7 @@ const LEVELS = ["Months", "Weeks", "Days"];
                         </marker>
                     </defs>
                     <ng-template ganttLinksItem let-linkId>
-                        <svg:path [ganttLink]="linkId" [class]="styles.link" marker-end="url(#zoom-arrow)" />
+                        <svg:path *ganttLink="linkId" [class]="styles.link" marker-end="url(#zoom-arrow)" />
                     </ng-template>
                 </svg>
             </div>

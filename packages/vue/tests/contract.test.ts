@@ -337,4 +337,31 @@ describe("the primitive contract", () => {
             ).toBeNull();
         }
     });
+
+    it("renders no link element while the link has no path", async () => {
+        // the summary collapsed: both ends of l1 are hidden, so it has no path
+        const model = project();
+        model.run("task.set-expanded", { taskId: "p", expanded: false });
+        expect(model.get("link-path-by", { linkId: "l1" })).toBeUndefined();
+        const wrapper = mount(
+            defineComponent({
+                components: COMPONENTS,
+                setup: () => ({ model, host }),
+                template: `<Gantt.Root :model="model" :host="host"><svg><Gantt.Link link-id="l1" /></svg></Gantt.Root>`,
+            }),
+            { attachTo: document.body },
+        );
+        await settle();
+        const container = wrapper.element.parentElement as Element;
+        expect(container.querySelector('[data-gantt-part="link"]')).toBeNull();
+        expect(container.querySelector("path")).toBeNull();
+        model.run("task.set-expanded", { taskId: "p", expanded: true });
+        await settle();
+        expect(
+            container
+                .querySelector('[data-gantt-part="link"]')
+                ?.getAttribute("d"),
+        ).toMatch(/^M/);
+        wrapper.unmount();
+    });
 });

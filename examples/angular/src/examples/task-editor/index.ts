@@ -98,7 +98,7 @@ import * as styles from "./styles";
                         </marker>
                     </defs>
                     <ng-template ganttLinksItem let-linkId>
-                        <svg:path [ganttLink]="linkId" [class]="styles.link" marker-end="url(#task-editor-arrow)" />
+                        <svg:path *ganttLink="linkId" [class]="styles.link" marker-end="url(#task-editor-arrow)" />
                     </ng-template>
                 </svg>
             </div>

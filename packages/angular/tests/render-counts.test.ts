@@ -45,7 +45,7 @@ type Counts = Map<string, number>;
             </div>
             <svg ganttLinks>
                 <ng-template ganttLinksItem let-linkId>
-                    <svg:path [ganttLink]="linkId" [attr.data-probe]="probe('link')" />
+                    <svg:path *ganttLink="linkId" [attr.data-probe]="probe('link')" />
                 </ng-template>
             </svg>
             <div *ganttDragPreview="let preview" [attr.data-probe]="probe('preview')">{{ preview.preview.start }}</div>

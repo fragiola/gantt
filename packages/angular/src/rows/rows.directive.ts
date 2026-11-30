@@ -7,7 +7,6 @@
 import {
     computed,
     Directive,
-    type DoCheck,
     Injector,
     input,
     type Signal,
@@ -22,12 +21,12 @@ import type {
 import {
     bindPart,
     GANTT_ROW,
+    ganttChanges,
     ganttValue,
     injectGanttContext,
     injectHost,
     onDestroy,
     px,
-    type SlotViews,
 } from "@fragiola/gantt-angular/internal";
 import { bindCollection, injectParent } from "../utils/collection";
 
@@ -43,13 +42,19 @@ export interface RowsState {
 @Directive({ selector: "[ganttRows]", exportAs: "ganttRows" })
 export class GanttRowsDirective {
     private readonly context = injectGanttContext("[ganttRows]");
-    private readonly size = ganttValue(this.context, () => {
-        const model = this.context.model();
-        return [model.get("rows").length, model.get("row-height")] as const;
-    });
+    private readonly size = ganttValue(
+        this.context,
+        () => {
+            const model = this.context.model();
+            return [model.get("rows").length, model.get("row-height")] as const;
+        },
+        "model",
+    );
     /** @internal the window's rows */
-    readonly visible = ganttValue(this.context, () =>
-        this.context.engine().get("visible-rows"),
+    readonly visible = ganttValue(
+        this.context,
+        () => this.context.engine().get("visible-rows"),
+        "window",
     );
 
     /** what it shows */
@@ -87,9 +92,7 @@ export interface RowsItemContext<T extends GanttTypes = AnyTypes> {
  * registry (React's `<Gantt.Rows<Types>>`): a template cannot infer it through injection.
  */
 @Directive({ selector: "ng-template[ganttRowsItem]" })
-export class GanttRowsItemDirective<T extends GanttTypes = AnyTypes>
-    implements DoCheck
-{
+export class GanttRowsItemDirective<T extends GanttTypes = AnyTypes> {
     static ngTemplateContextGuard<T extends GanttTypes>(
         _directive: GanttRowsItemDirective<T>,
         _context: unknown,
@@ -110,38 +113,37 @@ export class GanttRowsItemDirective<T extends GanttTypes = AnyTypes>
     );
     // a row's task is read here, once per row and change: the view whose task changed (its
     // context's field) is the one that renders again
-    private readonly views: SlotViews<RowsItemContext> = bindCollection(
-        () => {
-            this.context.version();
-            const model = this.context.model();
-            const items = [];
-            for (const { row, index } of this.rows.visible()) {
-                const task = model.get("task-by", { id: row.taskId });
-                if (!task) continue;
-                items.push({
-                    key: row.taskId,
-                    context: { $implicit: task, task, row, index },
-                });
-            }
-            return items;
-        },
-        (fields, parent) =>
-            Injector.create({
-                parent,
-                providers: [
-                    {
-                        provide: GANTT_ROW,
-                        useValue: {
-                            row: fields.field("row"),
-                            index: fields.field("index"),
-                            task: fields.field("task"),
+    private readonly changes = ganttChanges(this.context, "window");
+    constructor() {
+        bindCollection(
+            () => {
+                this.changes();
+                const model = this.context.model();
+                const items = [];
+                for (const { row, index } of this.rows.visible()) {
+                    const task = model.get("task-by", { id: row.taskId });
+                    if (!task) continue;
+                    items.push({
+                        key: row.taskId,
+                        context: { $implicit: task, task, row, index },
+                    });
+                }
+                return items;
+            },
+            (fields, parent) =>
+                Injector.create({
+                    parent,
+                    providers: [
+                        {
+                            provide: GANTT_ROW,
+                            useValue: {
+                                row: fields.field("row"),
+                                index: fields.field("index"),
+                                task: fields.field("task"),
+                            },
                         },
-                    },
-                ],
-            }),
-    );
-
-    ngDoCheck(): void {
-        this.views.markForCheck();
+                    ],
+                }),
+        );
     }
 }

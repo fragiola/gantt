@@ -211,8 +211,12 @@ export function Root<
         },
         [engine],
     );
-    const attributes = useSlice(context, () => engine.get("root-attributes"));
-    const rtl = useSlice(context, () => engine.is("rtl"));
+    const attributes = useSlice(
+        context,
+        () => engine.get("root-attributes"),
+        "model",
+    );
+    const rtl = useSlice(context, () => engine.is("rtl"), "model");
     const state = { readonly: false, ...flagsOf(attributes), rtl } as RootState;
     const element = useRender("div", rest, state, {
         props: { ...reactAttributes(attributes), children },

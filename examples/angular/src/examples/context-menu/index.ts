@@ -139,7 +139,7 @@ function itemsOf(model: GanttModel<Types>): readonly MenuItem[] {
                         </marker>
                     </defs>
                     <ng-template ganttLinksItem let-linkId>
-                        <svg:path [ganttLink]="linkId" [class]="styles.link" marker-end="url(#context-menu-arrow)" />
+                        <svg:path *ganttLink="linkId" [class]="styles.link" marker-end="url(#context-menu-arrow)" />
                     </ng-template>
                 </svg>
             </div>

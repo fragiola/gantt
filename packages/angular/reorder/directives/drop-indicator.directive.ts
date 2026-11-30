@@ -3,7 +3,7 @@
 // block size: give it a border), or over a summary it would go inside (`"inside"`, the row's block
 // size). Declared once inside the root, it shows only while a row is dragged; `data-refused` when
 // the move is refused.
-import { Directive, type DoCheck } from "@angular/core";
+import { Directive } from "@angular/core";
 import type { DropIndicator as Indicator } from "@fragiola/gantt";
 import {
     bindPart,
@@ -11,7 +11,6 @@ import {
     ganttValue,
     injectGanttContext,
     type PartContext,
-    type PartViews,
     px,
 } from "@fragiola/gantt-angular/internal";
 
@@ -24,7 +23,7 @@ export type DropIndicatorContext = PartContext<DropIndicatorState>;
 
 /** The drop indicator of a row drag: `<div *ganttDropIndicator>` anywhere in the `[ganttRoot]`. */
 @Directive({ selector: "ng-template[ganttDropIndicator]" })
-export class GanttDropIndicatorDirective implements DoCheck {
+export class GanttDropIndicatorDirective {
     static ngTemplateContextGuard(
         _directive: GanttDropIndicatorDirective,
         _context: unknown,
@@ -32,21 +31,27 @@ export class GanttDropIndicatorDirective implements DoCheck {
         return true;
     }
 
-    private readonly views: PartViews;
-
     constructor() {
         const context = injectGanttContext("*ganttDropIndicator");
-        const indicator = ganttValue(context, () =>
-            context.engine().get("drop-indicator"),
+        const indicator = ganttValue(
+            context,
+            () => context.engine().get("drop-indicator"),
+            "preview",
         );
-        const height = ganttValue(context, () =>
-            context.model().get("row-height"),
+        const height = ganttValue(
+            context,
+            () => context.model().get("row-height"),
+            "model",
         );
-        const state = ganttValue(context, () => {
-            const shown = indicator();
-            return shown ? { indicator: shown } : undefined;
-        });
-        this.views = bindPartView(
+        const state = ganttValue(
+            context,
+            () => {
+                const shown = indicator();
+                return shown ? { indicator: shown } : undefined;
+            },
+            "model",
+        );
+        bindPartView(
             state,
             (element, _view, injector) =>
                 bindPart(
@@ -81,10 +86,5 @@ export class GanttDropIndicatorDirective implements DoCheck {
                 ),
             () => context.layers.rows(),
         );
-    }
-
-    /** its view is checked whenever the template it is in is (as an embedded view is) */
-    ngDoCheck(): void {
-        this.views.markForCheck();
     }
 }

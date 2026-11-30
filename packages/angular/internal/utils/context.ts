@@ -16,6 +16,7 @@ import type {
     GanttTask,
     GanttTypes,
     Row,
+    ViewLog,
 } from "@fragiola/gantt";
 
 /** Every feature, as the directives see a model: each feature's keys typed. */
@@ -50,6 +51,8 @@ export interface GanttContext {
     readonly rendered: Signal<boolean>;
     /** bumped on every commit of the model and every view change of the engine */
     readonly version: Signal<number>;
+    /** whether a change after `version` `since` may change a read of `scope` (of `tasks`) */
+    readonly changedSince: ViewLog["changedSince"];
     /** the element of each layer, once its directive is created */
     readonly layers: Readonly<Record<LayerName, Signal<Element | null>>>;
     /** sets a layer's element (`[ganttRows]`, `[ganttLinks]`) */

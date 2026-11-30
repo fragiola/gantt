@@ -122,7 +122,7 @@ export const PARTS = `
     </div>
     <svg ganttLinks>
         <ng-template ganttLinksItem let-linkId>
-            <svg:path [ganttLink]="linkId" />
+            <svg:path *ganttLink="linkId" />
         </ng-template>
     </svg>`;
 

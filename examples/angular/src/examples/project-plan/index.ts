@@ -97,7 +97,7 @@ import { TaskSpan } from "./task-span";
                         </marker>
                     </defs>
                     <ng-template ganttLinksItem let-linkId>
-                        <svg:path [ganttLink]="linkId" [class]="styles.link" marker-end="url(#project-plan-arrow)" />
+                        <svg:path *ganttLink="linkId" [class]="styles.link" marker-end="url(#project-plan-arrow)" />
                     </ng-template>
                 </svg>
             </div>

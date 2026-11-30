@@ -8,7 +8,12 @@ import {
     useGanttContext,
     useRowContext,
 } from "../context";
-import { flagsOf, reactAttributes, useSlice } from "../hooks/use-gantt-value";
+import {
+    flagsOf,
+    reactAttributes,
+    useSlice,
+    useTasks,
+} from "../hooks/use-gantt-value";
 import {
     type DivPrimitiveProps,
     type PartElement,
@@ -60,7 +65,7 @@ export function taskState(
 
 /** @internal the row height */
 export const useRowHeight = (context: GanttContextValue): number =>
-    useSlice(context, () => context.model.get("row-height"));
+    useSlice(context, () => context.model.get("row-height"), "model");
 
 /** A row's part hook: its state and what goes on its element. */
 export function useRow<T extends GanttTypes = AnyTypes>(): {
@@ -69,8 +74,12 @@ export function useRow<T extends GanttTypes = AnyTypes>(): {
 } {
     const context = useGanttContext("Row");
     const row = useRowContext("Row");
-    const attributes = useSlice(context, () =>
-        context.engine.get("row-attributes-by", { taskId: row.row.taskId }),
+    const attributes = useSlice(
+        context,
+        () =>
+            context.engine.get("row-attributes-by", { taskId: row.row.taskId }),
+        "row",
+        useTasks(row.row.taskId),
     );
     const height = useRowHeight(context);
     return {

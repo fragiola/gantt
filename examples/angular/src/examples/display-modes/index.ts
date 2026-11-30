@@ -1,12 +1,4 @@
-import {
-    afterNextRender,
-    Component,
-    effect,
-    Injector,
-    inject,
-    signal,
-    untracked,
-} from "@angular/core";
+import { Component, signal } from "@angular/core";
 import { createGanttModel, GANTT } from "@fragiola/gantt-angular";
 import { LucideChevronRight } from "@lucide/angular";
 import { SEGMENTED_CONTROL } from "#/components/ui/segmented-control";
@@ -111,7 +103,7 @@ const MAX = 480;
                             </marker>
                         </defs>
                         <ng-template ganttLinksItem let-linkId>
-                            <svg:path [ganttLink]="linkId" [class]="styles.link" marker-end="url(#display-modes-arrow)" />
+                            <svg:path *ganttLink="linkId" [class]="styles.link" marker-end="url(#display-modes-arrow)" />
                         </ng-template>
                     </svg>
                 </div>
@@ -151,25 +143,6 @@ export default class DisplayModes {
 
     constructor() {
         injectThemeRowHeight(this.model);
-        // the engine measures the list's width when the chart resizes or the model commits: a new
-        // list width alone is neither, so the same row height is set again (a commit, nothing
-        // changes), once the DOM shows the new mode or width
-        const injector = inject(Injector);
-        effect(() => {
-            this.mode();
-            this.width();
-            untracked(() =>
-                afterNextRender(
-                    () =>
-                        this.model.run("settings.set", {
-                            settings: {
-                                rowHeight: this.model.get("row-height"),
-                            },
-                        }),
-                    { injector },
-                ),
-            );
-        });
     }
 
     protected setMode(value: string | null): void {

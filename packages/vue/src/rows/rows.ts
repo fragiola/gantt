@@ -62,8 +62,10 @@ const RowSlot = defineComponent({
     },
     setup(props) {
         const context = useGanttContext("Rows");
-        const task = useSlice(context, () =>
-            context.model.get("task-by", { id: props.row.taskId }),
+        const task = useSlice(
+            context,
+            () => context.model.get("task-by", { id: props.row.taskId }),
+            "model",
         );
         const value = computed(() => ({
             row: props.row,
@@ -85,11 +87,12 @@ export const Rows: GanttComponent<RowsProps, RowsSlots> = definePrimitive<
 >("Rows", ["as"], (props, context) => {
     const gantt = useGanttContext("Rows");
     const { model, engine, layers } = gantt;
-    const visible = useSlice(gantt, () => engine.get("visible-rows"));
-    const size = useSlice(gantt, () => [
-        model.get("rows").length,
-        model.get("row-height"),
-    ]);
+    const visible = useSlice(gantt, () => engine.get("visible-rows"), "window");
+    const size = useSlice(
+        gantt,
+        () => [model.get("rows").length, model.get("row-height")],
+        "model",
+    );
     const render = memoSlot(context.slots);
     const ref = elementRef((element) => {
         layers.rows.value = element;

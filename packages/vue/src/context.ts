@@ -13,6 +13,7 @@ import type {
     GanttModel,
     GanttTask,
     Row,
+    ViewLog,
 } from "@fragiola/gantt";
 import {
     type ComputedRef,
@@ -50,6 +51,8 @@ export interface GanttContextValue {
     readonly engine: AnyGanttEngine;
     /** bumped on every commit of the model and every view change of the engine */
     readonly version: Readonly<Ref<number>>;
+    /** whether a change after `version` `since` may change a read of `scope` (of `tasks`) */
+    readonly changedSince: ViewLog["changedSince"];
     /** the element of each layer, once it is mounted */
     readonly layers: Readonly<Record<LayerName, ShallowRef<Element | null>>>;
 }

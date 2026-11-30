@@ -16,6 +16,7 @@ assistant can use without a screen.
 ```ts
 import { createGanttModel } from "@fragiola/gantt";
 import { zoom } from "@fragiola/gantt/zoom";
+import { plan } from "./plan";
 
 const model = createGanttModel(plan, { features: [zoom()] });
 

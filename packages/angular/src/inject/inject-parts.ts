@@ -57,9 +57,9 @@ export function injectBar<T extends GanttTypes = AnyTypes>(): Signal<
         .state as unknown as Signal<BarState<T> | undefined>;
 }
 
-/** The enclosing `[ganttLink]`'s state. */
+/** The enclosing `*ganttLink`'s state. */
 export function injectLink(): Signal<LinkState | undefined> {
-    return enclosing(GanttLinkDirective, "injectLink", "[ganttLink]").state;
+    return enclosing(GanttLinkDirective, "injectLink", "*ganttLink").state;
 }
 
 /** The enclosing `[ganttScaleCell]`'s state. */

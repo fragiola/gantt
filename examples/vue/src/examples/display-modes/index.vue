@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { createGanttModel, typedGantt } from "@fragiola/gantt-vue";
 import { ChevronRight } from "@lucide/vue";
-import { onMounted, ref, watch } from "vue";
+import { ref } from "vue";
 import { SegmentedControl } from "#/components/ui/segmented-control";
 import { launchPlan, now, type Types } from "../_kit/data";
 import { labelOf, nameOf } from "../_kit/format";
@@ -35,17 +35,6 @@ const rtl = () =>
 const resize = (next: number) => {
     width.value = Math.min(MAX, Math.max(MIN, Math.round(next)));
 };
-
-// the engine measures the list's width when the chart resizes or the model commits: a new list
-// width alone is neither, so the same row height is set again (a commit, nothing changes), once
-// the DOM shows the new mode or width
-const remeasure = () => {
-    model.run("settings.set", {
-        settings: { rowHeight: model.get("row-height") },
-    });
-};
-onMounted(remeasure);
-watch([mode, width], remeasure, { flush: "post" });
 
 function onKeydown(event: KeyboardEvent) {
     const step = event.shiftKey ? 48 : 16;

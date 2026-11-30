@@ -23,8 +23,10 @@ export function Toggle(props: ToggleProps): React.ReactElement {
     const { model } = context;
     const { row } = useRowContext("Toggle");
     const taskId = row.taskId;
-    const expanded = useSlice(context, () =>
-        model.is("task-expanded", { taskId }),
+    const expanded = useSlice(
+        context,
+        () => model.is("task-expanded", { taskId }),
+        "model",
     );
     const state = { expandable: row.expandable, expanded };
     return useRender("span", rest, state, {

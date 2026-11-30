@@ -39,9 +39,41 @@ export interface Focus {
     readonly column: number;
 }
 
+/**
+ * What a view change may have changed, so an adapter re-reads only the parts it
+ * `engine.adapter.affects` (a change with none may have changed anything).
+ */
+export interface ViewChange {
+    /** the scroll offsets, so the window */
+    readonly window?: boolean;
+    /** the viewport's sizes: its own, the header's, the list's */
+    readonly layout?: boolean;
+    /** the roving focus */
+    readonly focus?: boolean;
+    /** a feature's preview: a drag's, a link's, a drop indicator */
+    readonly preview?: boolean;
+    /** the tasks whose parts a focus or a preview change touches (absent: every task) */
+    readonly tasks?: readonly string[];
+}
+
+/**
+ * What a part's read depends on besides the model (every commit re-reads every part): `window`
+ * the visible rows, cells and links; `layout` the viewport's sizes; `row` one task's row and
+ * cells (the focus); `bar` one task's bar (a preview of it); `link` one link's live path;
+ * `preview` a feature's preview; `model` nothing of the engine's view.
+ */
+export type PartScope =
+    | "window"
+    | "layout"
+    | "row"
+    | "bar"
+    | "link"
+    | "preview"
+    | "model";
+
 /** What the engine tells: a view change, a tap on a task or a link, an announcement. */
 export type EngineEvent =
-    | { readonly type: "change" }
+    | { readonly type: "change"; readonly view?: ViewChange }
     | {
           readonly type: "task-click";
           readonly taskId: string;
@@ -111,8 +143,8 @@ export interface EngineKit {
     target(element: EventTarget | null): PartTarget | undefined;
     /** scrolls the scroller by inline and block pixels */
     scrollBy(inline: number, block: number): void;
-    /** tells adapters the view changed (a preview, a focus) */
-    changed(): void;
+    /** tells adapters the view changed (a preview, a focus); without `view`, anything may have */
+    changed(view?: ViewChange): void;
     emit(event: EngineEvent): void;
     frame(callback: () => void): void;
     timeout(callback: () => void, ms: number): () => void;

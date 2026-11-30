@@ -87,7 +87,7 @@ import * as styles from "./styles";
                     <ng-template ganttLinksItem let-linkId>
                         <!-- a link drawn twice: a wide transparent stroke to hit, the visible line over it;
                              the link's data-* and its hit testing on the group, its d on both -->
-                        <svg:g [ganttLink]="linkId" [linkPaths]="linkId" [class]="styles.linkGroup"></svg:g>
+                        <svg:g *ganttLink="linkId" [linkPaths]="linkId" [class]="styles.linkGroup"></svg:g>
                     </ng-template>
                 </svg>
             </div>

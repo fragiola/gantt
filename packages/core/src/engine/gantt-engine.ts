@@ -18,7 +18,11 @@ import { tOf, xOf } from "../scale/axis";
 import type { ScaleCell } from "../scale/cells";
 import type { Row } from "../state/derived";
 import { freeze } from "../state/state";
-import { type EngineHost, hostOf } from "./host";
+import {
+    type EngineHost,
+    hostOf,
+    type ResizeObserverConstructor,
+} from "./host";
 import { keyMove } from "./keys";
 import { mirror } from "./structural-style";
 import type {
@@ -28,6 +32,7 @@ import type {
     GanttWindow,
     Gesture,
     PartTarget,
+    ViewChange,
     Viewport,
     VisibleRow,
 } from "./types";
@@ -166,13 +171,18 @@ export function createGanttEngine<
         | [GanttWindow, readonly Row[], Focus | undefined, VisibleRow[]]
         | undefined;
     let cleanup: (() => void)[] = [];
+    let observer: InstanceType<ResizeObserverConstructor> | undefined;
+    let watched: Element[] = [];
+    /** 0: no resize this frame; 1: measured in this frame; 2: another came, measured next frame */
+    let resized = 0;
     const rowsAhead = options.overscanRows ?? 4;
     const pxAhead = options.overscanInline ?? 200;
 
     const emit = (event: EngineEvent) => {
         for (const listener of [...listeners]) listener(event);
     };
-    const changed = () => emit({ type: "change" });
+    const changed = (view?: ViewChange) =>
+        emit(view ? { type: "change", view } : { type: "change" });
     const frame = (callback: () => void) => {
         if (host) host.frame(callback);
         else callback();
@@ -192,6 +202,7 @@ export function createGanttEngine<
             scrollInline: Math.abs(root.scrollLeft),
             scrollBlock: root.scrollTop,
         };
+        const wasRtl = rtl;
         if (full) {
             rtl = host?.direction(root) === "rtl";
             next.width = root.clientWidth;
@@ -212,10 +223,61 @@ export function createGanttEngine<
             ) as SVGElement | null;
             if (links) mirror(links, rtl);
         }
-        if (JSON.stringify(next) !== JSON.stringify(view)) {
+        watch();
+        const sized =
+            next.width !== view.width ||
+            next.height !== view.height ||
+            next.header !== view.header ||
+            next.list !== view.list;
+        if (
+            sized ||
+            rtl !== wasRtl ||
+            next.scrollInline !== view.scrollInline ||
+            next.scrollBlock !== view.scrollBlock
+        ) {
             view = freeze(next);
-            changed();
+            // a new reading direction reaches every part
+            changed(
+                rtl === wasRtl
+                    ? { window: true, ...(sized && { layout: true }) }
+                    : undefined,
+            );
         }
+    };
+    /**
+     * Observes what places the timeline: the list cells and the timeline cell of one rendered row
+     * (a resizer, a display mode), with the root's observer; another row once that one has left the
+     * DOM. No layout read: `isConnected` and a selector.
+     */
+    const watch = () => {
+        if (!observer || !root) return;
+        // the same row with the same cells (a cell the app adds is watched too)
+        const row = watched[0]?.isConnected
+            ? watched[0].closest(`[${PART}="row"]`)
+            : root.querySelector(`[${PART}="row"]`);
+        const cells = [...(row?.querySelectorAll(CELLS) ?? [])];
+        if (
+            cells.length === watched.length &&
+            cells.every((el, i) => el === watched[i])
+        )
+            return;
+        for (const el of watched) observer.unobserve(el);
+        watched = cells;
+        for (const el of watched) observer.observe(el);
+    };
+    /** A resize of the root or of a watched cell: one full measure per frame. */
+    const onResize = () => {
+        if (resized) {
+            resized = 2;
+            return;
+        }
+        resized = 1;
+        measure(true);
+        frame(() => {
+            const again = resized === 2;
+            resized = 0;
+            if (again) measure(true);
+        });
     };
 
     let seen: unknown[] = [];
@@ -246,8 +308,15 @@ export function createGanttEngine<
         return win as GanttWindow;
     };
 
+    /** The focus moves: the parts of the task it leaves, of the one it takes, of the first row (its tab stop before any focus). */
+    const refocus = (next: Focus) => {
+        const tasks = [next.taskId, rows()[0]?.taskId ?? ""];
+        if (focus) tasks.push(focus.taskId);
+        focus = next;
+        changed({ focus: true, tasks });
+    };
     const setFocus = (taskId: string, column = focus?.column ?? 0) => {
-        focus = { taskId, column: Math.max(0, Math.min(columns, column)) };
+        refocus({ taskId, column: Math.max(0, Math.min(columns, column)) });
         const top = indexOf(taskId) * rowHeight();
         const inner = view.height - view.header;
         if (root && top >= 0) {
@@ -256,7 +325,6 @@ export function createGanttEngine<
                 root.scrollTop = top + rowHeight() - inner;
             }
         }
-        changed();
         frame(() => {
             const row = root?.querySelector(
                 `[${PART}="row"][data-task-id=${JSON.stringify(taskId)}]`,
@@ -396,8 +464,7 @@ export function createGanttEngine<
             column >= 0 &&
             (focus?.taskId !== t.taskId || focus.column !== column)
         ) {
-            focus = { taskId: t.taskId, column };
-            changed();
+            refocus({ taskId: t.taskId, column });
         }
     };
     const onPointer = (event: PointerEvent) => {
@@ -607,11 +674,14 @@ export function createGanttEngine<
                 on("wheel", (event: WheelEvent) => take("wheel", event));
                 on("scroll", onScroll);
                 if (host.ResizeObserver) {
-                    const observer = new host.ResizeObserver(() =>
-                        measure(true),
-                    );
-                    observer.observe(element);
-                    cleanup.push(() => observer.disconnect());
+                    const ro = new host.ResizeObserver(onResize);
+                    observer = ro;
+                    ro.observe(element);
+                    cleanup.push(() => {
+                        ro.disconnect();
+                        observer = undefined;
+                        watched = [];
+                    });
                 }
                 const { scrollInline, scrollBlock } = view;
                 measure(true);
@@ -636,6 +706,8 @@ export function createGanttEngine<
                 if (next.columns !== undefined && next.columns !== columns) {
                     columns = next.columns;
                     changed();
+                    // the list's cells change with the columns: measured once they are rendered
+                    frame(() => measure(true));
                 }
             },
         },

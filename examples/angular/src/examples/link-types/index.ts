@@ -100,7 +100,7 @@ function document() {
                         </marker>
                     </defs>
                     <ng-template ganttLinksItem let-linkId>
-                        <svg:path [ganttLink]="linkId" [class]="styles.typedLink" marker-end="url(#link-types-arrow)" />
+                        <svg:path *ganttLink="linkId" [class]="styles.typedLink" marker-end="url(#link-types-arrow)" />
                     </ng-template>
                 </svg>
             </div>

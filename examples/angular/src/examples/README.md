@@ -52,7 +52,7 @@ examples/angular/src/
   let-index="index">`, `<div [ganttScaleRow]="index">` holding the list's header cells first (React's
   `render` on the row) then `<ng-template ganttScaleRowItem let-cell>`, `<div ganttRows>` with
   `<ng-template ganttRowsItem let-task>`, `<svg ganttLinks>` holding its `<defs>` and
-  `<ng-template ganttLinksItem let-linkId>` with `<svg:path [ganttLink]="linkId">`. The adapter
+  `<ng-template ganttLinksItem let-linkId>` with `<svg:path *ganttLink="linkId">`. The adapter
   renders each view again only for the row, cell or link that changed. A part React renders only
   in some states is structural: `*ganttBar="let bar"`, `*ganttBaseline`, the previews
   (`*ganttDragPreview="let preview"`, `<svg:path *ganttLinkPreview>`, `*ganttDropIndicator`).

@@ -54,10 +54,17 @@ export type {
     Focus,
     GanttWindow,
     Gesture,
+    PartScope,
     PartTarget,
+    ViewChange,
     Viewport,
     VisibleRow,
 } from "./engine/types";
+export {
+    affects,
+    createViewLog,
+    type ViewLog,
+} from "./engine/view-change";
 export {
     type Attributes,
     defineFeature,

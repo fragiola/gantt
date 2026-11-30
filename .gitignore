@@ -30,3 +30,6 @@ Thumbs.db
 
 # Local worktrees
 .worktrees/
+
+# The docs check's scratch projects (scripts/check-doc-snippets.ts)
+.doc-snippets-*/

@@ -53,9 +53,12 @@ result to veto it, change its payload, or call `next()`:
 
 ```ts
 import type { Middleware } from "@fragiola/gantt";
+import { createPlan, type Types } from "./plan";
 
-// milestones are never removed, whoever asks
-const keepMilestones: Middleware = (context, next) => {
+const model = createPlan();
+
+// milestones are never removed, whoever asks (a middleware is typed by the model's registry)
+const keepMilestones: Middleware<Types> = (context, next) => {
     if (context.command === "task.remove") {
         const { taskId } = context.payload as { taskId: string };
         if (context.get("task-by", { id: taskId })?.type === "milestone") {

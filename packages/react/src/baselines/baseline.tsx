@@ -20,8 +20,10 @@ export function Baseline(props: BaselineProps): React.ReactElement | null {
     const { children, ...rest } = props;
     const context = useGanttContext("Baseline");
     const { row } = useRowContext("Baseline");
-    const bar = useSlice(context, () =>
-        context.model.get("baseline-bar-by", { taskId: row.taskId }),
+    const bar = useSlice(
+        context,
+        () => context.model.get("baseline-bar-by", { taskId: row.taskId }),
+        "model",
     );
     const element = useRender(
         "div",

@@ -1,7 +1,7 @@
 // `*ganttBaseline` (D21): a task's baseline in its timeline cell (a sibling of its `*ganttBar`), at
 // the baseline's `inset-inline-start` and `inline-size`. Structural: nothing for a task without a
 // baseline.
-import { Directive, type DoCheck } from "@angular/core";
+import { Directive } from "@angular/core";
 import {
     bindPart,
     bindPartView,
@@ -9,7 +9,6 @@ import {
     injectGanttContext,
     injectRowContext,
     type PartContext,
-    type PartViews,
     px,
 } from "@fragiola/gantt-angular/internal";
 
@@ -24,7 +23,7 @@ export type BaselineContext = PartContext<BaselineState>;
 
 /** A task's baseline: `<div *ganttBaseline>` in the `[ganttTimelineCell]`. */
 @Directive({ selector: "ng-template[ganttBaseline]" })
-export class GanttBaselineDirective implements DoCheck {
+export class GanttBaselineDirective {
     static ngTemplateContextGuard(
         _directive: GanttBaselineDirective,
         _context: unknown,
@@ -32,23 +31,28 @@ export class GanttBaselineDirective implements DoCheck {
         return true;
     }
 
-    private readonly views: PartViews;
-
     constructor() {
         const context = injectGanttContext("*ganttBaseline");
         const row = injectRowContext("*ganttBaseline");
-        const bar = ganttValue(context, () =>
-            context
-                .model()
-                .get("baseline-bar-by", { taskId: row.row().taskId }),
+        const bar = ganttValue(
+            context,
+            () =>
+                context
+                    .model()
+                    .get("baseline-bar-by", { taskId: row.row().taskId }),
+            "model",
         );
-        const state = ganttValue(context, () => {
-            const at = bar();
-            return at
-                ? { inlineStart: at.inlineStart, width: at.width }
-                : undefined;
-        });
-        this.views = bindPartView(state, (element, _view, injector) =>
+        const state = ganttValue(
+            context,
+            () => {
+                const at = bar();
+                return at
+                    ? { inlineStart: at.inlineStart, width: at.width }
+                    : undefined;
+            },
+            "model",
+        );
+        bindPartView(state, (element, _view, injector) =>
             bindPart(
                 element,
                 () => ({
@@ -69,10 +73,5 @@ export class GanttBaselineDirective implements DoCheck {
                 injector,
             ),
         );
-    }
-
-    /** its view is checked whenever the template it is in is (as an embedded view is) */
-    ngDoCheck(): void {
-        this.views.markForCheck();
     }
 }

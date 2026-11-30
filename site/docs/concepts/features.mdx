@@ -14,6 +14,7 @@ import { Gantt } from "@fragiola/gantt-react";
 import { drag, ResizeHandle } from "@fragiola/gantt-react/drag";
 import { selection } from "@fragiola/gantt-react/selection";
 import { zoom } from "@fragiola/gantt-react/zoom";
+import { plan } from "./plan";
 
 const features = [selection(), drag(), zoom()] as const;
 
@@ -26,13 +27,15 @@ const features = [selection(), drag(), zoom()] as const;
 
 ```vue
 <script setup lang="ts">
-import { Gantt } from "@fragiola/gantt-vue";
+import { type AnyTypes, typedGantt } from "@fragiola/gantt-vue";
 import { drag } from "@fragiola/gantt-vue/drag";
 import { selection } from "@fragiola/gantt-vue/selection";
 import { zoom } from "@fragiola/gantt-vue/zoom";
 import { plan } from "./plan";
 
 const features = [selection(), drag(), zoom()] as const;
+// the namespace typed by the features: `:features` takes them
+const Gantt = typedGantt<AnyTypes, typeof features>();
 </script>
 
 <template>

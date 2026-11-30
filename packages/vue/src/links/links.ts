@@ -5,7 +5,7 @@
 // engine writes).
 import type { DragPreview, LogicalPoint } from "@fragiola/gantt";
 import { type ComputedRef, computed, h } from "vue";
-import { flagsOf, useSlice } from "../composables/use-gantt-value";
+import { flagsOf, useSlice, useTasks } from "../composables/use-gantt-value";
 import { useGanttContext } from "../context";
 import { MemoCall, memoSlot, type ScopeNames } from "../utils/memo-call";
 import { type PartElementProps, px, renderPart } from "../utils/part";
@@ -41,16 +41,20 @@ export const Links: GanttComponent<LinksProps, LinksSlots> = definePrimitive<
 >("Links", ["as"], (props, context) => {
     const gantt = useGanttContext("Links");
     const { model, engine, layers } = gantt;
-    const ids = useSlice(gantt, () => engine.get("visible-links"));
-    const box = useSlice(gantt, () => {
-        const view = engine.get("viewport");
-        return [
-            model.get("axis").width,
-            model.get("rows").length * model.get("row-height"),
-            view.header,
-            view.list,
-        ];
-    });
+    const ids = useSlice(gantt, () => engine.get("visible-links"), "window");
+    const box = useSlice(
+        gantt,
+        () => {
+            const view = engine.get("viewport");
+            return [
+                model.get("axis").width,
+                model.get("rows").length * model.get("row-height"),
+                view.header,
+                view.list,
+            ];
+        },
+        "layout",
+    );
     const render = memoSlot(context.slots);
     const ref = elementRef((element) => {
         layers.links.value = element;
@@ -126,8 +130,15 @@ export function useLink(linkId: () => string): {
 } {
     const context = useGanttContext("Link");
     const { model, engine } = context;
-    const path = useSlice(context, () =>
-        model.get("link-path-by", { linkId: linkId() }),
+    const link = useSlice(
+        context,
+        () => model.get("link-by", { id: linkId() }),
+        "model",
+    );
+    const path = useSlice(
+        context,
+        () => model.get("link-path-by", { linkId: linkId() }),
+        "model",
     );
     const live = useSlice(
         context,
@@ -135,12 +146,16 @@ export function useLink(linkId: () => string): {
             (engine.get("drag-preview") as DragPreview | undefined)?.links.find(
                 (l) => l.linkId === linkId(),
             )?.points,
+        "link",
+        useTasks(
+            () => link.value?.fromTaskId ?? "",
+            () => link.value?.toTaskId ?? "",
+        ),
     );
-    const attributes = useSlice(context, () =>
-        model.get("link-attributes-by", { linkId: linkId() }),
-    );
-    const link = useSlice(context, () =>
-        model.get("link-by", { id: linkId() }),
+    const attributes = useSlice(
+        context,
+        () => model.get("link-attributes-by", { linkId: linkId() }),
+        "model",
     );
     const points = computed(() =>
         link.value ? (live.value ?? path.value?.points) : undefined,

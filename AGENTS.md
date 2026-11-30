@@ -342,6 +342,21 @@ check of the app's template that holds the chart checks the window's views (as e
 are, so app state a row reads is never stale) and writes nothing; the stress chart's DOM stays
 bounded.
 
+**Reads (Epic #34).** Renders were fine-grained, reads were not: every part read its slice again
+on every bump. Now each engine `"change"` carries a `ViewChange` (`window`, `layout`, `focus`,
+`preview`, and the `tasks` a focus or a preview touches; none: anything), and each adapter keeps
+the last changes in the core's `createViewLog`: a part reads its slice again only when `affects`
+says a change since its last read can change it, by the part's scope (`window`, `layout`, `row`,
+`bar`, `link`, `preview`, `model`; a commit reaches every part). React's store skips the read in
+`useSyncExternalStore`'s snapshot; Vue and Angular gate each slice's computed with one that
+changes only on an affecting change (the slice keeps the props and inputs it read). The read-count
+tests (`packages/{react,vue,angular}/tests/read-counts.test.*`, in `pnpm test`) count the
+adapters' reads of the engine's keys and the model's attribute and path keys: a drag frame reads
+the dragged bar, its links and the preview (no scale cell's attributes, no other row, no
+collection); a scroll step reads the collections and the parts entering the window; Angular's host
+check reads nothing. `packages/angular/tests/pool.test.ts` pins the pool: a warm scroll creates
+no root view, and the root views alive stay bounded.
+
 **The examples' perf spec** (`examples/shared/e2e/perf.spec.ts`, Chromium, the CPU throttled 4×,
 the median of 3 runs) is a report: it records each measure (the HTML report, the run's output) and
 fails for no time. Measured at the end of Epic #10 (production build): a drag of
@@ -358,9 +373,10 @@ owner) is not needed.
 | `pnpm check` | Biome lint + format (non-mutating), `check:layout`, then `check:commands` |
 | `pnpm check:layout` | the source layout check (`scripts/check-layout.ts`): every tracked name kebab-case, a package's `src/` root holds only its entries |
 | `pnpm check:commands` | builds the core, then `packages/core/scripts/generate-command-docs.ts --check`: fails when `site/docs/api/commands.mdx` drifts from the catalogue (`pnpm --filter @fragiola/gantt generate:commands` rewrites it) |
+| `pnpm check:docs` | the docs' code check (`scripts/check-doc-snippets.ts`, also run by `pnpm test` through `site/tests/doc-snippets.test.ts`): every `tsx`/`ts`/`vue` block of `site/docs` compiles, React's and the shared ones with tsc, Vue's with vue-tsc, Angular's with ngc and strict templates, in scratch projects inside the packages; a fragment on purpose opts out with `{/* nocheck */}` on the line before its fence (listed and counted) |
 | `pnpm check:fix` | Biome check with auto-fix |
 | `pnpm typecheck` | `pnpm -r typecheck` (TypeScript 7, no emit; `vue-tsc` on TypeScript 6 in `packages/vue` and `examples/vue`, the templates and `tests/types/*.vue` included; `ngc` with strict templates on TypeScript 6 in `packages/angular` and `examples/angular`, the tests and `tests/types/` included) |
-| `pnpm test` | Vitest: the core's suite once per forced host zone (`core (TZ=UTC)`, `America/Sao_Paulo`, `America/New_York`, `Europe/London`, `Australia/Lord_Howe`, `Pacific/Apia`; node, jsdom per file with a docblock), and `site` (the repository's script tests) |
+| `pnpm test` | Vitest: the core's suite once per forced host zone (`core (TZ=UTC)`, `America/Sao_Paulo`, `America/New_York`, `Europe/London`, `Australia/Lord_Howe`, `Pacific/Apia`; node, jsdom per file with a docblock), and `site` (the repository's script tests, the docs' code check among them) |
 | `pnpm bench` | the hot paths' benches (`packages/core/tests/**/*.bench.ts`, the `core (TZ=UTC) (bench)` project): each prints its median, a report that never fails for time |
 | `pnpm build` | `pnpm -r build` (tsdown; ng-packagr for `packages/angular`, then its `scripts/check-dist.ts`), then `scripts/check-dts.ts` (no `any` in the built declarations) and `scripts/check-features.ts` (the bundle guard) |
 | `pnpm size` | the bundle report (`scripts/size-report.ts`: every built file raw, gzip and min + gzip), a report that never fails for size; after `pnpm build` |
@@ -442,8 +458,8 @@ site/               site              project.json, examples.json, export.ts, co
                                       dev.ts, dev-proxy.ts; docs/ (every page, config.json;
                                       api/commands.mdx generated); tests/ (contract, docs reference,
                                       frameworks, dev proxy, CI workflow, layout, e2e selection,
-                                      bundle guard, package check)
-scripts/                              check-layout, check-dts, check-features, check-package,
+                                      bundle guard, package check, docs' code)
+scripts/                              check-layout, check-dts, check-features, check-package, check-doc-snippets,
                                       e2e-suites, source-condition, exported-names, built-files,
                                       minify, size-report
 docs/                                 survey.md (the reference's behaviour notes, our own words)
@@ -506,7 +522,9 @@ is reused).
   `model` creates a new engine that keeps the scroll position).
 - **The list's width and the header's height are the engine's measures** (`viewport.list`,
   `viewport.header`): the scale cells and the links' layer are offset by them, so the app sizes its
-  list cells in CSS and never tells the chart.
+  list cells in CSS and never tells the chart. The engine re-measures on its own when the list's
+  width changes (Epic #34): its one `ResizeObserver` watches the root and one rendered row's list
+  cells and timeline cell (another row once that one has left the DOM), one full measure a frame.
 - **Two core fixes found by the examples**: in a right-to-left page the treegrid's Left and Right
   follow the reading order (APG); `zoom({ level })` keeps a cell width given at load when the level
   it starts at holds it. Two core reads made O(1) for the parts' slices: a derived state's settings
@@ -553,8 +571,8 @@ is reused).
   invariant in the registry, so a registry's row state was not a `RowState`.
 - **The previews teleport** (`Teleport`) into the rows' layer or the links' SVG (Vue takes the SVG
   namespace from the target).
-- **The list-width limit** (the engine measures the list on a root resize or a commit) did not
-  need a core change for Vue: the Vue display-modes example re-commits `rowHeight`, as React's.
+- **The list-width limit** (the engine measured the list on a root resize or a commit only) was
+  closed in the core by Epic #34: no display-modes example re-commits any more.
 - **examples/vue** is Calendar's Vue app shape: the embed and overlay promotion are Calendar's
   Vue files, the kit runs on Reka UI (Fragiola UI's registry is React-only) wearing the classes
   vendored into examples/react (`tests/vendored.test.ts`), `switch` and `tooltip` written new; the
@@ -579,16 +597,19 @@ is reused).
   (`let-task`, `let-row="row"`), `ganttLinksItem` (`let-linkId`). A row's view has an injector of its
   own that gives the parts inside it their row (`GANTT_ROW`), so `[ganttRow]` takes no input, as
   React's `Gantt.Row`. `[ganttRowsItemOf]="model"` types `let-task` by the model's registry (React's
-  `<Gantt.Rows<Types>>`). The views are checked whenever the template they are in is (`ngDoCheck`
-  → `markForCheck`, Calendar's rule), so app state a row reads is never stale: a check of the
-  template that holds the chart checks the window's views and writes nothing.
+  `<Gantt.Rows<Types>>`). The views are checked whenever the template they are in is, so app
+  state a row reads is never stale: a check of the template that holds the chart checks the
+  window's views, reads no slice and writes nothing. Angular itself does it (a view made from an
+  app's template is a transplanted view, checked with its declaration); the directives' own
+  `ngDoCheck` → `markForCheck` (Calendar's) was the same work again and is gone (Epic #34).
 - **Structural parts**: `*ganttBar` (a task without dates has no bar), `*ganttBaseline` and the
   previews (`*ganttDragPreview`, `*ganttLinkPreview`, `*ganttDropIndicator`), each with its state as
   the template's `$implicit`. Each is a root view of its own too: an embedded view shares its
   component's signal consumer, so a bar's view in the row's (or a preview's in the app's) would check
   the row (or the whole app and every row) on every drag frame. The previews' nodes are placed in
-  their layer (React's portal, Vue's `Teleport`). `[ganttLink]` stays an attribute directive (no
-  `d` while the link has no path).
+  their layer (React's portal, Vue's `Teleport`). `*ganttLink` is structural too since Epic #34
+  (nothing while the link has no path, as React's and Vue's `Link`), its view made in place in the
+  link's view of `ganttLinksItem`.
 - **The engine is a computed of the model** (it is pure), attached and subscribed once the root is
   rendered in a browser (`afterNextRender`): a server render subscribes to nothing. Another model
   makes another engine, which starts at the replaced one's scroll offsets (nothing is remounted).
@@ -616,6 +637,53 @@ is reused).
   (`COMPLETE_FRAMEWORKS`), its CI job `E2E (examples angular)` (the matrix reads the apps).
 - **The docs show Angular** in `<Framework name="angular">` blocks beside React's and Vue's on every
   page with framework code; `site/project.json` ships `["react", "vue", "angular"]`.
+
+### Decisions taken during implementation (Epic #34)
+
+- **The list's width is measured on its own.** The engine's one `ResizeObserver` watches the root
+  and one rendered row's list cells and timeline cell (a resizer, a display mode); it picks another
+  row once that one has left the DOM or its cells changed (a column added; a change of `columns`
+  also measures in the next frame), with no layout read. One full measure a frame:
+  notifications after the first in a frame are measured once in the next. No drag frame reads
+  layout (`tests/engine/measure.test.ts`).
+- **Overlay promotion needed no change.** The examples' module is Calendar's current one and
+  follows contract §5.4: under `promote=mute` the held dialog is let go in place and its closing
+  sends `overlay` closed. `examples/shared/e2e/overlay-promotion.spec.ts` now proves both modes in
+  the three frameworks.
+- **`affects` is a function of the core, not a member of `engine.adapter`.** The adapters share
+  one change log (`createViewLog`), so the engine's surface stays exact. The scopes split `row`
+  (the focus: a row's and its cells' records) from `bar` (a preview): a drag frame never reads a
+  row's record again.
+- **Angular: a host check still checks the window's views.** A view made from an app's template
+  is a transplanted view: Angular checks it whenever its declaration is checked
+  (`markTransplantedViewsForRefresh`, and `ViewRef.attachToAppRef` registers it the same way), and
+  no public API opts out short of detaching the views, which would leave an app component inside
+  a row stale (its own signals reach only an attached tree). So the Issue's "no window view's
+  bindings run" was not taken: the never-stale rule wins. What was taken: the directives'
+  redundant `markForCheck`, and a host check reads no slice and writes nothing (tested).
+- **Angular pools root views, not views.** A collection keeps up to 64 root views of the entities
+  that left (with their context and, for a row, its injector) and an application keeps up to 256
+  bare ones for the parts' views; each entity's view is made anew from the template in a reused
+  root, so no DOM or directive state of one entity reaches another.
+- **`*ganttLink` is structural**, its view in place (not a root view of its own: the link's view
+  of `ganttLinksItem` already is one), its state the template's `let link`; `[ganttLink]` and its
+  `exportAs` are gone (the package is unpublished; a changeset says so).
+- **The docs' code is compiled** in `pnpm test` (no new CI job): 111 blocks, 32 fragments opted
+  out with `{/* nocheck */}` before their fence (the export contract allows only a language and a
+  title in the fence, and `www` renders MDX comments as nothing). Pages that import `./plan` use
+  the docs' plan (`getting-started/first-gantt.mdx`), `./features` a `zoom()` list. The check
+  found real drift, fixed: Vue pages passed `:features` to the untyped `Gantt.Root` (typed
+  `readonly []`): they use `typedGantt<AnyTypes, typeof features>()`; a middleware on a typed
+  model is `Middleware<Types>`; blocks used `plan` or `model` without importing them.
+- **The reports** (production builds, Chromium, the CPU throttled 4×, median of 3; before → after
+  the Epic): the drag frame's p95 stays 16.7–16.8 ms in all three, its drop painted 24 → 15 ms
+  (React), 17 → 15 (Vue), 22 → 16 (Angular); the 10k scroll's longest task 0 → 0 ms (React), 59 →
+  0 (Vue), 125 → 57 (Angular), its frame p95 50 → 33, 67 → 33, 117 → 67 ms; `pnpm bench`'s core
+  drag frame 1.52 → 0.80 ms. Reports, not gates.
+- **The Vue (and Angular) manifest's `registry` stays empty.** Contract §5.3 lists the registry
+  items an example uses, which the setup command installs from the registry (§7); Fragiola UI's
+  registry ships React components, and the Vue and Angular kits are ports over Reka UI and
+  standalone directives, not registry items: listing them would install React components.
 
 ## Code quality
 
@@ -708,7 +776,7 @@ template's `let-` for a structural part; listeners are the app's own bindings.
 | `Gantt.Rows` | `[ganttRows]`, with `<ng-template ganttRowsItem [ganttRowsItemOf]="model" let-task>` | `$implicit`/`task`, `row`, `index` |
 | `Gantt.Row`, `Gantt.Cell`, `Gantt.Toggle`, `Gantt.TimelineCell` | `[ganttRow]`, `[ganttCell]` (`[ganttCell]="1"`), `[ganttToggle]`, `[ganttTimelineCell]` | |
 | `Gantt.Bar`, `Gantt.Progress` | `*ganttBar="let bar"`, `[ganttProgress]` | `$implicit`: the bar's state |
-| `Gantt.Links`, `Gantt.Link` | `<svg ganttLinks>` (its `<defs>` inside), `<ng-template ganttLinksItem let-linkId>`, `<svg:path [ganttLink]="linkId">` | `$implicit`/`linkId` |
+| `Gantt.Links`, `Gantt.Link` | `<svg ganttLinks>` (its `<defs>` inside), `<ng-template ganttLinksItem let-linkId>`, `<svg:path *ganttLink="linkId; let link">` | `$implicit`/`linkId`; `$implicit`: the link's state |
 | `ResizeHandle`, `ProgressHandle`, `DragPreview` | `[ganttResizeHandle]="'end'"`, `[ganttProgressHandle]`, `*ganttDragPreview="let preview"` (`/drag`) | `$implicit`: `{ preview }` |
 | `LinkHandle`, `LinkPreview` | `[ganttLinkHandle]="'finish'"`, `<svg:path *ganttLinkPreview>` (`/linking`) | `$implicit`: `{ preview }` |
 | `DropIndicator` | `*ganttDropIndicator` (`/reorder`) | `$implicit`: `{ indicator }` |

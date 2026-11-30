@@ -33,16 +33,24 @@ export const DragPreview: GanttComponent<DragPreviewProps, DragPreviewSlots> =
         (props, context) => {
             const gantt = useGanttContext("DragPreview");
             const { model, engine } = gantt;
-            const preview = useSlice(gantt, () => engine.get("drag-preview"));
-            const place = useSlice(gantt, () => [
-                preview.value
-                    ? model.get("row-index-by", {
-                          taskId: preview.value.taskId,
-                      })
-                    : 0,
-                model.get("row-height"),
-                engine.get("viewport").list,
-            ]);
+            const preview = useSlice(
+                gantt,
+                () => engine.get("drag-preview"),
+                "preview",
+            );
+            const place = useSlice(
+                gantt,
+                () => [
+                    preview.value
+                        ? model.get("row-index-by", {
+                              taskId: preview.value.taskId,
+                          })
+                        : 0,
+                    model.get("row-height"),
+                    engine.get("viewport").list,
+                ],
+                "layout",
+            );
             return () => {
                 const shown = preview.value;
                 if (!shown) return null;

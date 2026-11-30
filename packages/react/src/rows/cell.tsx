@@ -5,7 +5,7 @@
 import type { AnyTypes, GanttTypes } from "@fragiola/gantt";
 import type * as React from "react";
 import { useGanttContext, useRowContext } from "../context";
-import { reactAttributes, useSlice } from "../hooks/use-gantt-value";
+import { reactAttributes, useSlice, useTasks } from "../hooks/use-gantt-value";
 import {
     type DivPrimitiveProps,
     type PartElement,
@@ -41,17 +41,24 @@ export function useCell<T extends GanttTypes = AnyTypes>(
     const row = useRowContext("Cell");
     const { model, engine } = context;
     const timeline = column === undefined;
-    const at = useSlice(context, () =>
-        timeline
-            ? Number(engine.get("root-attributes")["aria-colcount"]) - 1
-            : column,
+    const at = useSlice(
+        context,
+        () =>
+            timeline
+                ? Number(engine.get("root-attributes")["aria-colcount"]) - 1
+                : column,
+        "model",
     );
-    const width = useSlice(context, () => model.get("axis").width);
-    const attributes = useSlice(context, () =>
-        engine.get("gridcell-attributes-by", {
-            taskId: row.row.taskId,
-            column: at,
-        }),
+    const width = useSlice(context, () => model.get("axis").width, "model");
+    const attributes = useSlice(
+        context,
+        () =>
+            engine.get("gridcell-attributes-by", {
+                taskId: row.row.taskId,
+                column: at,
+            }),
+        "row",
+        useTasks(row.row.taskId),
     );
     return {
         state: { ...taskState(row, attributes), column: at } as CellState<T>,

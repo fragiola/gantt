@@ -7,6 +7,7 @@ import {
     bindPart,
     flagsOf,
     type GanttContext,
+    ganttTasks,
     ganttValue,
     injectGanttContext,
     injectHost,
@@ -56,7 +57,7 @@ export function taskState(
 
 /** @internal the row height */
 export const rowHeight = (context: GanttContext): Signal<number> =>
-    ganttValue(context, () => context.model().get("row-height"));
+    ganttValue(context, () => context.model().get("row-height"), "model");
 
 /**
  * One row of the treegrid: `<div ganttRow>` in `<ng-template ganttRowsItem>`, its `[ganttCell]`s
@@ -66,10 +67,14 @@ export const rowHeight = (context: GanttContext): Signal<number> =>
 export class GanttRowDirective {
     private readonly context = injectGanttContext("[ganttRow]");
     private readonly row = injectRowContext("[ganttRow]");
-    private readonly attributes = ganttValue(this.context, () =>
-        this.context
-            .engine()
-            .get("row-attributes-by", { taskId: this.row.row().taskId }),
+    private readonly attributes = ganttValue(
+        this.context,
+        () =>
+            this.context
+                .engine()
+                .get("row-attributes-by", { taskId: this.row.row().taskId }),
+        "row",
+        ganttTasks(() => this.row.row().taskId),
     );
     private readonly height = rowHeight(this.context);
 

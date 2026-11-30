@@ -112,7 +112,7 @@ const FEATURES = [drag(), linking()] as const;
                         </marker>
                     </defs>
                     <ng-template ganttLinksItem let-linkId>
-                        <svg:path [ganttLink]="linkId" [class]="styles.link" marker-end="url(#undo-arrow)" />
+                        <svg:path *ganttLink="linkId" [class]="styles.link" marker-end="url(#undo-arrow)" />
                     </ng-template>
                 </svg>
                 <svg:path *ganttLinkPreview [class]="styles.link" />

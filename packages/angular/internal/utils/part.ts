@@ -30,12 +30,6 @@ export function bindPart(
     bindStructuralStyle(element, style, injector);
 }
 
-/** A structural part's views, as its directive sees them. */
-export interface PartViews {
-    /** checks its view with the next render (the template it is in was checked) */
-    markForCheck(): void;
-}
-
 /** The context of a structural part's template: its state (`let-bar`). */
 export interface PartContext<S> {
     $implicit: S;
@@ -46,7 +40,7 @@ export interface PartContext<S> {
  * `state()` is defined, its context the state, its first element bound by `bind`. With `layer`
  * (a preview), its nodes go into the layer's element (the rows' or the links' SVG), and there is no
  * view while the layer has none (Vue's `Teleport`, React's portal). Its view is checked whenever
- * the template it is in is: call `markForCheck()` from the directive's `ngDoCheck`.
+ * the template it is in is (Angular checks a view made from an app's template with that template).
  */
 export function bindPartView<S>(
     state: Signal<S | undefined>,
@@ -56,7 +50,7 @@ export function bindPartView<S>(
         injector: Injector,
     ) => void,
     layer?: () => Element | null,
-): PartViews {
+): void {
     const here = inject(ViewContainerRef).element.nativeElement as Comment;
     const views = new SlotViews<PartContext<S>>(
         here,
@@ -91,5 +85,4 @@ export function bindPartView<S>(
         views.clear();
         placed?.anchor.parentNode?.removeChild(placed.anchor);
     });
-    return views;
 }

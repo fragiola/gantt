@@ -309,7 +309,7 @@ const FEATURES = [drag(), linking(), reorder()] as const;
             </div>
             ${FULL}
             <svg ganttLinks>
-                <ng-template ganttLinksItem let-linkId><svg:path [ganttLink]="linkId" /></ng-template>
+                <ng-template ganttLinksItem let-linkId><svg:path *ganttLink="linkId" /></ng-template>
             </svg>
             <div *ganttDragPreview="let preview">{{ preview.preview.start }} → {{ preview.preview.end }}</div>
             <svg:path *ganttLinkPreview />
