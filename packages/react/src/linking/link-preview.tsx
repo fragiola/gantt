@@ -18,7 +18,11 @@ export type LinkPreviewProps = SvgPrimitiveProps<LinkPreviewState>;
 /** The link being drawn (style its stroke yourself). */
 export function LinkPreview(props: LinkPreviewProps): React.ReactNode {
     const context = useGanttContext("LinkPreview");
-    const preview = useSlice(context, () => context.engine.get("link-preview"));
+    const preview = useSlice(
+        context,
+        () => context.engine.get("link-preview"),
+        "preview",
+    );
     const element = useRender(
         "path",
         preview ? props : {},

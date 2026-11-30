@@ -4,6 +4,7 @@ import type {
     GanttFeatures,
     GanttModel,
     GanttTypes,
+    PartScope,
 } from "@fragiola/gantt";
 import * as React from "react";
 import { GanttContext, type GanttContextValue, useRequired } from "../context";
@@ -27,17 +28,29 @@ export function sameValue(a: unknown, b: unknown): boolean {
 }
 
 /**
- * @internal a slice read from a root's model and engine: read again after every change of the
- * store and every render (`read` may close over props), the last value kept while equal
- * (`sameValue`), so the part re-renders only when its slice changed
+ * @internal a slice read from a root's model and engine: read again on every render (`read` may
+ * close over props) and after every change that may change it (any change, or, with a `scope`, a
+ * commit and the view changes the engine's `affects` names for it and its `tasks`), the last value
+ * kept while equal (`sameValue`), so the part re-renders only when its slice changed
  */
-export function useSlice<S>(context: GanttContextValue, read: () => S): S {
+export function useSlice<S>(
+    context: GanttContextValue,
+    read: () => S,
+    scope?: PartScope,
+    tasks?: readonly string[],
+): S {
     const { store } = context;
     const cache = React.useRef<[number, () => S, S]>(undefined);
     const snapshot = (): S => {
         const version = store.version();
         const last = cache.current;
-        if (last && last[0] === version && last[1] === read) return last[2];
+        if (last && last[1] === read) {
+            if (last[0] === version) return last[2];
+            if (!store.changedSince(last[0], scope, tasks)) {
+                last[0] = version;
+                return last[2];
+            }
+        }
         const value = read();
         const kept = last && sameValue(last[2], value) ? last[2] : value;
         cache.current = [version, read, kept];
@@ -97,4 +110,9 @@ export function flagsOf(
         }
     }
     return state;
+}
+
+/** @internal the tasks a `task` or `link` read is of, one array while they are the same */
+export function useTasks(a: string, b?: string): readonly string[] {
+    return React.useMemo(() => (b === undefined ? [a] : [a, b]), [a, b]);
 }

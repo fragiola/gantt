@@ -14,7 +14,7 @@ import {
     useGanttContext,
     useRowContext,
 } from "../context";
-import { reactAttributes, useSlice } from "../hooks/use-gantt-value";
+import { reactAttributes, useSlice, useTasks } from "../hooks/use-gantt-value";
 import { type TaskPartState, taskState } from "../rows/row";
 import {
     type DivPrimitiveProps,
@@ -40,12 +40,20 @@ export function usePreview(
     context: GanttContextValue,
     taskId: string,
 ): { span?: PreviewSpan | undefined; preview?: DragPreview | undefined } {
-    return useSlice(context, () => {
-        const preview = context.engine.get("drag-preview");
-        if (!preview) return {};
-        if (preview.taskId === taskId) return { span: preview.bar, preview };
-        return { span: preview.ancestors.find((a) => a.taskId === taskId) };
-    });
+    return useSlice(
+        context,
+        () => {
+            const preview = context.engine.get("drag-preview");
+            if (!preview) return {};
+            if (preview.taskId === taskId)
+                return { span: preview.bar, preview };
+            return {
+                span: preview.ancestors.find((a) => a.taskId === taskId),
+            };
+        },
+        "bar",
+        useTasks(taskId),
+    );
 }
 
 /** A bar's part hook: its state (`undefined` when the task has no bar) and its element's props. */
@@ -55,11 +63,16 @@ export function useBar<T extends GanttTypes = AnyTypes>():
     const context = useGanttContext("Bar");
     const row = useRowContext("Bar");
     const taskId = row.row.taskId;
-    const bar = useSlice(context, () =>
-        context.model.get("bar-by", { taskId }),
+    const bar = useSlice(
+        context,
+        () => context.model.get("bar-by", { taskId }),
+        "model",
     );
-    const attributes = useSlice(context, () =>
-        context.engine.get("bar-attributes-by", { taskId }),
+    const attributes = useSlice(
+        context,
+        () => context.engine.get("bar-attributes-by", { taskId }),
+        "bar",
+        useTasks(taskId),
     );
     const { span, preview } = usePreview(context, taskId);
     if (!bar || !attributes) return undefined;

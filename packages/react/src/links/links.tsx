@@ -6,7 +6,12 @@
 import type { DragPreview } from "@fragiola/gantt";
 import * as React from "react";
 import { useGanttContext } from "../context";
-import { flagsOf, reactAttributes, useSlice } from "../hooks/use-gantt-value";
+import {
+    flagsOf,
+    reactAttributes,
+    useSlice,
+    useTasks,
+} from "../hooks/use-gantt-value";
 import { MemoCall } from "../utils/memo-call";
 import {
     type PartElement,
@@ -32,16 +37,20 @@ export function Links(props: LinksProps): React.ReactElement {
     const { children, ...rest } = props;
     const context = useGanttContext("Links");
     const { model, engine, store } = context;
-    const ids = useSlice(context, () => engine.get("visible-links"));
-    const box = useSlice(context, () => {
-        const view = engine.get("viewport");
-        return [
-            model.get("axis").width,
-            model.get("rows").length * model.get("row-height"),
-            view.header,
-            view.list,
-        ];
-    });
+    const ids = useSlice(context, () => engine.get("visible-links"), "window");
+    const box = useSlice(
+        context,
+        () => {
+            const view = engine.get("viewport");
+            return [
+                model.get("axis").width,
+                model.get("rows").length * model.get("row-height"),
+                view.header,
+                view.list,
+            ];
+        },
+        "layout",
+    );
     const [width, height, top, start] = box as number[];
     const layer = React.useCallback(
         (element: Element | null) => store.setLayer("links", element),
@@ -102,18 +111,30 @@ export function useLink(
 ): { state: LinkState; part: PartElement } | undefined {
     const context = useGanttContext("Link");
     const { model, engine } = context;
-    const path = useSlice(context, () => model.get("link-path-by", { linkId }));
+    const link = useSlice(
+        context,
+        () => model.get("link-by", { id: linkId }),
+        "model",
+    );
+    const path = useSlice(
+        context,
+        () => model.get("link-path-by", { linkId }),
+        "model",
+    );
     const live = useSlice(
         context,
         () =>
             (engine.get("drag-preview") as DragPreview | undefined)?.links.find(
                 (l) => l.linkId === linkId,
             )?.points,
+        "link",
+        useTasks(link?.fromTaskId ?? "", link?.toTaskId ?? ""),
     );
-    const attributes = useSlice(context, () =>
-        model.get("link-attributes-by", { linkId }),
+    const attributes = useSlice(
+        context,
+        () => model.get("link-attributes-by", { linkId }),
+        "model",
     );
-    const link = useSlice(context, () => model.get("link-by", { id: linkId }));
     const points = live ?? path?.points;
     if (!points || !link) return undefined;
     return {

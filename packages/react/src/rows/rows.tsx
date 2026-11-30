@@ -31,8 +31,10 @@ interface SlotProps {
 /** One row's call of the children function, with its own subscription to its task. */
 const RowSlot = React.memo(function RowSlot({ render, row, index }: SlotProps) {
     const context = useGanttContext("Rows");
-    const task = useSlice(context, () =>
-        context.model.get("task-by", { id: row.taskId }),
+    const task = useSlice(
+        context,
+        () => context.model.get("task-by", { id: row.taskId }),
+        "model",
     );
     const value = React.useMemo(
         () => task && { row, index, task },
@@ -52,11 +54,16 @@ export function Rows<T extends GanttTypes = AnyTypes>(
     const { children, ...rest } = props;
     const context = useGanttContext("Rows");
     const { model, engine, store } = context;
-    const visible = useSlice(context, () => engine.get("visible-rows"));
-    const size = useSlice(context, () => [
-        model.get("rows").length,
-        model.get("row-height"),
-    ]);
+    const visible = useSlice(
+        context,
+        () => engine.get("visible-rows"),
+        "window",
+    );
+    const size = useSlice(
+        context,
+        () => [model.get("rows").length, model.get("row-height")],
+        "model",
+    );
     const layer = React.useCallback(
         (element: Element | null) => store.setLayer("rows", element),
         [store],
