@@ -698,7 +698,10 @@ is reused).
   `typedGantt`. The listeners are props (`RootListeners<F>`), so `@update:selected` without
   `selection()` is a type error. `typedGantt<T, F>()` is unchanged: a template still needs it to
   type the other parts by the registry (`Gantt.Rows`' tasks); the docs that used it only to pass
-  features use the plain root. `tests/types/root.vue` holds the type fixtures.
+  features use the plain root. `tests/types/root.vue` holds the type fixtures. A render
+  function's `h(Gantt.Root, …)` (and `mount(Gantt.Root)`) no longer infers anything: `h` sees a
+  generic component's constraints, as React's `createElement(Gantt.Root)` does; it takes
+  `typedGantt<T, F>().Root` (pinned in the fixtures).
 - **Angular's 10k scroll has no long task** (the perf spec, production build, Chromium, the CPU
   throttled 4×, median of 3; three spec runs each, before → after: the longest task 58, 58, 66 →
   0, 0, 0 ms, the frame p95 50–67 → 33–50 ms). Profiled: the scripting of a step was about twice

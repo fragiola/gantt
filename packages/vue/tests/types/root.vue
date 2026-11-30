@@ -1,9 +1,17 @@
 <script setup lang="ts">
 // Type fixtures (checked by `vue-tsc`, never run): the plain `Gantt.Root` infers its features from
 // its `model`, `features` or `gantt-ref`, as React's `Root` does from its props, with no
-// `typedGantt`. `@vue-expect-error` marks what must not compile.
-import { ref } from "vue";
-import { type AnyTypes, createGanttModel, Gantt, useGanttRef } from "../../src";
+// `typedGantt`. `@vue-expect-error` marks what must not compile. A render function's `h()` cannot
+// infer a generic component's types (React's `createElement(Gantt.Root)` neither): it takes
+// `typedGantt<T, F>().Root`.
+import { h, ref } from "vue";
+import {
+    type AnyTypes,
+    createGanttModel,
+    Gantt,
+    typedGantt,
+    useGanttRef,
+} from "../../src";
 import { drag } from "../../src/drag";
 import { selection } from "../../src/selection";
 
@@ -13,6 +21,7 @@ const bare = createGanttModel({ version: 1, tasks: [] });
 const gantt = useGanttRef<AnyTypes, typeof features>();
 
 const selected = ref<readonly string[]>([]);
+void h(typedGantt<AnyTypes, typeof features>().Root, { model, selected: [] });
 function onSelected(ids: readonly string[]) {
     void ids.length;
 }
