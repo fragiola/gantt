@@ -15,6 +15,7 @@ import type {
     GanttModel,
     GanttTask,
     GanttTypes,
+    PartScope,
     Row,
     ViewLog,
 } from "@fragiola/gantt";
@@ -51,6 +52,11 @@ export interface GanttContext {
     readonly rendered: Signal<boolean>;
     /** bumped on every commit of the model and every view change of the engine */
     readonly version: Signal<number>;
+    /**
+     * a signal per part scope, set to `version` on the changes that may change a read of it (the
+     * core's `affects`, for any task; a commit: every scope): a part is not notified of the others
+     */
+    readonly changes: Readonly<Record<PartScope, Signal<number>>>;
     /** whether a change after `version` `since` may change a read of `scope` (of `tasks`) */
     readonly changedSince: ViewLog["changedSince"];
     /** the element of each layer, once its directive is created */

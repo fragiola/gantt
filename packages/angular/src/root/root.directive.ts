@@ -17,9 +17,11 @@ import {
     type Signal,
     signal,
     untracked,
+    type WritableSignal,
 } from "@angular/core";
 import {
     type AnyTypes,
+    affects,
     type CreateId,
     createGanttEngine,
     createGanttModel,
@@ -31,6 +33,7 @@ import {
     type GanttFeatures,
     type GanttModel,
     type GanttTypes,
+    type PartScope,
     type ViewChange,
 } from "@fragiola/gantt";
 import {
@@ -122,6 +125,16 @@ export class GanttRootDirective<
     private last: AnyGanttEngine | undefined;
     private readonly log = createViewLog();
     private readonly version = signal(0);
+    /** a signal per part scope, set on the changes that may change it */
+    private readonly scopes = {
+        window: signal(0),
+        layout: signal(0),
+        row: signal(0),
+        bar: signal(0),
+        link: signal(0),
+        preview: signal(0),
+        model: signal(0),
+    } satisfies Record<PartScope, WritableSignal<number>>;
     private readonly rendered = signal(false);
     private readonly layerElements = {
         rows: signal<Element | null>(null),
@@ -172,6 +185,7 @@ export class GanttRootDirective<
         model: this.erased,
         engine: this.erasedEngine,
         version: this.version.asReadonly(),
+        changes: this.scopes,
         changedSince: this.log.changedSince,
         rendered: this.rendered.asReadonly(),
         layers: {
@@ -303,7 +317,12 @@ export class GanttRootDirective<
     /** The model or the engine changed: the parts read again, rendered before the next task. */
     private changed(view?: ViewChange): void {
         this.log.add(view);
-        this.version.set(this.log.version());
+        const version = this.log.version();
+        this.version.set(version);
+        for (const scope in this.scopes) {
+            if (affects(view, scope as PartScope))
+                this.scopes[scope as PartScope].set(version);
+        }
         this.renderSoon();
     }
 
