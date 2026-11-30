@@ -7,6 +7,7 @@ import {
     type CreateId,
     createGanttEngine,
     createGanttModel,
+    createViewLog,
     type EngineEvent,
     type EngineHost,
     type GanttDocumentInput,
@@ -14,6 +15,7 @@ import {
     type GanttFeatures,
     type GanttModel,
     type GanttTypes,
+    type ViewChange,
     type Viewport,
 } from "@fragiola/gantt";
 import {
@@ -205,14 +207,17 @@ const RootChart = definePrimitive<
         }) as AnyGanttEngine;
         props.scroll.last = engine;
 
+        const log = createViewLog();
         const version = shallowRef(0);
-        const bump = () => {
-            version.value++;
+        const bump = (view?: ViewChange) => {
+            log.add(view);
+            version.value = log.version();
         };
         const gantt: GanttContextValue = {
             model,
             engine,
             version,
+            changedSince: log.changedSince,
             layers: { rows: shallowRef(null), links: shallowRef(null) },
         };
         provide(GanttKey, gantt);
@@ -230,10 +235,10 @@ const RootChart = definePrimitive<
                 model.run("selection.set", { taskIds: [...selected] });
         };
         onClient(() => {
-            onScopeDispose(model.subscribe(bump));
+            onScopeDispose(model.subscribe(() => bump()));
             onScopeDispose(
                 engine.subscribe((event) => {
-                    if (event.type === "change") bump();
+                    if (event.type === "change") bump(event.view);
                     else if (event.type === "task-click")
                         emit("taskClick", event);
                     else if (event.type === "link-click")
@@ -284,8 +289,12 @@ const RootChart = definePrimitive<
             engine.adapter.attach(element);
             return () => engine.adapter.detach();
         });
-        const attributes = useSlice(gantt, () => engine.get("root-attributes"));
-        const rtl = useSlice(gantt, () => engine.is("rtl"));
+        const attributes = useSlice(
+            gantt,
+            () => engine.get("root-attributes"),
+            "model",
+        );
+        const rtl = useSlice(gantt, () => engine.is("rtl"), "model");
         return () => {
             const state = {
                 readonly: false,

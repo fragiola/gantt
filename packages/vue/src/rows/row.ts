@@ -3,7 +3,7 @@
 // state), the same object while they do not change.
 import type { AnyTypes, GanttTask, GanttTypes } from "@fragiola/gantt";
 import { computed } from "vue";
-import { flagsOf, useSlice } from "../composables/use-gantt-value";
+import { flagsOf, useSlice, useTasks } from "../composables/use-gantt-value";
 import {
     type GanttContextValue,
     type RowContextValue,
@@ -68,7 +68,7 @@ export function taskState(
 
 /** @internal the row height */
 export const useRowHeight = (context: GanttContextValue) =>
-    useSlice(context, () => context.model.get("row-height"));
+    useSlice(context, () => context.model.get("row-height"), "model");
 
 /** A row's part composable (inside `Gantt.Rows`' slot): its state and what goes on its element. */
 export function useRow<T extends GanttTypes = AnyTypes>(): PartComposableResult<
@@ -76,10 +76,14 @@ export function useRow<T extends GanttTypes = AnyTypes>(): PartComposableResult<
 > {
     const context = useGanttContext("Row");
     const row = useRowContext("Row");
-    const attributes = useSlice(context, () =>
-        context.engine.get("row-attributes-by", {
-            taskId: row.value.row.taskId,
-        }),
+    const attributes = useSlice(
+        context,
+        () =>
+            context.engine.get("row-attributes-by", {
+                taskId: row.value.row.taskId,
+            }),
+        "row",
+        useTasks(() => row.value.row.taskId),
     );
     const height = useRowHeight(context);
     return {

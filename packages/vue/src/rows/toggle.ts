@@ -34,8 +34,10 @@ export const Toggle: GanttComponent<ToggleProps, ToggleSlots> = definePrimitive<
     const gantt = useGanttContext("Toggle");
     const { model } = gantt;
     const row = useRowContext("Toggle");
-    const expanded = useSlice(gantt, () =>
-        model.is("task-expanded", { taskId: row.value.row.taskId }),
+    const expanded = useSlice(
+        gantt,
+        () => model.is("task-expanded", { taskId: row.value.row.taskId }),
+        "model",
     );
     const state = computed(() => ({
         expandable: row.value.row.expandable,

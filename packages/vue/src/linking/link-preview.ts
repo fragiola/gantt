@@ -30,8 +30,10 @@ export const LinkPreview: GanttComponent<LinkPreviewProps, LinkPreviewSlots> =
         ["as"],
         (props, context) => {
             const gantt = useGanttContext("LinkPreview");
-            const preview = useSlice(gantt, () =>
-                gantt.engine.get("link-preview"),
+            const preview = useSlice(
+                gantt,
+                () => gantt.engine.get("link-preview"),
+                "preview",
             );
             return () => {
                 const shown = preview.value;

@@ -34,10 +34,16 @@ export const DropIndicator: GanttComponent<
     ["as"],
     (props, context) => {
         const gantt = useGanttContext("DropIndicator");
-        const indicator = useSlice(gantt, () =>
-            gantt.engine.get("drop-indicator"),
+        const indicator = useSlice(
+            gantt,
+            () => gantt.engine.get("drop-indicator"),
+            "preview",
         );
-        const height = useSlice(gantt, () => gantt.model.get("row-height"));
+        const height = useSlice(
+            gantt,
+            () => gantt.model.get("row-height"),
+            "model",
+        );
         return () => {
             const shown = indicator.value;
             if (!shown) return null;
