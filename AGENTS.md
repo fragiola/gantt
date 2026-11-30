@@ -355,7 +355,8 @@ adapters' reads of the engine's keys and the model's attribute and path keys: a 
 the dragged bar, its links and the preview (no scale cell's attributes, no other row, no
 collection); a scroll step reads the collections and the parts entering the window; Angular's host
 check reads nothing. `packages/angular/tests/pool.test.ts` pins the pool: a warm scroll creates
-no root view, and the root views alive stay bounded.
+no root view, the root views alive stay bounded, a warm step makes at most four views per
+entering row and no injector, and a destroyed chart leaves no root view (Epic #39).
 
 **The examples' perf spec** (`examples/shared/e2e/perf.spec.ts`, Chromium, the CPU throttled 4×,
 the median of 3 runs) is a report: it records each measure (the HTML report, the run's output) and
@@ -373,14 +374,14 @@ owner) is not needed.
 | `pnpm check` | Biome lint + format (non-mutating), `check:layout`, then `check:commands` |
 | `pnpm check:layout` | the source layout check (`scripts/check-layout.ts`): every tracked name kebab-case, a package's `src/` root holds only its entries |
 | `pnpm check:commands` | builds the core, then `packages/core/scripts/generate-command-docs.ts --check`: fails when `site/docs/api/commands.mdx` drifts from the catalogue (`pnpm --filter @fragiola/gantt generate:commands` rewrites it) |
-| `pnpm check:docs` | the docs' code check (`scripts/check-doc-snippets.ts`, also run by `pnpm test` through `site/tests/doc-snippets.test.ts`): every `tsx`/`ts`/`vue` block of `site/docs` compiles, React's and the shared ones with tsc, Vue's with vue-tsc, Angular's with ngc and strict templates, in scratch projects inside the packages; a fragment on purpose opts out with `{/* nocheck */}` on the line before its fence (listed and counted) |
+| `pnpm check:docs` | the docs' code check (`scripts/check-doc-snippets.ts`, also run by `pnpm test` through `site/tests/doc-snippets.test.ts`): every `tsx`/`ts`/`vue` block of `site/docs` and every Angular `html` template compiles, React's and the shared ones with tsc, Vue's with vue-tsc, Angular's with ngc and strict templates, in scratch projects inside the packages; a fragment (`{/* fragment */}` on the line before its fence) compiles in a generated host that declares the names of a part's context it uses, an `html` block as the template of a generated standalone component importing `GANTT`; a block that cannot compile even so opts out with `{/* nocheck: <reason> */}` (listed with its reason and counted; one without a reason fails) |
 | `pnpm check:fix` | Biome check with auto-fix |
 | `pnpm typecheck` | `pnpm -r typecheck` (TypeScript 7, no emit; `vue-tsc` on TypeScript 6 in `packages/vue` and `examples/vue`, the templates and `tests/types/*.vue` included; `ngc` with strict templates on TypeScript 6 in `packages/angular` and `examples/angular`, the tests and `tests/types/` included) |
 | `pnpm test` | Vitest: the core's suite once per forced host zone (`core (TZ=UTC)`, `America/Sao_Paulo`, `America/New_York`, `Europe/London`, `Australia/Lord_Howe`, `Pacific/Apia`; node, jsdom per file with a docblock), and `site` (the repository's script tests, the docs' code check among them) |
 | `pnpm bench` | the hot paths' benches (`packages/core/tests/**/*.bench.ts`, the `core (TZ=UTC) (bench)` project): each prints its median, a report that never fails for time |
 | `pnpm build` | `pnpm -r build` (tsdown; ng-packagr for `packages/angular`, then its `scripts/check-dist.ts`), then `scripts/check-dts.ts` (no `any` in the built declarations) and `scripts/check-features.ts` (the bundle guard) |
 | `pnpm size` | the bundle report (`scripts/size-report.ts`: every built file raw, gzip and min + gzip), a report that never fails for size; after `pnpm build` |
-| `pnpm check:package` | builds and packs the packages with pnpm, checks the packed `exports` (dist-only, the repo's without the source condition), runs `publint --strict` and `attw --profile esm-only`, checks every feature subpath is packed, installs the core's tarball in a scratch project that imports every entry and loads a model with every feature, and installs the React tarball (the core's standing in for its dependency) in a scratch Vite + React app that renders every primitive and feature part, typechecks strictly and builds, and the Vue tarball in a scratch Vite + Vue app of single-file components (`typedGantt`, `v-model:selected`, every part) checked by vue-tsc and built, and the Angular tarball in a scratch zoneless Vite + Angular app of standalone components (`GANTT`, every feature's directives, the typed root, `[(selected)]`, the templates' contexts) checked by ngc with strict templates and built |
+| `pnpm check:package` | builds and packs the packages with pnpm, checks the packed `exports` (dist-only, the repo's without the source condition), runs `publint --strict` and `attw --profile esm-only`, checks every feature subpath is packed, installs the core's tarball in a scratch project that imports every entry and loads a model with every feature, and installs the React tarball (the core's standing in for its dependency) in a scratch Vite + React app that renders every primitive and feature part, typechecks strictly and builds, and the Vue tarball in a scratch Vite + Vue app of single-file components (`typedGantt`, `v-model:selected`, every part, and the plain `Gantt.Root` inferring its features) checked by vue-tsc and built, and the Angular tarball in a scratch zoneless Vite + Angular app of standalone components (`GANTT`, every feature's directives, the typed root, `[(selected)]`, the templates' contexts) checked by ngc with strict templates and built |
 | `pnpm changeset` | adds a changeset: every PR that changes what a package ships carries one; every package is in one `fixed` group (`@fragiola/*`) |
 | `pnpm release:version` | `changeset version`: only a release workflow runs it (none: the library is published on fragiola.com only for now, not on npm) |
 | `pnpm dev` | the playground (`apps/playground`, port 5173, `PLAYGROUND_PORT`): the examples in place with the five themes and their source, the scenarios with the Inspector, links to the fixtures |
@@ -560,9 +561,9 @@ is reused).
   root subscribes to the model and the engine on the client only (`onBeforeMount`): a server render
   subscribes to nothing. **Another model remounts the chart** (a keyed inner component, as
   Calendar's), and the new engine starts at the replaced one's scroll offsets.
-- **The controlled root prop is `v-model:selected`** (with `@selected-change`), typed by
-  `typedGantt` to compile only with `selection()`; the engine's events are `@task-click`,
-  `@link-click` and `@announce`. Feature parts are named exports of their entries, as React's.
+- **The controlled root prop is `v-model:selected`** (with `@selected-change`), typed to compile
+  only with `selection()` (the plain root infers the features since Epic #39; `typedGantt` too);
+  the engine's events are `@task-click`, `@link-click` and `@announce`. Feature parts are named exports of their entries, as React's.
 - **Every part's default slot receives its state** (`<Gantt.Row v-slot="{ selected }">`); there is
   no class or style function: a state look goes through `data-*` or the `#render` slot's `state`
   (the examples' `styles.ts` stay React's, called from `#render`). `Gantt.ScaleRow` takes the
@@ -660,7 +661,8 @@ is reused).
   no public API opts out short of detaching the views, which would leave an app component inside
   a row stale (its own signals reach only an attached tree). So the Issue's "no window view's
   bindings run" was not taken: the never-stale rule wins. What was taken: the directives'
-  redundant `markForCheck`, and a host check reads no slice and writes nothing (tested).
+  redundant `markForCheck`, and a host check reads no slice and writes nothing (tested). Tried
+  again by Epic #39, with the same result (below).
 - **Angular pools root views, not views.** A collection keeps up to 64 root views of the entities
   that left (with their context and, for a row, its injector) and an application keeps up to 256
   bare ones for the parts' views; each entity's view is made anew from the template in a reused
@@ -669,12 +671,13 @@ is reused).
   of `ganttLinksItem` already is one), its state the template's `let link`; `[ganttLink]` and its
   `exportAs` are gone (the package is unpublished; a changeset says so).
 - **The docs' code is compiled** in `pnpm test` (no new CI job): 111 blocks, 32 fragments opted
-  out with `{/* nocheck */}` before their fence (the export contract allows only a language and a
-  title in the fence, and `www` renders MDX comments as nothing). Pages that import `./plan` use
-  the docs' plan (`getting-started/first-gantt.mdx`), `./features` a `zoom()` list. The check
-  found real drift, fixed: Vue pages passed `:features` to the untyped `Gantt.Root` (typed
-  `readonly []`): they use `typedGantt<AnyTypes, typeof features>()`; a middleware on a typed
-  model is `Middleware<Types>`; blocks used `plan` or `model` without importing them.
+  out with `{/* nocheck */}` before their fence (Epic #39 compiles them in a host; the export
+  contract allows only a language and a title in the fence, and `www` renders MDX comments as
+  nothing). Pages that import `./plan` use the docs' plan (`getting-started/first-gantt.mdx`),
+  `./features` a `zoom()` list. The check found real drift, fixed: Vue pages passed `:features`
+  to the untyped `Gantt.Root` (typed `readonly []`): they use `typedGantt<AnyTypes, typeof
+  features>()` (since Epic #39 the plain root infers them); a middleware on a typed model is
+  `Middleware<Types>`; blocks used `plan` or `model` without importing them.
 - **The reports** (production builds, Chromium, the CPU throttled 4×, median of 3; before → after
   the Epic): the drag frame's p95 stays 16.7–16.8 ms in all three, its drop painted 24 → 15 ms
   (React), 17 → 15 (Vue), 22 → 16 (Angular); the 10k scroll's longest task 0 → 0 ms (React), 59 →
@@ -684,6 +687,60 @@ is reused).
   items an example uses, which the setup command installs from the registry (§7); Fragiola UI's
   registry ships React components, and the Vue and Angular kits are ports over Reka UI and
   standalone directives, not registry items: listing them would install React components.
+
+### Decisions taken during implementation (Epic #39)
+
+- **Vue's `Gantt.Root` is generic.** Its type is `GanttRoot`, a generic function type
+  `<T, const F>(props: RootProps<T, F> & RootListeners<F> & …) => VNode & { __ctx?: … }`, the
+  shape `vue-tsc` gives a `<script setup generic>` component and reads a generic component's slots
+  from: `T` and `F` are inferred from `model`, `features` or `gantt-ref`, as React's `Root<T, F>`
+  infers them from its props, so `v-model:selected` compiles with `selection()` and no
+  `typedGantt`. The listeners are props (`RootListeners<F>`), so `@update:selected` without
+  `selection()` is a type error. `typedGantt<T, F>()` is unchanged: a template still needs it to
+  type the other parts by the registry (`Gantt.Rows`' tasks); the docs that used it only to pass
+  features use the plain root. `tests/types/root.vue` holds the type fixtures.
+- **Angular's 10k scroll has no long task** (the perf spec, production build, Chromium, the CPU
+  throttled 4×, median of 3; three spec runs each, before → after: the longest task 58, 58, 66 →
+  0, 0, 0 ms, the frame p95 50–67 → 33–50 ms). Profiled: the scripting of a step was about twice
+  React's, spread over the framework's view creation, the signal graph and the parts' effects.
+  What was cut: a part keeps its attributes and its structural style with **one effect** whose
+  writers touch only what changed since their last write (no attribute or style read for an
+  unchanged value, the CSS names cached); a structural part's view binds its element with an
+  effect created on the directive's injector with `manualCleanup` and destroyed with the view, so
+  **a scroll step creates no injector**; and each change sets, besides `version`, a **signal per
+  part scope** only when the core's `affects` says it can change that scope (a commit: every
+  scope), so a scroll no longer notifies the window's row, bar and link parts at all. The
+  examples' large project writes its classes with `[attr.class]`: `[class]` adds a class string's
+  classes one by one, the largest single cost of the step (no part sets a class, so nothing is
+  merged). Library alone: 0, 55, 54 ms; with the example's change: 0, 0, 0. Recycling the
+  leaving entities' views for the entering ones (the CDK virtual scroll's way) was tried and
+  dropped: a recycled row keeps its cells in the DOM, so the list's watched row never leaves and
+  its cells' new widths make the engine measure every step (the longest task rose to 140–270 ms),
+  and an app component inside a row would keep another task's state.
+  `packages/angular/tests/pool.test.ts` bounds a warm step's work: the views made are at most four
+  per entering row (its row, bar, link item and link) and no injector is created.
+- **Angular's pooled root views go with the last chart.** An application keeps up to 256 free
+  root views for the parts' views; they are destroyed when its last `SlotViews` (its last chart)
+  is, and none is kept while no chart is alive (tested: a destroyed chart leaves no root view; a
+  second chart keeps them while it lives).
+- **Angular's host check: the current design stays.** Tried again: declaring the window's views
+  in the adapter's own component cannot keep the app's template as their template. A view made
+  from a `TemplateRef` has the app's view as its declaration, whatever container it is inserted
+  in: inserted elsewhere, Angular 22.2.6 tracks it as moved and marks it for refresh when the
+  declaration is refreshed (`markTransplantedViewsForRefresh`); inserted in its declaration's
+  container, it is an embedded view of the app's component, refreshed with it. Only detaching
+  skips both, and a detached view misses the app's state (its signals mark only an attached
+  tree), so the never-stale rule wins; a host check reads no slice and writes nothing (tested).
+- **The docs' fragments compile in a generated host** (the Epic's alternative to a page-level
+  setup block): the API pages' fragments all continue the same context (a row's `task`, a scale
+  row's `index`, a link's `linkId`, the children functions), so one table per framework
+  (`CONTEXT` in `scripts/check-doc-snippets.ts`) declares the names a fragment uses and does not
+  declare itself, with no hidden block per page; the Angular templates' members include the
+  names the pages' prose gives the app's component (`label`, `indent`, `owner`). Every Angular
+  `html` block is the template of a generated standalone component (`templateUrl`, so an error
+  names the page's line). 31 fragments and 22 templates compile now (no drift found); one block
+  stays opted out with its reason (a Playwright test: Playwright is not installed where the docs
+  are compiled), down from 32.
 
 ## Code quality
 
