@@ -99,6 +99,24 @@ describe("the list's width (the engine measures it on its own)", () => {
         for (const el of watched) expect(el.isConnected).toBe(true);
     });
 
+    it("watches a cell added to the watched row, and measures after a change of columns", () => {
+        const { m, observer } = chart();
+        const row = m.root.querySelector('[data-gantt-part="row"]') as Element;
+        const cell = document.createElement("div");
+        cell.setAttribute("data-gantt-part", "cell");
+        row.prepend(cell);
+        observer.notify();
+        expect(observer.observed.has(cell)).toBe(true);
+        // two list columns: the harness renders them, the engine measures in its next frame
+        m.engine.adapter.configure({ columns: 2 });
+        m.setList(280);
+        m.flush();
+        expect(m.engine.get("viewport").list).toBe(280);
+        expect(
+            [...observer.observed].filter((el) => el !== m.root),
+        ).toHaveLength(3);
+    });
+
     it("measures once per frame, however many notifications the frame has (a work count)", () => {
         const { m, observer } = chart();
         m.flush();

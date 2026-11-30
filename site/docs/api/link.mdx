@@ -79,7 +79,7 @@ import { Gantt } from "@fragiola/gantt-react";
 
 <Framework name="angular">
 
-`GanttLinkDirective`, the structural `*ganttLink="linkId; let link"` (selector `ng-template[ganttLink]`): its element is rendered only while the link has a path, as React's and Vue's `Link` render nothing then; `link` (the template's `$implicit`) is its `LinkState`:
+`GanttLinkDirective`, the structural `*ganttLink="linkId; let link"` (selector `ng-template[ganttLink]`): its element is rendered only while the link has a path, as React's and Vue's `Link` render nothing then; `link` (the template's `$implicit`, a `LinkContext`) is its `LinkState`:
 
 | input, output or template | type | description |
 | --- | --- | --- |

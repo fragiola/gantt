@@ -30,6 +30,7 @@ import {
     type ComponentRef,
     createComponent,
     type DestroyableInjector,
+    DestroyRef,
     type EmbeddedViewRef,
     EnvironmentInjector,
     Injector,
@@ -243,8 +244,24 @@ export class SlotViews<C extends object> {
      * stays attached: a check passes it by (detaching a root view takes its host out of the DOM).
      */
     private release({ ref, box }: Bare): void {
-        const bare = free.get(this.environmentInjector) ?? [];
-        free.set(this.environmentInjector, bare);
+        const env = this.environmentInjector;
+        let bare = free.get(env);
+        if (!bare) {
+            const list: Bare[] = [];
+            try {
+                // an injector destroyed while the app runs (a route's) takes its free roots
+                env.get(DestroyRef).onDestroy(() => {
+                    for (const { ref } of list.splice(0)) ref.destroy();
+                    free.delete(env);
+                });
+            } catch {
+                // being destroyed itself (the app's teardown): nothing is kept
+                ref.destroy();
+                return;
+            }
+            bare = list;
+            free.set(env, list);
+        }
         if (bare.length < FREE) bare.push({ ref, box });
         else ref.destroy();
     }

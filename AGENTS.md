@@ -642,7 +642,8 @@ is reused).
 
 - **The list's width is measured on its own.** The engine's one `ResizeObserver` watches the root
   and one rendered row's list cells and timeline cell (a resizer, a display mode); it picks another
-  row once that one has left the DOM (`isConnected`, no layout read). One full measure a frame:
+  row once that one has left the DOM or its cells changed (a column added; a change of `columns`
+  also measures in the next frame), with no layout read. One full measure a frame:
   notifications after the first in a frame are measured once in the next. No drag frame reads
   layout (`tests/engine/measure.test.ts`).
 - **Overlay promotion needed no change.** The examples' module is Calendar's current one and
@@ -674,6 +675,11 @@ is reused).
   found real drift, fixed: Vue pages passed `:features` to the untyped `Gantt.Root` (typed
   `readonly []`): they use `typedGantt<AnyTypes, typeof features>()`; a middleware on a typed
   model is `Middleware<Types>`; blocks used `plan` or `model` without importing them.
+- **The reports** (production builds, Chromium, the CPU throttled 4×, median of 3; before → after
+  the Epic): the drag frame's p95 stays 16.7–16.8 ms in all three, its drop painted 24 → 15 ms
+  (React), 17 → 15 (Vue), 22 → 16 (Angular); the 10k scroll's longest task 0 → 0 ms (React), 59 →
+  0 (Vue), 125 → 57 (Angular), its frame p95 50 → 33, 67 → 33, 117 → 67 ms; `pnpm bench`'s core
+  drag frame 1.52 → 0.80 ms. Reports, not gates.
 - **The Vue (and Angular) manifest's `registry` stays empty.** Contract §5.3 lists the registry
   items an example uses, which the setup command installs from the registry (§7); Fragiola UI's
   registry ships React components, and the Vue and Angular kits are ports over Reka UI and

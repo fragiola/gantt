@@ -251,13 +251,18 @@ export function createGanttEngine<
      */
     const watch = () => {
         if (!observer || !root) return;
-        if (watched.length && watched.every((el) => el.isConnected)) return;
+        // the same row with the same cells (a cell the app adds is watched too)
+        const row = watched[0]?.isConnected
+            ? watched[0].closest(`[${PART}="row"]`)
+            : root.querySelector(`[${PART}="row"]`);
+        const cells = [...(row?.querySelectorAll(CELLS) ?? [])];
+        if (
+            cells.length === watched.length &&
+            cells.every((el, i) => el === watched[i])
+        )
+            return;
         for (const el of watched) observer.unobserve(el);
-        watched = [
-            ...(root
-                .querySelector(`[${PART}="row"]`)
-                ?.querySelectorAll(CELLS) ?? []),
-        ];
+        watched = cells;
         for (const el of watched) observer.observe(el);
     };
     /** A resize of the root or of a watched cell: one full measure per frame. */
@@ -701,6 +706,8 @@ export function createGanttEngine<
                 if (next.columns !== undefined && next.columns !== columns) {
                     columns = next.columns;
                     changed();
+                    // the list's cells change with the columns: measured once they are rendered
+                    frame(() => measure(true));
                 }
             },
         },

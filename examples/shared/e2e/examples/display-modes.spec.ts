@@ -64,7 +64,12 @@ test("resizes the list with the separator", async ({ page }) => {
     const day = stage.locator(
         '[data-gantt-part="scale-cell"][data-unit="day"][data-date="2026-12-01"]',
     );
-    const a = await day.boundingBox();
-    const b = await bar(stage, "design").boundingBox();
-    expect(Math.abs((a?.x ?? 0) - (b?.x ?? 0))).toBeLessThanOrEqual(1);
+    // measured in the frame the list's cells resized in (or the next): poll
+    await expect
+        .poll(async () => {
+            const a = await day.boundingBox();
+            const b = await bar(stage, "design").boundingBox();
+            return Math.abs((a?.x ?? 0) - (b?.x ?? 0));
+        })
+        .toBeLessThanOrEqual(1);
 });
