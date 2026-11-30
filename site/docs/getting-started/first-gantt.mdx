@@ -231,7 +231,7 @@ import { createPlan } from "./plan";
             </div>
             <svg ganttLinks>
                 <ng-template ganttLinksItem let-linkId>
-                    <svg:path [ganttLink]="linkId" class="link" />
+                    <svg:path *ganttLink="linkId" class="link" />
                 </ng-template>
             </svg>
         </div>

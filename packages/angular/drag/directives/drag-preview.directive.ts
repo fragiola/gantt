@@ -2,7 +2,7 @@
 // over the candidate span in the rows' layer (its view is moved there, React's portal): a ghost,
 // the candidate dates in a tooltip. Declared once inside the root, it shows only while a bar is
 // dragged or grabbed.
-import { Directive, type DoCheck } from "@angular/core";
+import { Directive } from "@angular/core";
 import type { DragPreview as Preview } from "@fragiola/gantt";
 import {
     bindPart,
@@ -10,7 +10,6 @@ import {
     ganttValue,
     injectGanttContext,
     type PartContext,
-    type PartViews,
     px,
 } from "@fragiola/gantt-angular/internal";
 
@@ -27,15 +26,13 @@ export type DragPreviewContext = PartContext<DragPreviewState>;
  * `preview.preview.start` and `end` are the candidate dates.
  */
 @Directive({ selector: "ng-template[ganttDragPreview]" })
-export class GanttDragPreviewDirective implements DoCheck {
+export class GanttDragPreviewDirective {
     static ngTemplateContextGuard(
         _directive: GanttDragPreviewDirective,
         _context: unknown,
     ): _context is DragPreviewContext {
         return true;
     }
-
-    private readonly views: PartViews;
 
     constructor() {
         const context = injectGanttContext("*ganttDragPreview");
@@ -67,7 +64,7 @@ export class GanttDragPreviewDirective implements DoCheck {
             },
             "model",
         );
-        this.views = bindPartView(
+        bindPartView(
             state,
             (element, _view, injector) =>
                 bindPart(
@@ -101,10 +98,5 @@ export class GanttDragPreviewDirective implements DoCheck {
                 ),
             () => context.layers.rows(),
         );
-    }
-
-    /** its view is checked whenever the template it is in is (as an embedded view is) */
-    ngDoCheck(): void {
-        this.views.markForCheck();
     }
 }

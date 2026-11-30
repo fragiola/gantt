@@ -103,7 +103,7 @@ const MAX = 480;
                             </marker>
                         </defs>
                         <ng-template ganttLinksItem let-linkId>
-                            <svg:path [ganttLink]="linkId" [class]="styles.link" marker-end="url(#display-modes-arrow)" />
+                            <svg:path *ganttLink="linkId" [class]="styles.link" marker-end="url(#display-modes-arrow)" />
                         </ng-template>
                     </svg>
                 </div>

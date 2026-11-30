@@ -83,7 +83,7 @@ const FEATURES = [selection({ mode: "multiple" })] as const;
                         </marker>
                     </defs>
                     <ng-template ganttLinksItem let-linkId>
-                        <svg:path [ganttLink]="linkId" [class]="styles.link" marker-end="url(#selection-arrow)" />
+                        <svg:path *ganttLink="linkId" [class]="styles.link" marker-end="url(#selection-arrow)" />
                     </ng-template>
                 </svg>
             </div>

@@ -2,7 +2,7 @@
 // task's end to the pointer or to the target's end. Declared once inside the root (with a
 // `[ganttLinks]`), it shows only while linking; `data-refused` when `model.can("link.add")` refuses
 // the target.
-import { Directive, type DoCheck } from "@angular/core";
+import { Directive } from "@angular/core";
 import type { LinkPreview as Preview } from "@fragiola/gantt";
 import {
     bindPart,
@@ -10,7 +10,6 @@ import {
     ganttValue,
     injectGanttContext,
     type PartContext,
-    type PartViews,
 } from "@fragiola/gantt-angular/internal";
 
 export interface LinkPreviewState {
@@ -20,7 +19,7 @@ export interface LinkPreviewState {
 /** The context of the `ganttLinkPreview` template: its state (`let-preview`). */
 export type LinkPreviewContext = PartContext<LinkPreviewState>;
 
-/** A path's `d` through logical points (the links layer's, `[ganttLink]`'s). */
+/** A path's `d` through logical points (the links layer's, `*ganttLink`'s). */
 const pathOf = (points: Preview["points"]): string =>
     points.map((p, i) => `${i ? "L" : "M"}${p.inline} ${p.block}`).join("");
 
@@ -29,15 +28,13 @@ const pathOf = (points: Preview["points"]): string =>
  * (the `svg:` prefix: it is made outside the SVG). Style its stroke yourself.
  */
 @Directive({ selector: "ng-template[ganttLinkPreview]" })
-export class GanttLinkPreviewDirective implements DoCheck {
+export class GanttLinkPreviewDirective {
     static ngTemplateContextGuard(
         _directive: GanttLinkPreviewDirective,
         _context: unknown,
     ): _context is LinkPreviewContext {
         return true;
     }
-
-    private readonly views: PartViews;
 
     constructor() {
         const context = injectGanttContext("*ganttLinkPreview");
@@ -54,7 +51,7 @@ export class GanttLinkPreviewDirective implements DoCheck {
             },
             "model",
         );
-        this.views = bindPartView(
+        bindPartView(
             state,
             (element, _view, injector) =>
                 bindPart(
@@ -74,10 +71,5 @@ export class GanttLinkPreviewDirective implements DoCheck {
                 ),
             () => context.layers.links(),
         );
-    }
-
-    /** its view is checked whenever the template it is in is (as an embedded view is) */
-    ngDoCheck(): void {
-        this.views.markForCheck();
     }
 }

@@ -35,6 +35,7 @@ export {
     GanttLinkDirective,
     GanttLinksDirective,
     GanttLinksItemDirective,
+    type LinkContext,
     type LinkState,
     type LinksItemContext,
     type LinksState,

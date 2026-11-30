@@ -125,7 +125,7 @@ function document() {
                         </marker>
                     </defs>
                     <ng-template ganttLinksItem let-linkId>
-                        <svg:path [ganttLink]="linkId" #link="ganttLink" [class]="link.state() && styles.criticalLink(link.state()!)" marker-end="url(#auto-scheduling-arrow)" />
+                        <svg:path *ganttLink="linkId; let link" [class]="styles.criticalLink(link)" marker-end="url(#auto-scheduling-arrow)" />
                     </ng-template>
                 </svg>
             </div>

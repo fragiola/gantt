@@ -3,7 +3,7 @@
 // dates has no bar, so nothing is rendered for it (React's `Gantt.Bar` renders nothing). During a
 // drag the dragged bar and its ancestors' bars follow the engine's preview, so a drag frame updates
 // only them and their links; the model is changed once, by the drop.
-import { computed, Directive, type DoCheck, type Signal } from "@angular/core";
+import { computed, Directive, type Signal } from "@angular/core";
 import type {
     AnyTypes,
     DragPreview,
@@ -19,7 +19,6 @@ import {
     injectGanttContext,
     injectRowContext,
     type PartContext,
-    type PartViews,
     px,
 } from "@fragiola/gantt-angular/internal";
 import { type TaskPartState, taskState } from "../rows/row.directive";
@@ -69,7 +68,7 @@ export const progressOf = (
  * and the drag and linking handles inside; `bar` is its state (`[class]="styles.bar(bar)"`).
  */
 @Directive({ selector: "ng-template[ganttBar]" })
-export class GanttBarDirective implements DoCheck {
+export class GanttBarDirective {
     static ngTemplateContextGuard(
         _directive: GanttBarDirective,
         _context: unknown,
@@ -117,10 +116,8 @@ export class GanttBarDirective implements DoCheck {
         };
     });
 
-    private readonly views: PartViews;
-
     constructor() {
-        this.views = bindPartView(this.state, (element, _context, injector) => {
+        bindPartView(this.state, (element, _context, injector) => {
             bindPart(
                 element,
                 () => this.attributes() ?? {},
@@ -137,10 +134,5 @@ export class GanttBarDirective implements DoCheck {
                 injector,
             );
         });
-    }
-
-    /** its view is checked whenever the template it is in is (as an embedded view is) */
-    ngDoCheck(): void {
-        this.views.markForCheck();
     }
 }

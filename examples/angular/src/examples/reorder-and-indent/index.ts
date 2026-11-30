@@ -125,7 +125,7 @@ function document() {
                         </marker>
                     </defs>
                     <ng-template ganttLinksItem let-linkId>
-                        <svg:path [ganttLink]="linkId" [class]="styles.link" marker-end="url(#reorder-and-indent-arrow)" />
+                        <svg:path *ganttLink="linkId" [class]="styles.link" marker-end="url(#reorder-and-indent-arrow)" />
                     </ng-template>
                 </svg>
                 <!-- where a dragged row would land -->

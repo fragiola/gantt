@@ -649,7 +649,7 @@ class Level {
                 </ng-template>
             </div>
             <svg ganttLinks>
-                <ng-template ganttLinksItem let-linkId><svg:path [ganttLink]="linkId" /></ng-template>
+                <ng-template ganttLinksItem let-linkId><svg:path *ganttLink="linkId" /></ng-template>
             </svg>
             <div *ganttDragPreview="let preview">{{ preview.preview.start }}</div>
             <svg:path *ganttLinkPreview />

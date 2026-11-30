@@ -68,7 +68,7 @@ const FEATURES = [drag(), linking(), reorder(), baselines()] as const;
             </main>
             <svg ganttLinks #links="ganttLinks" class="mine" style="color: red; position: static" [attr.data-state]="links.state().linkCount">
                 <ng-template ganttLinksItem let-linkId>
-                    <svg:path [ganttLink]="linkId" #link="ganttLink" class="mine" style="color: red" [attr.data-state]="link.state()?.type" />
+                    <svg:path *ganttLink="linkId; let link" class="mine" style="color: red" [attr.data-state]="link.type" />
                 </ng-template>
             </svg>
             <em *ganttDragPreview="let preview" class="mine" style="color: red; position: static" [attr.data-state]="preview.preview.mode"></em>
@@ -175,4 +175,29 @@ describe("the primitive contract", () => {
         await pointer("pointerup", root, x + 85, 82);
         expect(none()).toEqual([null, null, null]);
     });
+
+    it("renders no link element while the link has no path", async () => {
+        // the summary collapsed: both ends of l1 are hidden, so it has no path
+        const model = project();
+        model.run("task.set-expanded", { taskId: "p", expanded: false });
+        expect(model.get("link-path-by", { linkId: "l1" })).toBeUndefined();
+        const { root } = await render(LoneLink, { model });
+        expect(root.querySelector('[data-gantt-part="link"]')).toBeNull();
+        expect(root.querySelector("path")).toBeNull();
+        model.run("task.set-expanded", { taskId: "p", expanded: true });
+        await scroll(root, 0, 0);
+        expect(
+            root.querySelector('[data-gantt-part="link"]')?.getAttribute("d"),
+        ).toMatch(/^M/);
+    });
 });
+
+/** One link, outside the links' collection: rendered only while it has a path. */
+@Component({
+    imports: [GANTT],
+    template: `<div [ganttRoot]="model()" [host]="host"><svg><svg:path *ganttLink="'l1'; let link" [attr.data-type]="link.type" /></svg></div>`,
+})
+class LoneLink {
+    readonly model = input.required<GanttModel<never, GanttFeatures>>();
+    readonly host = host;
+}

@@ -162,7 +162,7 @@ const FEATURES = [
                         </marker>
                     </defs>
                     <ng-template ganttLinksItem let-linkId>
-                        <svg:path [ganttLink]="linkId" [class]="styles.link" marker-end="url(#toolbar-arrow)" />
+                        <svg:path *ganttLink="linkId" [class]="styles.link" marker-end="url(#toolbar-arrow)" />
                     </ng-template>
                 </svg>
             </div>

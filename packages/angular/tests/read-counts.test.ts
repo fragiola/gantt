@@ -3,22 +3,24 @@
 // dragged bar, its links and the preview, never a scale cell's attributes nor another row's; a
 // scroll step reads the collections and the parts entering the window. Counted on the engine's
 // keys (only adapters read them) and the model's attribute and path keys (no feature reads them).
-import { Component, input } from "@angular/core";
+import { Component, input, signal } from "@angular/core";
 import type { GanttEngine, GanttFeatures, GanttModel } from "@fragiola/gantt";
 import { describe, expect, it } from "vitest";
 import { drag, GanttDragPreviewDirective } from "../drag/public-api";
 import { createGanttRef, GANTT } from "../src/public-api";
 import { host, large, PARTS } from "./gantt";
-import { part, pointer, render, scroll } from "./interaction";
+import { part, pointer, render, scroll, settle } from "./interaction";
 
 @Component({
     imports: [GANTT, GanttDragPreviewDirective],
-    template: `<div [ganttRoot]="model()" [host]="host" [ganttRef]="ref">${PARTS}<div *ganttDragPreview></div></div>`,
+    template: `<p>{{ status() }}</p><div [ganttRoot]="model()" [host]="host" [ganttRef]="ref">${PARTS}<div *ganttDragPreview></div></div>`,
 })
 class Counted {
     readonly model = input.required<GanttModel<never, GanttFeatures>>();
     readonly host = host;
     readonly ref = createGanttRef<never, GanttFeatures>();
+    /** app state outside the chart */
+    readonly status = signal("");
 }
 
 /** The model keys only adapters read. */
@@ -82,6 +84,15 @@ async function countReads(
     return reads;
 }
 
+async function mountedWithFixture(model: GanttModel<never, GanttFeatures>) {
+    const { root, component, fixture } = await render(Counted, { model });
+    return {
+        root,
+        fixture,
+        engine: component.ref.current?.engine as unknown as GanttEngine,
+    };
+}
+
 async function mounted(model: GanttModel<never, GanttFeatures>) {
     const { root, component } = await render(Counted, { model });
     return {
@@ -140,5 +151,19 @@ describe("read counts", () => {
         expect(reads.keys["cell-attributes-by"]).toBeUndefined();
         expect(reads.links.size).toBeLessThanOrEqual(entering.length + 1);
         expect(reads.keys["visible-rows"]).toBeGreaterThan(0);
+    });
+
+    it("a check of the app's template reads no slice", async () => {
+        const model = large(2000);
+        const { engine, fixture } = await mountedWithFixture(model);
+        const reads = await countReads(model, engine, async () => {
+            fixture.componentInstance.status.set("saved");
+            await settle();
+        });
+        expect(
+            (fixture.nativeElement as HTMLElement).querySelector("p")
+                ?.textContent,
+        ).toBe("saved");
+        expect(reads.keys).toEqual({});
     });
 });

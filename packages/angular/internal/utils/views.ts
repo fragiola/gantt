@@ -9,8 +9,11 @@
 // signal read in one marks the component), so a row's view in the app's component would be
 // checked again whenever any row changed; in a view of its own, only the view whose context
 // changed is (React's `MemoCall`). The views are still checked whenever the template they
-// are in is (`markForCheck` from the directive's `ngDoCheck`), as embedded views are, so app state
-// a template reads is never stale.
+// are in is (Angular checks a view made from an app's template whenever that template is: a
+// transplanted view), so app state a template reads is never stale. A collection pools the root
+// views (and their views' injectors) of the entities leaving the window, bounded, and gives them
+// to the entities entering it: a scroll step creates no root view once the pool is warm, and each
+// entity's view is made anew from the template, so nothing of one entity's view reaches another's.
 //
 // A structural part (`*ganttBar`, `*ganttBaseline`, the previews) is a `SlotViews` of one view too,
 // its first element bound to the part: an embedded view shares its component's signal consumer,
@@ -96,12 +99,24 @@ export class GanttSlot {
     readonly container = inject(ViewContainerRef);
 }
 
-interface Slot<C extends object> {
+/** A root view with no view in it: a `GanttSlot` and the box its host is in. */
+interface Bare {
     readonly ref: ComponentRef<GanttSlot>;
-    /** the injector of what binds its element (effects), destroyed with it */
-    readonly injector: DestroyableInjector | undefined;
     /** where its view's elements are made, out of the document */
     readonly box: HTMLElement;
+}
+
+/** A root view and what its entity's view is made with: kept in a collection's pool. */
+interface Root<C extends object> extends Bare {
+    /** its view's context, updated for each entity */
+    readonly fields: SignalContext<C> & C;
+    /** its view's injector (a row's: its row), from `fields` */
+    readonly viewInjector: Injector | undefined;
+}
+
+interface Slot<C extends object> extends Root<C> {
+    /** the injector of what binds its element (effects), destroyed with it */
+    readonly injector: DestroyableInjector | undefined;
     readonly view: EmbeddedViewRef<SignalContext<C> & C>;
 }
 
@@ -127,11 +142,21 @@ export interface SlotViewsOptions<C extends object> {
         context: SignalContext<C> & C,
         injector: Injector,
     ) => void;
+    /** how many root views it keeps for the entities entering (a collection's; none by default) */
+    readonly pool?: number;
 }
+
+/** How many bare root views an application keeps for any part's view (a bar's, a preview's). */
+const FREE = 256;
+
+/** The bare root views of each application (its environment), free for any {@link SlotViews}. */
+const free = new WeakMap<EnvironmentInjector, Bare[]>();
 
 /** The views of a template, one per key, each in a root view of its own, placed before `anchor`. */
 export class SlotViews<C extends object> {
     private readonly slots = new Map<string, Slot<C>>();
+    /** the root views of entities that left, for the next ones entering */
+    private readonly pool: Root<C>[] = [];
     private readonly app = inject(ApplicationRef);
     private readonly environmentInjector = inject(EnvironmentInjector);
     private readonly elementInjector = inject(Injector);
@@ -194,48 +219,78 @@ export class SlotViews<C extends object> {
         });
     }
 
-    /** Has every view checked with the next render (the template they are in was). */
-    markForCheck(): void {
-        for (const slot of this.slots.values()) {
-            slot.ref.changeDetectorRef.markForCheck();
-        }
-    }
-
     clear(): void {
-        for (const slot of this.slots.values()) this.destroy(slot);
+        for (const slot of this.slots.values()) this.destroy(slot, false);
         this.slots.clear();
+        for (const root of this.pool.splice(0)) this.release(root);
     }
 
-    private destroy(slot: Slot<C>): void {
+    /**
+     * Destroys a slot's view; its root view goes to the collection's pool while it has room
+     * (`keep`, with its context and its view's injector), else to the application's free ones.
+     */
+    private destroy(slot: Slot<C>, keep = true): void {
         slot.injector?.destroy();
-        slot.ref.destroy();
+        slot.view.destroy();
+        if (keep && this.pool.length < (this.options.pool ?? 0)) {
+            const { ref, box, fields, viewInjector } = slot;
+            this.pool.push({ ref, box, fields, viewInjector });
+        } else this.release(slot);
     }
 
-    private create(context: C): Slot<C> {
-        const document = this.anchor.ownerDocument;
-        // the slot's host, and the view next to it, stay out of the document
-        const box = document.createElement("div");
-        const host = document.createElement("gantt-slot");
+    /**
+     * A root view with no view in it goes to the application's free ones while they have room. It
+     * stays attached: a check passes it by (detaching a root view takes its host out of the DOM).
+     */
+    private release({ ref, box }: Bare): void {
+        const bare = free.get(this.environmentInjector) ?? [];
+        free.set(this.environmentInjector, bare);
+        if (bare.length < FREE) bare.push({ ref, box });
+        else ref.destroy();
+    }
+
+    /**
+     * A root view for an entity: one of the collection's pool (its context set to the entity's),
+     * a free one, or a new one.
+     */
+    private root(context: C): Root<C> {
+        const pooled = this.pool.pop();
+        if (pooled) {
+            pooled.fields.update(context);
+            return pooled;
+        }
+        const { ref, box } =
+            free.get(this.environmentInjector)?.pop() ?? this.bare();
+        const fields = signalContext(context);
+        const viewInjector = this.options.injectorOf?.(
+            fields,
+            this.elementInjector,
+        );
+        return { ref, box, fields, viewInjector };
+    }
+
+    /** A new root view: its host and the view next to it stay out of the document. */
+    private bare(): Bare {
+        const box = this.anchor.ownerDocument.createElement("div");
+        const host = this.anchor.ownerDocument.createElement("gantt-slot");
         // `appendChild`: a server render's DOM (Domino) has no `append`
         box.appendChild(host);
+        // no element injector: a free root view serves any part (its view's injector is the
+        // template's)
         const ref = createComponent(GanttSlot, {
             environmentInjector: this.environmentInjector,
-            elementInjector: this.elementInjector,
             hostElement: host,
         });
         this.app.attachView(ref.hostView);
-        const fields = signalContext(context);
+        return { ref, box };
+    }
+
+    private create(context: C): Slot<C> {
+        const { ref, box, fields, viewInjector } = this.root(context);
         const view = ref.instance.container.createEmbeddedView(
             this.template as unknown as TemplateRef<SignalContext<C> & C>,
             fields,
-            this.options.injectorOf
-                ? {
-                      injector: this.options.injectorOf(
-                          fields,
-                          this.elementInjector,
-                      ),
-                  }
-                : undefined,
+            viewInjector ? { injector: viewInjector } : undefined,
         );
         ref.changeDetectorRef.markForCheck();
         let injector: DestroyableInjector | undefined;
@@ -250,6 +305,6 @@ export class SlotViews<C extends object> {
             );
             if (element) bind(element, fields, injector);
         }
-        return { ref, box, view, injector };
+        return { ref, box, fields, viewInjector, view, injector };
     }
 }

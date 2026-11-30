@@ -186,7 +186,7 @@ describe("the package check", () => {
             "ganttProgress",
             "ganttLinks",
             "ganttLinksItem",
-            "[ganttLink]",
+            "*ganttLink",
             "*ganttBaseline",
             "[ganttResizeHandle]",
             "ganttProgressHandle",

@@ -2,13 +2,7 @@
 // treegrid's header rows, sticky at the block start. Each scale row renders only the cells in the
 // engine's window (an upper row's first one starts before it); a cell is the same object from one
 // window to the next, so a scroll frame renders only the views of the cells entering it.
-import {
-    computed,
-    Directive,
-    type DoCheck,
-    input,
-    type Signal,
-} from "@angular/core";
+import { computed, Directive, input, type Signal } from "@angular/core";
 import type { ScaleCell, ScaleRow } from "@fragiola/gantt";
 import {
     beforeInputs,
@@ -18,7 +12,6 @@ import {
     injectGanttContext,
     injectHost,
     px,
-    type SlotViews,
 } from "@fragiola/gantt-angular/internal";
 import { bindCollection, injectParent } from "../utils/collection";
 
@@ -73,7 +66,7 @@ export interface ScaleItemContext {
  * let-index="index">` inside the `[ganttScale]`, rendered once per scale row, top first.
  */
 @Directive({ selector: "ng-template[ganttScaleItem]" })
-export class GanttScaleItemDirective implements DoCheck {
+export class GanttScaleItemDirective {
     static ngTemplateContextGuard(
         _directive: GanttScaleItemDirective,
         _context: unknown,
@@ -86,16 +79,13 @@ export class GanttScaleItemDirective implements DoCheck {
         "ganttScaleItem",
         "[ganttScale]",
     );
-    private readonly views: SlotViews<ScaleItemContext> = bindCollection(() =>
-        this.scale.scales().map((unit, index) => ({
-            key: String(index),
-            context: { $implicit: unit, unit, index },
-        })),
-    );
-
-    /** its views are checked whenever the template it is in is (as embedded views are) */
-    ngDoCheck(): void {
-        this.views.markForCheck();
+    constructor() {
+        bindCollection(() =>
+            this.scale.scales().map((unit, index) => ({
+                key: String(index),
+                context: { $implicit: unit, unit, index },
+            })),
+        );
     }
 }
 
@@ -184,7 +174,7 @@ export interface ScaleRowItemContext {
  * cell's view renders again only when its cell changes.
  */
 @Directive({ selector: "ng-template[ganttScaleRowItem]" })
-export class GanttScaleRowItemDirective implements DoCheck {
+export class GanttScaleRowItemDirective {
     static ngTemplateContextGuard(
         _directive: GanttScaleRowItemDirective,
         _context: unknown,
@@ -197,16 +187,13 @@ export class GanttScaleRowItemDirective implements DoCheck {
         "ganttScaleRowItem",
         "[ganttScaleRow]",
     );
-    private readonly views: SlotViews<ScaleRowItemContext> = bindCollection(
-        () =>
+    constructor() {
+        bindCollection(() =>
             this.row.cells().map((cell) => ({
                 key: String(cell.start),
                 context: { $implicit: cell, cell },
             })),
-    );
-
-    ngDoCheck(): void {
-        this.views.markForCheck();
+        );
     }
 }
 

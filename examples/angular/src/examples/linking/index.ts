@@ -102,7 +102,7 @@ function document() {
                         </marker>
                     </defs>
                     <ng-template ganttLinksItem let-linkId>
-                        <svg:path [ganttLink]="linkId" [class]="styles.link" marker-end="url(#linking-arrow)" />
+                        <svg:path *ganttLink="linkId" [class]="styles.link" marker-end="url(#linking-arrow)" />
                     </ng-template>
                 </svg>
                 <!-- the link being drawn, red where it would be refused -->

@@ -3,7 +3,7 @@
 // state, the consumer's props forwarded and its handlers after the primitive's, structural style
 // winning over the consumer's, `data-gantt-part` on every element, and no text of its own.
 import type { GanttTask, Row, ScaleCell } from "@fragiola/gantt";
-import { fireEvent, render } from "@testing-library/react";
+import { act, fireEvent, render } from "@testing-library/react";
 import * as React from "react";
 import { describe, expect, it, vi } from "vitest";
 import { Gantt } from "../src";
@@ -383,5 +383,32 @@ describe("the primitive contract", () => {
                 container.querySelector(`[data-gantt-part="${part}"]`),
             ).toBeNull();
         }
+    });
+
+    it("renders no link element while the link has no path", () => {
+        // the summary collapsed: both ends of l1 are hidden, so it has no path
+        const model = project();
+        model.run("task.set-expanded", { taskId: "p", expanded: false });
+        expect(model.get("link-path-by", { linkId: "l1" })).toBeUndefined();
+        const { container } = render(
+            <Gantt.Root model={model} host={host}>
+                <svg aria-hidden="true">
+                    <Gantt.Link linkId="l1" />
+                </svg>
+            </Gantt.Root>,
+        );
+        settle();
+        expect(container.querySelector('[data-gantt-part="link"]')).toBeNull();
+        expect(container.querySelector("path")).toBeNull();
+        // expanded again: its path, on its element
+        act(() => {
+            model.run("task.set-expanded", { taskId: "p", expanded: true });
+        });
+        settle();
+        expect(
+            container
+                .querySelector('[data-gantt-part="link"]')
+                ?.getAttribute("d"),
+        ).toMatch(/^M/);
     });
 });
