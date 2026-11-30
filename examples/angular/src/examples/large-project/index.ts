@@ -11,30 +11,32 @@ import * as styles from "./styles";
 // in its window (and a few beyond each edge), the scale cells in view and the links whose rows meet
 // it (an interval index culls the others): a scroll renders only the rows entering the window, so
 // the DOM stays the size of the viewport. Collapse a phase while scrolled: the scroll position
-// stays.
+// stays. Its classes are `[attr.class]`: a chart of this size makes a row's elements on every
+// scroll step, and `[attr.class]` writes each class string once where `[class]` adds its classes
+// one by one (no part sets a class, so nothing is merged).
 @Component({
     selector: "example-large-project",
     imports: [GANTT, LucideChevronRight],
     host: { class: "contents" },
     template: `
-        <div [class]="styles.page">
-            <p role="status" [class]="styles.status">{{ counts() }}</p>
-            <div [ganttRoot]="model" aria-label="Large project" [class]="styles.root">
-                <div ganttScale [class]="styles.scale">
+        <div [attr.class]="styles.page">
+            <p role="status" [attr.class]="styles.status">{{ counts() }}</p>
+            <div [ganttRoot]="model" aria-label="Large project" [attr.class]="styles.root">
+                <div ganttScale [attr.class]="styles.scale">
                     <ng-template ganttScaleItem let-index="index">
-                        <div [ganttScaleRow]="index" [class]="styles.scaleRow">
+                        <div [ganttScaleRow]="index" [attr.class]="styles.scaleRow">
                             <!-- the top scale row starts with the list's column headers; the lower rows
                                  keep the list's place, with no header of their own -->
                             @if (index === 0) {
-                                <div role="columnheader" [class]="styles.listHeader">Task</div>
+                                <div role="columnheader" [attr.class]="styles.listHeader">Task</div>
                             } @else {
-                                <div aria-hidden="true" [class]="styles.listSpacer"></div>
+                                <div aria-hidden="true" [attr.class]="styles.listSpacer"></div>
                             }
                             <ng-template ganttScaleRowItem let-cell>
                                 <div
                                     [ganttScaleCell]="cell"
                                     #scaleCell="ganttScaleCell"
-                                    [class]="scaleCell.state() && styles.scaleCell(scaleCell.state()!)"
+                                    [attr.class]="scaleCell.state() && styles.scaleCell(scaleCell.state()!)"
                                 >{{ labelOf(cell) }}</div>
                             </ng-template>
                         </div>
@@ -42,22 +44,22 @@ import * as styles from "./styles";
                 </div>
                 <div ganttRows>
                     <ng-template ganttRowsItem [ganttRowsItemOf]="model" let-task>
-                        <div ganttRow #row="ganttRow" [class]="styles.row(row.state())">
+                        <div ganttRow #row="ganttRow" [attr.class]="styles.row(row.state())">
                             <div
                                 ganttCell
                                 #cell="ganttCell"
-                                [class]="styles.nameCell(cell.state())"
+                                [attr.class]="styles.nameCell(cell.state())"
                                 [style]="styles.indent(cell.state())"
                             >
-                                <span ganttToggle [class]="styles.toggle"><svg lucideChevronRight></svg></span>
-                                <span [class]="styles.name">{{ nameOf(task) }}</span>
+                                <span ganttToggle [attr.class]="styles.toggle"><svg lucideChevronRight></svg></span>
+                                <span [attr.class]="styles.name">{{ nameOf(task) }}</span>
                             </div>
-                            <div ganttTimelineCell [class]="styles.timeline" [attr.aria-label]="nameOf(task)">
-                                <div *ganttBar="let bar" [class]="styles.bar(bar)">
+                            <div ganttTimelineCell [attr.class]="styles.timeline" [attr.aria-label]="nameOf(task)">
+                                <div *ganttBar="let bar" [attr.class]="styles.bar(bar)">
                                     @if (task.type === "milestone") {
-                                        <span [class]="styles.diamond"></span>
+                                        <span [attr.class]="styles.diamond"></span>
                                     } @else {
-                                        <div ganttProgress [class]="styles.progress"></div>
+                                        <div ganttProgress [attr.class]="styles.progress"></div>
                                     }
                                 </div>
                             </div>
@@ -65,7 +67,7 @@ import * as styles from "./styles";
                     </ng-template>
                 </div>
                 <!-- the links' layer (aria-hidden), with the arrow its links end in -->
-                <svg ganttLinks [class]="styles.links">
+                <svg ganttLinks [attr.class]="styles.links">
                     <defs>
                         <marker
                             id="large-project-arrow"
@@ -76,11 +78,11 @@ import * as styles from "./styles";
                             markerHeight="5"
                             orient="auto-start-reverse"
                         >
-                            <path d="M0 0L8 4L0 8z" [class]="styles.arrow" />
+                            <path d="M0 0L8 4L0 8z" [attr.class]="styles.arrow" />
                         </marker>
                     </defs>
                     <ng-template ganttLinksItem let-linkId>
-                        <svg:path *ganttLink="linkId" [class]="styles.link" marker-end="url(#large-project-arrow)" />
+                        <svg:path *ganttLink="linkId" [attr.class]="styles.link" marker-end="url(#large-project-arrow)" />
                     </ng-template>
                 </svg>
             </div>
