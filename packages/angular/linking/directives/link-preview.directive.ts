@@ -41,13 +41,19 @@ export class GanttLinkPreviewDirective implements DoCheck {
 
     constructor() {
         const context = injectGanttContext("*ganttLinkPreview");
-        const preview = ganttValue(context, () =>
-            context.engine().get("link-preview"),
+        const preview = ganttValue(
+            context,
+            () => context.engine().get("link-preview"),
+            "preview",
         );
-        const state = ganttValue(context, () => {
-            const shown = preview();
-            return shown ? { preview: shown } : undefined;
-        });
+        const state = ganttValue(
+            context,
+            () => {
+                const shown = preview();
+                return shown ? { preview: shown } : undefined;
+            },
+            "model",
+        );
         this.views = bindPartView(
             state,
             (element, _view, injector) =>

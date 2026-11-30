@@ -23,6 +23,7 @@ import {
     type CreateId,
     createGanttEngine,
     createGanttModel,
+    createViewLog,
     type EngineEvent,
     type EngineHost,
     type GanttDocumentInput,
@@ -30,6 +31,7 @@ import {
     type GanttFeatures,
     type GanttModel,
     type GanttTypes,
+    type ViewChange,
 } from "@fragiola/gantt";
 import {
     type AnyGanttEngine,
@@ -118,6 +120,7 @@ export class GanttRootDirective<
     private own: GanttModel<T, F> | undefined;
     /** the engine the last one replaced hands its viewport to the next */
     private last: AnyGanttEngine | undefined;
+    private readonly log = createViewLog();
     private readonly version = signal(0);
     private readonly rendered = signal(false);
     private readonly layerElements = {
@@ -169,6 +172,7 @@ export class GanttRootDirective<
         model: this.erased,
         engine: this.erasedEngine,
         version: this.version.asReadonly(),
+        changedSince: this.log.changedSince,
         rendered: this.rendered.asReadonly(),
         layers: {
             rows: this.layerElements.rows.asReadonly(),
@@ -188,11 +192,15 @@ export class GanttRootDirective<
         warn: (message) => this.warn(message),
     };
 
-    private readonly attributes = ganttValue(this.context, () =>
-        this.erasedEngine().get("root-attributes"),
+    private readonly attributes = ganttValue(
+        this.context,
+        () => this.erasedEngine().get("root-attributes"),
+        "model",
     );
-    private readonly rtl = ganttValue(this.context, () =>
-        this.erasedEngine().is("rtl"),
+    private readonly rtl = ganttValue(
+        this.context,
+        () => this.erasedEngine().is("rtl"),
+        "model",
     );
 
     /** what the root shows (`#gantt="ganttRoot"`, then `gantt.state().readonly`) */
@@ -278,7 +286,7 @@ export class GanttRootDirective<
     private emit(event: EngineEvent): void {
         switch (event.type) {
             case "change":
-                this.changed();
+                this.changed(event.view);
                 break;
             case "task-click":
                 this.taskClick.emit(event);
@@ -293,8 +301,9 @@ export class GanttRootDirective<
     }
 
     /** The model or the engine changed: the parts read again, rendered before the next task. */
-    private changed(): void {
-        this.version.update((value) => value + 1);
+    private changed(view?: ViewChange): void {
+        this.log.add(view);
+        this.version.set(this.log.version());
         this.renderSoon();
     }
 

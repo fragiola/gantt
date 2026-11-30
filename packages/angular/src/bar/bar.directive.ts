@@ -14,6 +14,7 @@ import {
     bindPart,
     bindPartView,
     type GanttContext,
+    ganttTasks,
     ganttValue,
     injectGanttContext,
     injectRowContext,
@@ -42,13 +43,18 @@ export function previewOf(
     span?: PreviewSpan | undefined;
     preview?: DragPreview | undefined;
 }> {
-    return ganttValue(context, () => {
-        const preview = context.engine().get("drag-preview");
-        if (!preview) return {};
-        const id = taskId();
-        if (preview.taskId === id) return { span: preview.bar, preview };
-        return { span: preview.ancestors.find((a) => a.taskId === id) };
-    });
+    return ganttValue(
+        context,
+        () => {
+            const preview = context.engine().get("drag-preview");
+            if (!preview) return {};
+            const id = taskId();
+            if (preview.taskId === id) return { span: preview.bar, preview };
+            return { span: preview.ancestors.find((a) => a.taskId === id) };
+        },
+        "bar",
+        ganttTasks(taskId),
+    );
 }
 
 /** @internal the progress shown: the preview's while its handle is dragged */
@@ -73,13 +79,22 @@ export class GanttBarDirective implements DoCheck {
 
     private readonly context = injectGanttContext("*ganttBar");
     private readonly row = injectRowContext("*ganttBar");
-    private readonly bar = ganttValue(this.context, () =>
-        this.context.model().get("bar-by", { taskId: this.row.row().taskId }),
+    private readonly bar = ganttValue(
+        this.context,
+        () =>
+            this.context
+                .model()
+                .get("bar-by", { taskId: this.row.row().taskId }),
+        "model",
     );
-    private readonly attributes = ganttValue(this.context, () =>
-        this.context
-            .engine()
-            .get("bar-attributes-by", { taskId: this.row.row().taskId }),
+    private readonly attributes = ganttValue(
+        this.context,
+        () =>
+            this.context
+                .engine()
+                .get("bar-attributes-by", { taskId: this.row.row().taskId }),
+        "bar",
+        ganttTasks(() => this.row.row().taskId),
     );
     private readonly live = previewOf(
         this.context,

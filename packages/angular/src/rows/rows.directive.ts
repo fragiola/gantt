@@ -22,6 +22,7 @@ import type {
 import {
     bindPart,
     GANTT_ROW,
+    ganttChanges,
     ganttValue,
     injectGanttContext,
     injectHost,
@@ -43,13 +44,19 @@ export interface RowsState {
 @Directive({ selector: "[ganttRows]", exportAs: "ganttRows" })
 export class GanttRowsDirective {
     private readonly context = injectGanttContext("[ganttRows]");
-    private readonly size = ganttValue(this.context, () => {
-        const model = this.context.model();
-        return [model.get("rows").length, model.get("row-height")] as const;
-    });
+    private readonly size = ganttValue(
+        this.context,
+        () => {
+            const model = this.context.model();
+            return [model.get("rows").length, model.get("row-height")] as const;
+        },
+        "model",
+    );
     /** @internal the window's rows */
-    readonly visible = ganttValue(this.context, () =>
-        this.context.engine().get("visible-rows"),
+    readonly visible = ganttValue(
+        this.context,
+        () => this.context.engine().get("visible-rows"),
+        "window",
     );
 
     /** what it shows */
@@ -110,9 +117,10 @@ export class GanttRowsItemDirective<T extends GanttTypes = AnyTypes>
     );
     // a row's task is read here, once per row and change: the view whose task changed (its
     // context's field) is the one that renders again
+    private readonly changes = ganttChanges(this.context, "window");
     private readonly views: SlotViews<RowsItemContext> = bindCollection(
         () => {
-            this.context.version();
+            this.changes();
             const model = this.context.model();
             const items = [];
             for (const { row, index } of this.rows.visible()) {

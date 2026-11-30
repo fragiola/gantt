@@ -39,6 +39,7 @@ export class GanttScaleDirective {
     readonly scales: Signal<readonly ScaleRow[]> = ganttValue(
         this.context,
         () => this.context.model().get("scales"),
+        "model",
     );
     /** what it shows */
     readonly state: Signal<ScaleState> = computed(() => ({
@@ -128,17 +129,22 @@ export class GanttScaleRowDirective {
                 ? []
                 : (this.context.engine().get("visible-cells")[index] ?? []);
         },
+        "window",
     );
-    private readonly row = ganttValue(this.context, () => {
-        const index = this.index() ?? 0;
-        const unit = this.context.model().get("scales")[index];
-        return [
-            unit?.unit ?? "",
-            unit?.step ?? 1,
-            this.context.engine().get("viewport").list +
-                this.context.model().get("axis").width,
-        ] as const;
-    });
+    private readonly row = ganttValue(
+        this.context,
+        () => {
+            const index = this.index() ?? 0;
+            const unit = this.context.model().get("scales")[index];
+            return [
+                unit?.unit ?? "",
+                unit?.step ?? 1,
+                this.context.engine().get("viewport").list +
+                    this.context.model().get("axis").width,
+            ] as const;
+        },
+        "layout",
+    );
 
     /** what it shows (`undefined` until its input is set) */
     readonly state: Signal<ScaleRowState | undefined> = computed(() => {
@@ -224,17 +230,22 @@ export class GanttScaleCellDirective {
     private readonly cell = computed(() =>
         beforeInputs(undefined, this.ganttScaleCell),
     );
-    private readonly attributes = ganttValue(this.context, () => {
-        const cell = this.cell();
-        if (!cell) return undefined;
-        const { start, end, unit } = cell;
-        return this.context
-            .model()
-            .get("cell-attributes-by", { start, end, unit });
-    });
+    private readonly attributes = ganttValue(
+        this.context,
+        () => {
+            const cell = this.cell();
+            if (!cell) return undefined;
+            const { start, end, unit } = cell;
+            return this.context
+                .model()
+                .get("cell-attributes-by", { start, end, unit });
+        },
+        "model",
+    );
     private readonly list = ganttValue(
         this.context,
         () => this.context.engine().get("viewport").list,
+        "layout",
     );
 
     /** what it shows (`undefined` until its input is set) */

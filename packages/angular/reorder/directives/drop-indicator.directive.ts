@@ -36,16 +36,24 @@ export class GanttDropIndicatorDirective implements DoCheck {
 
     constructor() {
         const context = injectGanttContext("*ganttDropIndicator");
-        const indicator = ganttValue(context, () =>
-            context.engine().get("drop-indicator"),
+        const indicator = ganttValue(
+            context,
+            () => context.engine().get("drop-indicator"),
+            "preview",
         );
-        const height = ganttValue(context, () =>
-            context.model().get("row-height"),
+        const height = ganttValue(
+            context,
+            () => context.model().get("row-height"),
+            "model",
         );
-        const state = ganttValue(context, () => {
-            const shown = indicator();
-            return shown ? { indicator: shown } : undefined;
-        });
+        const state = ganttValue(
+            context,
+            () => {
+                const shown = indicator();
+                return shown ? { indicator: shown } : undefined;
+            },
+            "model",
+        );
         this.views = bindPartView(
             state,
             (element, _view, injector) =>

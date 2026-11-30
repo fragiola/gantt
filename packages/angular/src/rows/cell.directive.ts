@@ -7,6 +7,7 @@ import type { AnyTypes, GanttTypes } from "@fragiola/gantt";
 import {
     bindPart,
     type GanttContext,
+    ganttTasks,
     ganttValue,
     injectGanttContext,
     injectHost,
@@ -35,19 +36,32 @@ function bindCell(
     column: () => number | undefined,
 ): Signal<CellState> {
     const element = injectHost();
-    const at = ganttValue(context, () => {
-        const given = column();
-        return given === undefined
-            ? Number(context.engine().get("root-attributes")["aria-colcount"]) -
-                  1
-            : given;
-    });
-    const width = ganttValue(context, () => context.model().get("axis").width);
-    const attributes = ganttValue(context, () =>
-        context.engine().get("gridcell-attributes-by", {
-            taskId: row.row().taskId,
-            column: at(),
-        }),
+    const at = ganttValue(
+        context,
+        () => {
+            const given = column();
+            return given === undefined
+                ? Number(
+                      context.engine().get("root-attributes")["aria-colcount"],
+                  ) - 1
+                : given;
+        },
+        "model",
+    );
+    const width = ganttValue(
+        context,
+        () => context.model().get("axis").width,
+        "model",
+    );
+    const attributes = ganttValue(
+        context,
+        () =>
+            context.engine().get("gridcell-attributes-by", {
+                taskId: row.row().taskId,
+                column: at(),
+            }),
+        "row",
+        ganttTasks(() => row.row().taskId),
     );
     const timeline = column() === undefined;
     if (!timeline && !element.style.getPropertyValue("inset-inline-start")) {

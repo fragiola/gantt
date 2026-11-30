@@ -14,6 +14,7 @@ import {
     beforeInputs,
     bindPart,
     flagsOf,
+    ganttTasks,
     ganttValue,
     injectGanttContext,
     injectHost,
@@ -38,19 +39,25 @@ export interface LinksState {
 export class GanttLinksDirective {
     private readonly context = injectGanttContext("[ganttLinks]");
     /** @internal the visible links' ids */
-    readonly ids: Signal<readonly string[]> = ganttValue(this.context, () =>
-        this.context.engine().get("visible-links"),
+    readonly ids: Signal<readonly string[]> = ganttValue(
+        this.context,
+        () => this.context.engine().get("visible-links"),
+        "window",
     );
-    private readonly box = ganttValue(this.context, () => {
-        const model = this.context.model();
-        const view = this.context.engine().get("viewport");
-        return [
-            model.get("axis").width,
-            model.get("rows").length * model.get("row-height"),
-            view.header,
-            view.list,
-        ] as const;
-    });
+    private readonly box = ganttValue(
+        this.context,
+        () => {
+            const model = this.context.model();
+            const view = this.context.engine().get("viewport");
+            return [
+                model.get("axis").width,
+                model.get("rows").length * model.get("row-height"),
+                view.header,
+                view.list,
+            ] as const;
+        },
+        "layout",
+    );
 
     /** what it shows */
     readonly state: Signal<LinksState> = computed(() => ({
@@ -152,12 +159,16 @@ export class GanttLinkDirective {
     private readonly linkId = computed(() =>
         beforeInputs(undefined, this.ganttLink),
     );
-    private readonly path = ganttValue(this.context, () => {
-        const linkId = this.linkId();
-        return linkId === undefined
-            ? undefined
-            : this.context.model().get("link-path-by", { linkId });
-    });
+    private readonly path = ganttValue(
+        this.context,
+        () => {
+            const linkId = this.linkId();
+            return linkId === undefined
+                ? undefined
+                : this.context.model().get("link-path-by", { linkId });
+        },
+        "model",
+    );
     private readonly live = ganttValue(
         this.context,
         () =>
@@ -166,19 +177,32 @@ export class GanttLinkDirective {
                     | DragPreview
                     | undefined
             )?.links.find((l) => l.linkId === this.linkId())?.points,
+        "link",
+        ganttTasks(
+            () => this.link()?.fromTaskId ?? "",
+            () => this.link()?.toTaskId ?? "",
+        ),
     );
-    private readonly attributes = ganttValue(this.context, () => {
-        const linkId = this.linkId();
-        return linkId === undefined
-            ? undefined
-            : this.context.model().get("link-attributes-by", { linkId });
-    });
-    private readonly link = ganttValue(this.context, () => {
-        const linkId = this.linkId();
-        return linkId === undefined
-            ? undefined
-            : this.context.model().get("link-by", { id: linkId });
-    });
+    private readonly attributes = ganttValue(
+        this.context,
+        () => {
+            const linkId = this.linkId();
+            return linkId === undefined
+                ? undefined
+                : this.context.model().get("link-attributes-by", { linkId });
+        },
+        "model",
+    );
+    private readonly link = ganttValue(
+        this.context,
+        () => {
+            const linkId = this.linkId();
+            return linkId === undefined
+                ? undefined
+                : this.context.model().get("link-by", { id: linkId });
+        },
+        "model",
+    );
     private readonly points = computed(() =>
         this.link() ? (this.live() ?? this.path()?.points) : undefined,
     );

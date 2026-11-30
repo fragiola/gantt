@@ -37,17 +37,24 @@ export class GanttBaselineDirective implements DoCheck {
     constructor() {
         const context = injectGanttContext("*ganttBaseline");
         const row = injectRowContext("*ganttBaseline");
-        const bar = ganttValue(context, () =>
-            context
-                .model()
-                .get("baseline-bar-by", { taskId: row.row().taskId }),
+        const bar = ganttValue(
+            context,
+            () =>
+                context
+                    .model()
+                    .get("baseline-bar-by", { taskId: row.row().taskId }),
+            "model",
         );
-        const state = ganttValue(context, () => {
-            const at = bar();
-            return at
-                ? { inlineStart: at.inlineStart, width: at.width }
-                : undefined;
-        });
+        const state = ganttValue(
+            context,
+            () => {
+                const at = bar();
+                return at
+                    ? { inlineStart: at.inlineStart, width: at.width }
+                    : undefined;
+            },
+            "model",
+        );
         this.views = bindPartView(state, (element, _view, injector) =>
             bindPart(
                 element,

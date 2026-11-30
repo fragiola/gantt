@@ -39,22 +39,34 @@ export class GanttDragPreviewDirective implements DoCheck {
 
     constructor() {
         const context = injectGanttContext("*ganttDragPreview");
-        const preview = ganttValue(context, () =>
-            context.engine().get("drag-preview"),
+        const preview = ganttValue(
+            context,
+            () => context.engine().get("drag-preview"),
+            "preview",
         );
-        const place = ganttValue(context, () => {
-            const shown = preview();
-            const model = context.model();
-            return [
-                shown ? model.get("row-index-by", { taskId: shown.taskId }) : 0,
-                model.get("row-height"),
-                context.engine().get("viewport").list,
-            ] as const;
-        });
-        const state = ganttValue(context, () => {
-            const shown = preview();
-            return shown ? { preview: shown } : undefined;
-        });
+        const place = ganttValue(
+            context,
+            () => {
+                const shown = preview();
+                const model = context.model();
+                return [
+                    shown
+                        ? model.get("row-index-by", { taskId: shown.taskId })
+                        : 0,
+                    model.get("row-height"),
+                    context.engine().get("viewport").list,
+                ] as const;
+            },
+            "layout",
+        );
+        const state = ganttValue(
+            context,
+            () => {
+                const shown = preview();
+                return shown ? { preview: shown } : undefined;
+            },
+            "model",
+        );
         this.views = bindPartView(
             state,
             (element, _view, injector) =>
