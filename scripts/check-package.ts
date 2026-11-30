@@ -382,7 +382,8 @@ function reactSmoke(core: string, react: string): void {
 /**
  * The Vue smoke app's single-file component: everything from the Vue package (the core included),
  * each feature from its entry, `typedGantt` over a registry and the features, every primitive and
- * feature part, `v-model:selected`, the scoped slots and a `#render` slot.
+ * feature part, `v-model:selected`, the scoped slots and a `#render` slot; and the plain
+ * `Gantt.Root`, its features inferred from `:features` (`v-model:selected` with no `typedGantt`).
  */
 export function vueSmokeApp(): string {
     const imports = FEATURES.map(
@@ -392,6 +393,7 @@ export function vueSmokeApp(): string {
     return `<script setup lang="ts">
 import {
     createGanttModel,
+    Gantt as Plain,
     type GanttTypes,
     typedGantt,
     useGanttRef,
@@ -461,6 +463,7 @@ const selected = ref<readonly string[]>([]);
         <LinkPreview />
         <DropIndicator />
     </Gantt.Root>
+    <Plain.Root :features="features" :default-document="{ version: 1, tasks: [] }" v-model:selected="selected" aria-label="Plain" />
 </template>
 `;
 }
