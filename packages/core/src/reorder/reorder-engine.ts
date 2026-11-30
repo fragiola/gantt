@@ -56,14 +56,14 @@ export function reorderEngine(kit: EngineKit): EngineContribution {
             row,
             refused: targetId === taskId || !m.can("task.reorder", payload),
         });
-        kit.changed();
+        kit.changed({ preview: true, tasks: [] });
     };
     const close = (drop: boolean) => {
         const go =
             drop && indicator && !indicator.refused ? payload : undefined;
         indicator = undefined;
         payload = undefined;
-        kit.changed();
+        kit.changed({ preview: true, tasks: [] });
         if (go) m.run("task.reorder", go);
     };
     return {

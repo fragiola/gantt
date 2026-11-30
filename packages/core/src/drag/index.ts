@@ -34,6 +34,13 @@ function dragEngine(kit: EngineKit, longPress?: number): EngineContribution {
     const m = kit.model;
     let preview: DragPreview | undefined;
     let run: (() => void) | undefined;
+    /** Tells the adapters: the preview changed, touching its tasks' parts and `was`'s. */
+    const changed = (was: DragPreview | undefined) => {
+        const tasks: string[] = [];
+        for (const p of [was, preview])
+            if (p) tasks.push(p.taskId, ...p.ancestors.map((a) => a.taskId));
+        kit.changed({ preview: true, tasks });
+    };
     const settings = () => m.get("settings");
     const snap = (t: number) => {
         const { snap: s, firstDayOfWeek } = settings();
@@ -155,6 +162,7 @@ function dragEngine(kit: EngineKit, longPress?: number): EngineContribution {
             start === own.start &&
             end === own.end &&
             (mode !== "progress" || progress === task.progress);
+        const was = preview;
         preview = freeze({
             taskId,
             mode,
@@ -168,7 +176,7 @@ function dragEngine(kit: EngineKit, longPress?: number): EngineContribution {
             grabbed,
         });
         run = unchanged ? undefined : () => m.run(command, payload as never);
-        kit.changed();
+        changed(was);
     };
     /** The candidate span of a move or a resize by `delta` (axis ms) from `[s, e)`. */
     const shifted = (
@@ -191,7 +199,7 @@ function dragEngine(kit: EngineKit, longPress?: number): EngineContribution {
         preview = undefined;
         run = undefined;
         go?.();
-        kit.changed();
+        changed(was);
         if (was?.grabbed)
             kit.emit({
                 type: "announce",
@@ -205,7 +213,7 @@ function dragEngine(kit: EngineKit, longPress?: number): EngineContribution {
         const was = preview;
         preview = undefined;
         run = undefined;
-        kit.changed();
+        changed(was);
         if (was?.grabbed)
             kit.emit({ type: "announce", kind: "cancel", taskId: was.taskId });
     };

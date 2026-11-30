@@ -82,13 +82,13 @@ function linkingEngine(kit: EngineKit): EngineContribution {
             ...next,
             refused: !!target && !m.can("link.add", payload(next)),
         });
-        kit.changed();
+        kit.changed({ preview: true, tasks: [] });
     };
     const close = (create: boolean) => {
         const was = preview;
         preview = undefined;
         keyboard = false;
-        kit.changed();
+        kit.changed({ preview: true, tasks: [] });
         if (create && was?.toTaskId && !was.refused) {
             const result = m.run("link.add", payload(was));
             if (result.ok)
