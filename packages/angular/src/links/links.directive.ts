@@ -5,6 +5,7 @@
 import {
     computed,
     Directive,
+    type EffectRef,
     type EmbeddedViewRef,
     effect,
     Injector,
@@ -250,11 +251,11 @@ export class GanttLinkDirective {
             | {
                   view: EmbeddedViewRef<SignalContext<LinkContext>>;
                   fields: SignalContext<LinkContext> & LinkContext;
-                  injector: ReturnType<typeof Injector.create>;
+                  bound: EffectRef | undefined;
               }
             | undefined;
         const hide = () => {
-            shown?.injector.destroy();
+            shown?.bound?.destroy();
             shown?.view.destroy();
             shown = undefined;
         };
@@ -270,13 +271,13 @@ export class GanttLinkDirective {
                     >,
                     fields,
                 );
-                const injector = Injector.create({ providers: [], parent });
-                shown = { view, fields, injector };
+                shown = { view, fields, bound: undefined };
                 const element = (view.rootNodes as Node[]).find(
                     (node): node is HTMLElement => node.nodeType === 1,
                 );
                 if (!element) return;
-                bindPart(
+                // its effect is the view's: no injector is made per link
+                shown.bound = bindPart(
                     element,
                     () => {
                         const points = this.points();
@@ -287,7 +288,7 @@ export class GanttLinkDirective {
                     // a link is hit-tested: the layer itself is not
                     () =>
                         this.points() ? { pointerEvents: "auto" } : undefined,
-                    injector,
+                    parent,
                 );
             });
         });

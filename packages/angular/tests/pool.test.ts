@@ -1,10 +1,13 @@
 // The root views a collection pools (Issue #30): an entity leaving the window gives its root view
 // (and its view's injector) to one entering, so a scroll creates no root view once the pool is
 // warm; the pool is bounded; each entity's view is made anew from the template, so nothing of the
-// entity before reaches it.
+// entity before reaches it. Destroying the last chart releases every pooled root view (Issue #37),
+// and a warm scroll step creates a bounded number of views and no injector.
+import { Injector, ViewContainerRef } from "@angular/core";
+import { TestBed } from "@angular/core/testing";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Chart, large } from "./gantt";
-import { render, scroll } from "./interaction";
+import { render, scroll, settle } from "./interaction";
 
 /** The hosts of the root views made while it runs (`gantt-slot` elements). */
 function slots() {
@@ -73,5 +76,62 @@ describe("pooled root views", () => {
         // what is shown, at most 64 kept by each of the 4 collections (rows, links, 2 scale rows)
         // and at most 256 free ones (the parts')
         expect(roots.alive()).toBeLessThanOrEqual(shown + 4 * 64 + 256);
+    });
+});
+
+describe("the pool's lifetime and a scroll step's work", () => {
+    it("destroying the chart releases every root view, pooled and free", async () => {
+        const roots = slots();
+        const { fixture, root } = await render(Chart, { model: large(2000) });
+        // a few steps: the collections' pools and the application's free root views fill
+        for (let i = 1; i <= 6; i++) await scroll(root, i * 300, 32 * 50 * i);
+        expect(roots.alive()).toBeGreaterThan(0);
+        fixture.destroy();
+        await settle();
+        expect(roots.alive()).toBe(0);
+    });
+
+    it("another chart keeps the free root views while it lives", async () => {
+        const roots = slots();
+        const first = await render(Chart, { model: large(500) });
+        const second = TestBed.createComponent(Chart);
+        second.componentRef.setInput("model", large(500));
+        document.body.append(second.nativeElement as HTMLElement);
+        await settle();
+        await scroll(first.root, 0, 32 * 200);
+        first.fixture.destroy();
+        await settle();
+        // the second chart's root views are alive (it shows rows), and nothing of the first is
+        expect(roots.alive()).toBeGreaterThan(0);
+        second.destroy();
+        await settle();
+        expect(roots.alive()).toBe(0);
+    });
+
+    it("a warm scroll step creates only the entering entities' views, and no injector", async () => {
+        const { fixture, root } = await render(Chart, { model: large(2000) });
+        // warm: the rows and links leaving fill the pools
+        await scroll(root, 0, 320);
+        await scroll(root, 0, 0);
+        // every view container is Angular's one class: its prototype counts every view made
+        const container = Object.getPrototypeOf(
+            fixture.debugElement.injector.get(ViewContainerRef),
+        ) as ViewContainerRef;
+        const views = vi.spyOn(container, "createEmbeddedView");
+        const injectors = vi.spyOn(Injector, "create");
+        const ids = () =>
+            new Set(
+                [...root.querySelectorAll('[data-gantt-part="row"]')].map(
+                    (el) => el.getAttribute("data-task-id"),
+                ),
+            );
+        const before = ids();
+        // ten rows down: ten rows (each a row view and a bar view) and their links enter
+        await scroll(root, 0, 320);
+        const entering = [...ids()].filter((id) => !before.has(id)).length;
+        expect(entering).toBe(10);
+        // a row's view, its bar's, a link item's and the link's own, per entering row at most
+        expect(views.mock.calls.length).toBeLessThanOrEqual(entering * 4);
+        expect(injectors).not.toHaveBeenCalled();
     });
 });

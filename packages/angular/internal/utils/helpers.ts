@@ -65,33 +65,44 @@ export function valueNow<V>(value: ValueOrSignal<V>): V {
 export type AttributeRecord = Readonly<Record<string, string | undefined>>;
 
 /**
- * Keeps a part's attributes on its element: the core's record for the part
- * (`data-gantt-part`, the model's `data-*`, the engine's ARIA and `tabindex`): sets the ones
- * given, removes the ones no longer given. A host binding is static; these follow the model and
- * the engine (a state attribute comes and goes with a gesture). Never writes `"false"`.
+ * Writes a part's attributes on its element: the core's record for the part (`data-gantt-part`,
+ * the model's `data-*`, the engine's ARIA and `tabindex`): sets the ones given that changed since
+ * the last record, removes the ones no longer given. The core keeps an unchanged record the same
+ * object, which writes nothing and reads no attribute. Never writes `"false"`.
+ */
+export function attributeWriter(
+    element: Element,
+): (next: AttributeRecord) => void {
+    let applied: AttributeRecord = {};
+    return (next) => {
+        if (next === applied) return;
+        for (const name in next) {
+            const value = next[name];
+            if (value !== undefined && applied[name] !== value)
+                element.setAttribute(name, value);
+        }
+        for (const name in applied) {
+            if (applied[name] !== undefined && next[name] === undefined)
+                element.removeAttribute(name);
+        }
+        applied = next;
+    };
+}
+
+/**
+ * Keeps a part's attributes on its element ({@link attributeWriter}). A host binding is static;
+ * these follow the model and the engine (a state attribute comes and goes with a gesture).
  */
 export function bindAttributes(
     element: Element,
     attributes: () => AttributeRecord,
     injector?: Injector,
 ): void {
-    let applied = new Set<string>();
+    const write = attributeWriter(element);
     effect(
         () => {
             const next = attributes();
-            untracked(() => {
-                const now = new Set<string>();
-                for (const [name, value] of Object.entries(next)) {
-                    if (value === undefined) continue;
-                    if (element.getAttribute(name) !== value)
-                        element.setAttribute(name, value);
-                    now.add(name);
-                }
-                for (const name of applied) {
-                    if (!now.has(name)) element.removeAttribute(name);
-                }
-                applied = now;
-            });
+            untracked(() => write(next));
         },
         injector ? { injector } : undefined,
     );
@@ -102,50 +113,87 @@ export type StructuralStyle = Readonly<
     Record<string, string | number | undefined>
 >;
 
-const kebab = (key: string) =>
-    key.startsWith("--")
-        ? key
-        : key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+/** The CSS name of each camelCase key, computed once per key. */
+const names = new Map<string, string>();
+const kebab = (key: string) => {
+    let name = names.get(key);
+    if (name === undefined) {
+        name = key.startsWith("--")
+            ? key
+            : key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+        names.set(key, name);
+    }
+    return name;
+};
+
+/** A key a style writer set: the value it wrote, the consumer's it replaced, its last write. */
+interface Owned {
+    value: string;
+    readonly previous: string;
+    write: number;
+}
 
 /**
- * Applies a part's structural style to its element, and keeps it applied as it changes: the keys
- * it sets win over the consumer's static `style` (the directive writes them after the element is
- * created); a key it stops setting gets the consumer's value back. Every other key of the
- * consumer's style is untouched.
+ * Writes a part's structural style on its element: the keys it sets win over the consumer's static
+ * `style` (the directive writes them after the element is created); a key it stops setting gets
+ * the consumer's value back. Every other key of the consumer's style is untouched. A key whose
+ * value did not change since the last write is neither read nor written.
  */
+export function styleWriter(
+    element: HTMLElement,
+): (next: StructuralStyle | undefined) => void {
+    const style = element.style;
+    const owned = new Map<string, Owned>();
+    let last: StructuralStyle | undefined;
+    let write = 0;
+    return (next) => {
+        if (next === last) return;
+        last = next;
+        write++;
+        for (const key in next) {
+            const raw = next[key];
+            if (raw === undefined) continue;
+            const name = kebab(key);
+            const value = typeof raw === "string" ? raw : `${raw}`;
+            const own = owned.get(name);
+            if (own) {
+                own.write = write;
+                if (own.value === value) continue;
+                own.value = value;
+                if (style.getPropertyValue(name) !== value)
+                    style.setProperty(name, value);
+                continue;
+            }
+            const previous = style.getPropertyValue(name);
+            owned.set(name, { value, previous, write });
+            if (previous !== value) style.setProperty(name, value);
+        }
+        if (owned.size === 0) return;
+        let removed = false;
+        for (const [name, own] of owned) {
+            if (own.write === write) continue;
+            if (own.previous === "") style.removeProperty(name);
+            else style.setProperty(name, own.previous);
+            owned.delete(name);
+            removed = true;
+        }
+        if (removed && element.getAttribute("style") === "") {
+            element.removeAttribute("style");
+        }
+    };
+}
+
+/** Keeps a part's structural style on its element ({@link styleWriter}), as it changes. */
 export function bindStructuralStyle(
     element: HTMLElement,
     style: () => StructuralStyle | undefined,
     injector?: Injector,
 ): void {
-    /** the keys set now, with the consumer's value they replaced */
-    const owned = new Map<string, string>();
+    const write = styleWriter(element);
     effect(
         () => {
-            const next = new Map<string, string>();
-            for (const [key, value] of Object.entries(style() ?? {})) {
-                if (value !== undefined) next.set(kebab(key), String(value));
-            }
-            untracked(() => {
-                for (const [name, previous] of owned) {
-                    if (!next.has(name)) {
-                        if (previous === "") element.style.removeProperty(name);
-                        else element.style.setProperty(name, previous);
-                        owned.delete(name);
-                    }
-                }
-                for (const [name, value] of next) {
-                    if (!owned.has(name)) {
-                        owned.set(name, element.style.getPropertyValue(name));
-                    }
-                    if (element.style.getPropertyValue(name) !== value) {
-                        element.style.setProperty(name, value);
-                    }
-                }
-                if (element.getAttribute("style") === "") {
-                    element.removeAttribute("style");
-                }
-            });
+            const next = style();
+            untracked(() => write(next));
         },
         injector ? { injector } : undefined,
     );

@@ -29,8 +29,8 @@ import {
     Component,
     type ComponentRef,
     createComponent,
-    type DestroyableInjector,
     DestroyRef,
+    type EffectRef,
     type EmbeddedViewRef,
     EnvironmentInjector,
     Injector,
@@ -116,8 +116,8 @@ interface Root<C extends object> extends Bare {
 }
 
 interface Slot<C extends object> extends Root<C> {
-    /** the injector of what binds its element (effects), destroyed with it */
-    readonly injector: DestroyableInjector | undefined;
+    /** the effect that binds its element (a structural part's), destroyed with it */
+    readonly bound: EffectRef | undefined;
     readonly view: EmbeddedViewRef<SignalContext<C> & C>;
 }
 
@@ -135,14 +135,14 @@ export interface SlotViewsOptions<C extends object> {
         parent: Injector,
     ) => Injector;
     /**
-     * binds a new view's first element (a structural part's), with an injector destroyed with the
-     * view (its effects)
+     * binds a new view's first element (a structural part's) by an effect created with `injector`
+     * and `manualCleanup`, destroyed with the view: no injector is made per view
      */
     readonly bind?: (
         element: HTMLElement,
         context: SignalContext<C> & C,
         injector: Injector,
-    ) => void;
+    ) => EffectRef;
     /** how many root views it keeps for the entities entering (a collection's; none by default) */
     readonly pool?: number;
 }
@@ -152,6 +152,12 @@ const FREE = 256;
 
 /** The bare root views of each application (its environment), free for any {@link SlotViews}. */
 const free = new WeakMap<EnvironmentInjector, Bare[]>();
+
+/**
+ * How many {@link SlotViews} each application has alive: its free root views are destroyed with
+ * the last one (the last chart), and none is kept while there is none.
+ */
+const live = new WeakMap<EnvironmentInjector, number>();
 
 /** The views of a template, one per key, each in a root view of its own, placed before `anchor`. */
 export class SlotViews<C extends object> {
@@ -166,7 +172,19 @@ export class SlotViews<C extends object> {
         private anchor: Comment,
         private readonly template: TemplateRef<C>,
         private readonly options: SlotViewsOptions<C> = {},
-    ) {}
+    ) {
+        const env = this.environmentInjector;
+        live.set(env, (live.get(env) ?? 0) + 1);
+        inject(DestroyRef).onDestroy(() => {
+            const left = (live.get(env) ?? 1) - 1;
+            if (left > 0) {
+                live.set(env, left);
+                return;
+            }
+            live.delete(env);
+            for (const { ref } of free.get(env)?.splice(0) ?? []) ref.destroy();
+        });
+    }
 
     /** Moves the views before another anchor (a preview's layer): they are made again there. */
     moveTo(anchor: Comment): void {
@@ -231,7 +249,7 @@ export class SlotViews<C extends object> {
      * (`keep`, with its context and its view's injector), else to the application's free ones.
      */
     private destroy(slot: Slot<C>, keep = true): void {
-        slot.injector?.destroy();
+        slot.bound?.destroy();
         slot.view.destroy();
         if (keep && this.pool.length < (this.options.pool ?? 0)) {
             const { ref, box, fields, viewInjector } = slot;
@@ -240,11 +258,16 @@ export class SlotViews<C extends object> {
     }
 
     /**
-     * A root view with no view in it goes to the application's free ones while they have room. It
-     * stays attached: a check passes it by (detaching a root view takes its host out of the DOM).
+     * A root view with no view in it goes to the application's free ones while they have room and
+     * a chart is alive. It stays attached: a check passes it by (detaching a root view takes its
+     * host out of the DOM).
      */
     private release({ ref, box }: Bare): void {
         const env = this.environmentInjector;
+        if (!live.get(env)) {
+            ref.destroy();
+            return;
+        }
         let bare = free.get(env);
         if (!bare) {
             const list: Bare[] = [];
@@ -310,18 +333,14 @@ export class SlotViews<C extends object> {
             viewInjector ? { injector: viewInjector } : undefined,
         );
         ref.changeDetectorRef.markForCheck();
-        let injector: DestroyableInjector | undefined;
-        const bind = this.options.bind;
-        if (bind) {
-            injector = Injector.create({
-                providers: [],
-                parent: this.elementInjector,
-            });
-            const element = (view.rootNodes as Node[]).find(
-                (node): node is HTMLElement => node.nodeType === 1,
-            );
-            if (element) bind(element, fields, injector);
-        }
-        return { ref, box, fields, viewInjector, view, injector };
+        const element = this.options.bind
+            ? (view.rootNodes as Node[]).find(
+                  (node): node is HTMLElement => node.nodeType === 1,
+              )
+            : undefined;
+        const bound =
+            element &&
+            this.options.bind?.(element, fields, this.elementInjector);
+        return { ref, box, fields, viewInjector, view, bound };
     }
 }

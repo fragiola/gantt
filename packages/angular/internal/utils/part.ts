@@ -3,31 +3,48 @@
 // (`*ganttBar`, the previews): one view while it shows, none otherwise, its first element the part,
 // in a root view of its own (`SlotViews`): its changes check only its view.
 import {
+    type EffectRef,
     effect,
     type Injector,
     inject,
     type Signal,
     TemplateRef,
+    untracked,
     ViewContainerRef,
 } from "@angular/core";
 import {
     type AttributeRecord,
-    bindAttributes,
-    bindStructuralStyle,
+    attributeWriter,
     onDestroy,
     type StructuralStyle,
+    styleWriter,
 } from "./helpers";
 import { type SignalContext, SlotViews } from "./views";
 
-/** Binds a part to its element: its attributes and its structural style, kept as they change. */
+/**
+ * Binds a part to its element: its attributes and its structural style, kept as they change, by
+ * one effect (each writer skips what did not change). With an `injector` (a structural part's
+ * view, {@link bindPartView}), the effect lives until the caller destroys the returned ref.
+ */
 export function bindPart(
     element: HTMLElement,
     attributes: () => AttributeRecord,
     style: () => StructuralStyle | undefined,
     injector?: Injector,
-): void {
-    bindAttributes(element, attributes, injector);
-    bindStructuralStyle(element, style, injector);
+): EffectRef {
+    const writeAttributes = attributeWriter(element);
+    const writeStyle = styleWriter(element);
+    return effect(
+        () => {
+            const record = attributes();
+            const structural = style();
+            untracked(() => {
+                writeAttributes(record);
+                writeStyle(structural);
+            });
+        },
+        injector ? { injector, manualCleanup: true } : undefined,
+    );
 }
 
 /** The context of a structural part's template: its state (`let-bar`). */
@@ -48,7 +65,7 @@ export function bindPartView<S>(
         element: HTMLElement,
         context: SignalContext<PartContext<S>> & PartContext<S>,
         injector: Injector,
-    ) => void,
+    ) => EffectRef,
     layer?: () => Element | null,
 ): void {
     const here = inject(ViewContainerRef).element.nativeElement as Comment;
