@@ -259,7 +259,9 @@ function hosted(
     snippet: Snippet,
 ): { code: string; at: number; inserted: number } {
     const names = freeNames(framework, snippet.code);
-    const declarations = names.map((name) => CONTEXT[framework][name]);
+    const declarations = names.map(
+        (name) => CONTEXT[framework][name] as string,
+    );
     if (framework === "vue") {
         const lines = snippet.code.split("\n");
         const script = lines.findIndex((line) =>

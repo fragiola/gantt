@@ -245,9 +245,9 @@ The events, `RootEngineEmits`:
 | `@announce` | `{ kind, taskId, start, end, linkId }` | what a keyboard gesture did, for your live region |
 
 `Gantt.Root` is a `GanttRoot`, generic over `T` and `F` and inferred from its props: it takes
-`RootProps<T, F>` (`RootBaseProps<T, F>` with `RootFeatureProps<F>`) and the listeners of
-`RootEmits<F>` (`RootEngineEmits`, and `RootSelectionEmits` with `selection()`); its slots are
-`RootSlots`. `typedGantt<T, F>()` returns the namespace as a `TypedGantt<T, F>` (the same
+`RootProps<T, F>` (`RootBaseProps<T, F>` with `RootFeatureProps<F>`) and `RootListeners<F>`, the
+listeners of `RootEmits<F>` (`RootEngineEmits`, and `RootSelectionEmits` with `selection()`); its
+slots are `RootSlots`. `typedGantt<T, F>()` returns the namespace as a `TypedGantt<T, F>` (the same
 components, each a `GanttComponent<Props, Slots, Emits>`), its `Gantt.Root` typed explicitly: the
 other parts take the registry `T` from it (`Gantt.Rows`' tasks).
 
