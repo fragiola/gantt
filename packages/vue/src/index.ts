@@ -28,10 +28,12 @@ export {
 } from "./links/links";
 export * as Gantt from "./parts";
 export type {
+    GanttRoot,
     RootBaseProps,
     RootEmits,
     RootEngineEmits,
     RootFeatureProps,
+    RootListeners,
     RootProps,
     RootSelectionEmits,
     RootSelectionProps,

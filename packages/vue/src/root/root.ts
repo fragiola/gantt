@@ -19,6 +19,8 @@ import {
     type Viewport,
 } from "@fragiola/gantt";
 import {
+    type AllowedComponentProps,
+    type ComponentCustomProps,
     defineComponent,
     h,
     onBeforeUnmount,
@@ -27,6 +29,8 @@ import {
     provide,
     shallowRef,
     toRaw,
+    type VNode,
+    type VNodeProps,
     watch,
 } from "vue";
 import type { GanttRef } from "../composables/create-gantt-ref";
@@ -41,7 +45,6 @@ import {
 import { renderPart } from "../utils/part";
 import {
     definePrimitive,
-    type GanttComponent,
     type PrimitiveProps,
     type SlotFunction,
 } from "../utils/primitive";
@@ -330,16 +333,48 @@ function keyOfModel(model: object | undefined): number {
 /** The root's props as Vue declares them. */
 const DECLARED = Object.fromEntries(ROOT_PROPS.map((name) => [name, null]));
 
+/** The events of `Gantt.Root` as listener props (`@task-click`, `@update:selected`, …). */
+export type RootListeners<F extends GanttFeatures = readonly []> = {
+    [K in keyof RootEmits<F> & string as `on${Capitalize<K>}`]?:
+        | RootEmits<F>[K]
+        | undefined;
+};
+
+/**
+ * `Gantt.Root`'s type: generic over the registry `T` and the features `F`, inferred from its
+ * `model` (or `features`, or `gantt-ref`), as React's `Root<T, F>` infers them from its props. A
+ * template passes no type arguments: `<Gantt.Root :model="model" v-model:selected="ids">` compiles
+ * when the model has `selection()`. (`__ctx` is how `vue-tsc` reads a generic component's slots,
+ * as it writes them for a `<script setup generic>` one.)
+ */
+export type GanttRoot = <
+    T extends GanttTypes = AnyTypes,
+    const F extends GanttFeatures = readonly [],
+>(
+    props: RootProps<T, F> &
+        RootListeners<F> &
+        AllowedComponentProps &
+        ComponentCustomProps &
+        VNodeProps &
+        Record<string, unknown>,
+    context?: unknown,
+) => VNode & {
+    __ctx?: {
+        props: RootProps<T, F> & RootListeners<F>;
+        attrs: Record<string, unknown>;
+        slots: RootSlots;
+        emit: unknown;
+        expose: (exposed: object) => void;
+    };
+};
+
 /**
  * The chart (`data-gantt-part="root"`): the treegrid and its one scroll container (the scale
  * header, the rows and the links inside it). Size it yourself (a height, or a flex item): it
- * scrolls both ways. Typed by your registry and features through `typedGantt<T, F>()`.
+ * scrolls both ways. Its features are inferred from its `model` (or `features`); `typedGantt<T,
+ * F>()` types it explicitly.
  */
-export const Root: GanttComponent<
-    RootBaseProps & RootSelectionProps,
-    RootSlots,
-    RootEngineEmits & RootSelectionEmits
-> = defineComponent({
+export const Root = defineComponent({
     name: "GanttRoot",
     inheritAttrs: false,
     props: DECLARED,
@@ -365,8 +400,4 @@ export const Root: GanttComponent<
                 slots,
             );
     },
-}) as unknown as GanttComponent<
-    RootBaseProps & RootSelectionProps,
-    RootSlots,
-    RootEngineEmits & RootSelectionEmits
->;
+}) as unknown as GanttRoot;

@@ -30,7 +30,7 @@ Select by what every theme and every framework keeps: the parts (`[data-gantt-pa
 ids (`[data-task-id="build"]`), the roles and names (`getByRole("treegrid", { name: "Plan" })`) and
 the state attributes. With Playwright:
 
-{/* nocheck */}
+{/* nocheck: Playwright is not installed where the docs are compiled (its fixtures would be untyped) */}
 ```ts
 import { expect, test } from "@playwright/test";
 

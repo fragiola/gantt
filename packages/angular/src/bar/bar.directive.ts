@@ -117,7 +117,7 @@ export class GanttBarDirective {
     });
 
     constructor() {
-        bindPartView(this.state, (element, _context, injector) => {
+        bindPartView(this.state, (element, _context, injector) =>
             bindPart(
                 element,
                 () => this.attributes() ?? {},
@@ -132,7 +132,7 @@ export class GanttBarDirective {
                         : undefined;
                 },
                 injector,
-            );
-        });
+            ),
+        );
     }
 }

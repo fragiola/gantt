@@ -40,17 +40,16 @@ export function Selectable() {
 <Framework name="vue">
 
 `v-model:selected` binds the root's selection to your ref; it is the root's only controlled prop,
-and `typedGantt<Types, typeof features>()` makes it compile only with `selection()`:
+and it compiles only when the root's features (or its model's) include `selection()`:
 
 ```vue
 <script setup lang="ts">
-import { type AnyTypes, typedGantt } from "@fragiola/gantt-vue";
+import { Gantt } from "@fragiola/gantt-vue";
 import { selection } from "@fragiola/gantt-vue/selection";
 import { ref } from "vue";
 import { plan } from "./plan";
 
 const features = [selection({ mode: "multiple" })] as const;
-const Gantt = typedGantt<AnyTypes, typeof features>();
 const selected = ref<readonly string[]>([]);
 </script>
 

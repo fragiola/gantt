@@ -3,7 +3,7 @@
 // `scope`, a commit and the view changes the core's `affects` names for it and its `tasks`) and of
 // the signals `read` reads (an input), the last object kept while equal (`sameValue`), so nothing
 // that reads it updates.
-import { computed, type Signal } from "@angular/core";
+import { computed, type Signal, untracked } from "@angular/core";
 import type { Attributes, PartScope } from "@fragiola/gantt";
 import type { GanttContext } from "./context";
 
@@ -29,6 +29,8 @@ export function sameValue(a: unknown, b: unknown): boolean {
  * The root's changes that may change a read of `scope` (of `tasks`): a signal that changes only
  * then (every change without a scope). A computed that reads it runs again only when it changed
  * (Angular re-runs a computed only when a signal it read changed value), keeping the inputs it read.
+ * It depends on its scope's signal only: a change of another scope (a scroll, for a bar) does not
+ * even notify it.
  */
 export function ganttChanges(
     context: GanttContext,
@@ -38,8 +40,10 @@ export function ganttChanges(
     if (!scope) return context.version;
     let seen = -1;
     let token = 0;
+    const changes = context.changes[scope];
     return computed(() => {
-        const version = context.version();
+        changes();
+        const version = untracked(context.version);
         if (seen < 0 || context.changedSince(seen, scope, tasks?.())) token++;
         seen = version;
         return token;

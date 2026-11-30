@@ -134,9 +134,9 @@ and at run time an uninstalled feature's command is `not_found`, naming the feat
 
 The packages ship their declarations. Strict mode is recommended; with a registry of task kinds
 the tasks' `data` is typed end to end (`createGanttModel<Types>()`,
-[The JSON document](/docs/api/json-document)). A Vue template cannot pass type arguments:
-`typedGantt<Types, typeof features>()` gives the `Gantt` components typed by both, checked by
-`vue-tsc`. An Angular root is typed by the model you give it (`[ganttRoot]="model"`), and
+[The JSON document](/docs/api/json-document)). A Vue template cannot pass type arguments: `Gantt.Root`
+infers the features from its `model` (or `features`), and `typedGantt<Types>()` gives the `Gantt`
+components typed by your registry (the rows' tasks), checked by `vue-tsc`. An Angular root is typed by the model you give it (`[ganttRoot]="model"`), and
 `ngc` with `strictTemplates` checks the templates' contexts.
 
 ## Styling

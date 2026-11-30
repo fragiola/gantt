@@ -768,7 +768,7 @@ const vueModule = (file: string) => file.replace(/\.tsx$/, ".ts");
 function vuePageOf(name: string): string {
     if (/^(Part|UseGantt|GanttHandle|GanttRef)/.test(name)) return "hooks";
     if (
-        /^(typedGantt|TypedGantt|GanttComponent|SlotFunction|AsProp|ElementRef)$/.test(
+        /^(typedGantt|TypedGantt|GanttRoot|GanttComponent|SlotFunction|AsProp|ElementRef)$/.test(
             name,
         )
     ) {
