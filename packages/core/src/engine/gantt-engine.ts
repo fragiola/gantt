@@ -18,7 +18,11 @@ import { tOf, xOf } from "../scale/axis";
 import type { ScaleCell } from "../scale/cells";
 import type { Row } from "../state/derived";
 import { freeze } from "../state/state";
-import { type EngineHost, hostOf } from "./host";
+import {
+    type EngineHost,
+    hostOf,
+    type ResizeObserverConstructor,
+} from "./host";
 import { keyMove } from "./keys";
 import { mirror } from "./structural-style";
 import type {
@@ -166,6 +170,10 @@ export function createGanttEngine<
         | [GanttWindow, readonly Row[], Focus | undefined, VisibleRow[]]
         | undefined;
     let cleanup: (() => void)[] = [];
+    let observer: InstanceType<ResizeObserverConstructor> | undefined;
+    let watched: Element[] = [];
+    /** 0: no resize this frame; 1: measured in this frame; 2: another came, measured next frame */
+    let resized = 0;
     const rowsAhead = options.overscanRows ?? 4;
     const pxAhead = options.overscanInline ?? 200;
 
@@ -212,10 +220,41 @@ export function createGanttEngine<
             ) as SVGElement | null;
             if (links) mirror(links, rtl);
         }
+        watch();
         if (JSON.stringify(next) !== JSON.stringify(view)) {
             view = freeze(next);
             changed();
         }
+    };
+    /**
+     * Observes what places the timeline: the list cells and the timeline cell of one rendered row
+     * (a resizer, a display mode), with the root's observer; another row once that one has left the
+     * DOM. No layout read: `isConnected` and a selector.
+     */
+    const watch = () => {
+        if (!observer || !root) return;
+        if (watched.length && watched.every((el) => el.isConnected)) return;
+        for (const el of watched) observer.unobserve(el);
+        watched = [
+            ...(root
+                .querySelector(`[${PART}="row"]`)
+                ?.querySelectorAll(CELLS) ?? []),
+        ];
+        for (const el of watched) observer.observe(el);
+    };
+    /** A resize of the root or of a watched cell: one full measure per frame. */
+    const onResize = () => {
+        if (resized) {
+            resized = 2;
+            return;
+        }
+        resized = 1;
+        measure(true);
+        frame(() => {
+            const again = resized === 2;
+            resized = 0;
+            if (again) measure(true);
+        });
     };
 
     let seen: unknown[] = [];
@@ -607,11 +646,14 @@ export function createGanttEngine<
                 on("wheel", (event: WheelEvent) => take("wheel", event));
                 on("scroll", onScroll);
                 if (host.ResizeObserver) {
-                    const observer = new host.ResizeObserver(() =>
-                        measure(true),
-                    );
-                    observer.observe(element);
-                    cleanup.push(() => observer.disconnect());
+                    const ro = new host.ResizeObserver(onResize);
+                    observer = ro;
+                    ro.observe(element);
+                    cleanup.push(() => {
+                        ro.disconnect();
+                        observer = undefined;
+                        watched = [];
+                    });
                 }
                 const { scrollInline, scrollBlock } = view;
                 measure(true);

@@ -40,6 +40,8 @@ export interface Mounted {
     paused: boolean;
     /** scrolls the scroller to inline and block offsets, as a user would */
     scroll(inline: number, block?: number): void;
+    /** lays the timeline cells out after a list of `px` (a resizer), with no commit and no render */
+    setList(px: number): void;
 }
 
 const roots: HTMLElement[] = [];
@@ -124,6 +126,9 @@ export function mount(
         timers,
         renders: 0,
         paused: false,
+        setList(px) {
+            list = px;
+        },
         scroll(inline, block = root.scrollTop) {
             root.scrollLeft = rtl ? -inline : inline;
             root.scrollTop = block;

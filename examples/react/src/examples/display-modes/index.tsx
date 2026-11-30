@@ -10,13 +10,7 @@ import {
     type ScaleRow,
 } from "@fragiola/gantt-react";
 import { ChevronRight } from "lucide-react";
-import {
-    type CSSProperties,
-    type SVGProps,
-    useLayoutEffect,
-    useRef,
-    useState,
-} from "react";
+import { type CSSProperties, type SVGProps, useRef, useState } from "react";
 import { SegmentedControl } from "#/components/ui/segmented-control";
 import { launchPlan, now, type Types } from "../_kit/data";
 import { labelOf, nameOf } from "../_kit/format";
@@ -50,14 +44,6 @@ export default function DisplayModes() {
         getComputedStyle(document.documentElement).direction === "rtl";
     const resize = (next: number) =>
         setWidth(Math.min(MAX, Math.max(MIN, Math.round(next))));
-    // the engine measures the list's width when the chart resizes or the model commits: a new list
-    // width alone is neither, so the same row height is set again (a commit, nothing changes)
-    // biome-ignore lint/correctness/useExhaustiveDependencies: run on a mode or a width change
-    useLayoutEffect(() => {
-        model.run("settings.set", {
-            settings: { rowHeight: model.get("row-height") },
-        });
-    }, [model, mode, width]);
     return (
         <div className={styles.page}>
             <div className={styles.toolbar}>

@@ -5,7 +5,11 @@
 /** A `ResizeObserver` constructor, as a window has it. */
 export type ResizeObserverConstructor = new (
     callback: () => void,
-) => { observe(target: Element): void; disconnect(): void };
+) => {
+    observe(target: Element): void;
+    unobserve(target: Element): void;
+    disconnect(): void;
+};
 
 /** What the engine schedules and measures with. */
 export interface EngineHost {
