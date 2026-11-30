@@ -246,6 +246,9 @@ function freeNames(framework: Framework, code: string): string[] {
         );
         const declared =
             new RegExp(
+                `(?:\\{[^}]*\\b${name}\\b[^}]*\\}|\\[[^\\]]*\\b${name}\\b[^\\]]*\\])\\s*=(?!=)`,
+            ).test(code) ||
+            new RegExp(
                 `\\b(?:const|let|var|function|class|type|interface)\\s+${name}\\b`,
             ).test(code) ||
             new RegExp(`import\\s[^;]*?\\b${name}\\b[^;]*?from`).test(code);
@@ -254,18 +257,19 @@ function freeNames(framework: Framework, code: string): string[] {
 }
 
 /** A fragment's file in its host: the block with the host's declarations inserted. */
-function hosted(
-    framework: Framework,
-    snippet: Snippet,
-): { code: string; at: number; inserted: number } {
-    const names = freeNames(framework, snippet.code);
-    const declarations = names.map(
-        (name) => CONTEXT[framework][name] as string,
-    );
-    if (framework === "vue") {
+function hosted(snippet: Snippet): {
+    code: string;
+    at: number;
+    inserted: number;
+} {
+    // a `ts`/`tsx` fragment is a module whatever the framework: React's table declares its names
+    const table: Framework = snippet.lang === "vue" ? "vue" : "react";
+    const names = freeNames(table, snippet.code);
+    const declarations = names.map((name) => CONTEXT[table][name] as string);
+    if (table === "vue") {
         const lines = snippet.code.split("\n");
         const script = lines.findIndex((line) =>
-            /^<script\s+setup\s+lang="ts"\s*>/.test(line.trim()),
+            /^<script\b(?=[^>]*\bsetup\b)[^>]*>/.test(line.trim()),
         );
         const host = [
             'import type * as __ from "@fragiola/gantt";',
@@ -432,7 +436,7 @@ export function checkSnippets(
                     continue;
                 }
                 const { code, at, inserted } = snippet.fragment
-                    ? hosted(framework, snippet)
+                    ? hosted(snippet)
                     : { code: snippet.code, at: 0, inserted: 0 };
                 writeFileSync(join(dir, file), code);
                 written.push({ file, snippet, at, inserted });
