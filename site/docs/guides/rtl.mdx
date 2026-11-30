@@ -20,6 +20,9 @@ Put `dir="rtl"` on the root (or an ancestor), and:
 
 ```tsx
 import { Gantt } from "@fragiola/gantt-react";
+import { createPlan } from "./plan";
+
+const model = createPlan();
 
 <Gantt.Root model={model} dir="rtl" lang="ar" aria-label="خطة المشروع">
     {/* the same scale, rows and links */}
@@ -30,6 +33,7 @@ import { Gantt } from "@fragiola/gantt-react";
 
 <Framework name="vue">
 
+{/* nocheck */}
 ```vue
 <template>
     <Gantt.Root :model="model" dir="rtl" lang="ar" aria-label="خطة المشروع">

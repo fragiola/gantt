@@ -13,6 +13,7 @@ delaying one of them delays the project's end.
 import { createGanttModel } from "@fragiola/gantt";
 import { criticalPath } from "@fragiola/gantt/critical-path";
 import { scheduling } from "@fragiola/gantt/scheduling";
+import { plan } from "./plan";
 
 const model = createGanttModel(plan, { features: [scheduling(), criticalPath()] });
 

@@ -36,6 +36,7 @@ It renders `data-gantt-part="root"`.
 
 <Framework name="react">
 
+{/* nocheck */}
 ```tsx
 import { type AnyTypes, Gantt, useGanttRef } from "@fragiola/gantt-react";
 import { drag } from "@fragiola/gantt-react/drag";
@@ -125,7 +126,7 @@ The root is `GanttRootDirective` on your element: `[ganttRoot]="model"`, or `gan
 `[defaultDocument]` and `[features]` for a model it creates. It is typed by the model you give
 it, so the templates inside are too.
 
-```ts title="plan.ts"
+```ts title="plan-chart.ts"
 import { Component, signal } from "@angular/core";
 import { type AnyTypes, createGanttModel, GANTT, injectGanttRef } from "@fragiola/gantt-angular";
 import { drag } from "@fragiola/gantt-angular/drag";
@@ -164,7 +165,7 @@ const features = [selection(), drag()] as const;
                 </ng-template>
             </div>
             <svg ganttLinks>
-                <ng-template ganttLinksItem let-linkId><svg:path [ganttLink]="linkId" /></ng-template>
+                <ng-template ganttLinksItem let-linkId><svg:path *ganttLink="linkId" /></ng-template>
             </svg>
         </div>
     `,

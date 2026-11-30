@@ -168,15 +168,17 @@ two tasks), `"preview"` (a feature's preview) or `"model"` (nothing of the view'
 changes than it keeps reads again.
 
 ```ts
-import { createViewLog } from "@fragiola/gantt";
+import { createViewLog, type GanttEngine, type GanttModel } from "@fragiola/gantt";
 
-const log = createViewLog();
-model.subscribe(() => log.add()); // a commit: every part
-engine.subscribe((event) => {
-    if (event.type === "change") log.add(event.view);
-});
-// a bar that read at `seen`
-if (log.changedSince(seen, "bar", [taskId])) readAgain();
+export function follow(model: GanttModel, engine: GanttEngine) {
+    const log = createViewLog();
+    model.subscribe(() => log.add()); // a commit: every part
+    engine.subscribe((event) => {
+        if (event.type === "change") log.add(event.view);
+    });
+    // a bar's read at version `seen` is read again only when a change since may change it
+    return (seen: number, taskId: string) => log.changedSince(seen, "bar", [taskId]);
+}
 ```
 
 ## For a feature's engine part

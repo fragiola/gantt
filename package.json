@@ -17,6 +17,7 @@
         "check": "biome check && pnpm check:layout && pnpm check:commands",
         "check:layout": "node scripts/check-layout.ts",
         "check:commands": "pnpm --filter @fragiola/gantt build && node packages/core/scripts/generate-command-docs.ts --check",
+        "check:docs": "node scripts/check-doc-snippets.ts",
         "check:fix": "biome check --write",
         "typecheck": "pnpm -r --if-present typecheck",
         "test": "vitest run",

@@ -32,6 +32,7 @@ import { Gantt } from "@fragiola/gantt-react";
 
 `as` replaces the element with a tag or a component, which receives the part's props:
 
+{/* nocheck */}
 ```vue
 <template>
     <Gantt.Bar as="button" type="button" />
@@ -41,6 +42,7 @@ import { Gantt } from "@fragiola/gantt-react";
 The `#render` slot receives the props to bind, the part's state and its content as one stable
 component (`children`), so the content never remounts:
 
+{/* nocheck */}
 ```vue
 <template>
     <Gantt.Bar>
@@ -112,6 +114,7 @@ import { Gantt } from "@fragiola/gantt-react";
 attributes, or read the state where a slot gives it (the default slot's scope, or `#render`'s
 `state`):
 
+{/* nocheck */}
 ```vue
 <template>
     <Gantt.Row class="row">

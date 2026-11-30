@@ -32,11 +32,13 @@ function timeline() {
 
 ```vue
 <script setup lang="ts">
-import { Gantt } from "@fragiola/gantt-vue";
+import { type AnyTypes, typedGantt } from "@fragiola/gantt-vue";
 import { Baseline, baselines } from "@fragiola/gantt-vue/baselines";
 import { plan } from "./plan";
 
 const features = [baselines()] as const;
+// the namespace typed by the features: `:features` takes them
+const Gantt = typedGantt<AnyTypes, typeof features>();
 </script>
 
 <template>

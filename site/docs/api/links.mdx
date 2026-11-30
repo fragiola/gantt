@@ -45,6 +45,7 @@ function link(linkId: string) {
 
 <Framework name="vue">
 
+{/* nocheck */}
 ```vue
 <template>
     <Gantt.Links>
@@ -79,7 +80,7 @@ function link(linkId: string) {
         </marker>
     </defs>
     <ng-template ganttLinksItem let-linkId>
-        <svg:path [ganttLink]="linkId" class="link" marker-end="url(#arrow)" />
+        <svg:path *ganttLink="linkId" class="link" marker-end="url(#arrow)" />
     </ng-template>
 </svg>
 ```

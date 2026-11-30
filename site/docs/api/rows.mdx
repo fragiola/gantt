@@ -20,6 +20,7 @@ It renders `data-gantt-part="rows"`.
 
 ```tsx
 import { Gantt, type GanttTask, type Row } from "@fragiola/gantt-react";
+import type { Types } from "./plan";
 
 function row(task: GanttTask<Types>, _row: Row) {
     return (

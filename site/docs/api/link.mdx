@@ -18,6 +18,7 @@ It renders `data-gantt-part="link"`.
 
 <Framework name="react">
 
+{/* nocheck */}
 ```tsx
 import { Gantt } from "@fragiola/gantt-react";
 
@@ -28,6 +29,7 @@ import { Gantt } from "@fragiola/gantt-react";
 
 <Framework name="vue">
 
+{/* nocheck */}
 ```vue
 <template>
     <!-- `.link[data-critical]` in your CSS -->
@@ -42,7 +44,7 @@ import { Gantt } from "@fragiola/gantt-react";
 ```html
 <!-- `.link[data-critical]` in your CSS; `svg:`, as the template is inside the links' svg -->
 <ng-template ganttLinksItem let-linkId>
-    <svg:path [ganttLink]="linkId" class="link" marker-end="url(#arrow)" />
+    <svg:path *ganttLink="linkId" class="link" marker-end="url(#arrow)" />
 </ng-template>
 ```
 
@@ -77,11 +79,12 @@ import { Gantt } from "@fragiola/gantt-react";
 
 <Framework name="angular">
 
-`GanttLinkDirective`, selector `[ganttLink]`, `exportAs` `ganttLink` (`#link="ganttLink"`, then `link.state()`, a `LinkState` or `undefined` while the link has no path):
+`GanttLinkDirective`, the structural `*ganttLink="linkId; let link"` (selector `ng-template[ganttLink]`): its element is rendered only while the link has a path, as React's and Vue's `Link` render nothing then; `link` (the template's `$implicit`) is its `LinkState`:
 
 | input, output or template | type | description |
 | --- | --- | --- |
 | `ganttLink` | `string` | the link's id, from `ganttLinksItem`'s `let-linkId`; required |
+| `$implicit` | `LinkState` | its state (`let link`) |
 
 </Framework>
 
