@@ -383,7 +383,7 @@ owner) is not needed.
 | `pnpm size` | the bundle report (`scripts/size-report.ts`: every built file raw, gzip and min + gzip), a report that never fails for size; after `pnpm build` |
 | `pnpm check:package` | builds and packs the packages with pnpm, checks the packed `exports` (dist-only, the repo's without the source condition), runs `publint --strict` and `attw --profile esm-only`, checks every feature subpath is packed, installs the core's tarball in a scratch project that imports every entry and loads a model with every feature, and installs the React tarball (the core's standing in for its dependency) in a scratch Vite + React app that renders every primitive and feature part, typechecks strictly and builds, and the Vue tarball in a scratch Vite + Vue app of single-file components (`typedGantt`, `v-model:selected`, every part, and the plain `Gantt.Root` inferring its features) checked by vue-tsc and built, and the Angular tarball in a scratch zoneless Vite + Angular app of standalone components (`GANTT`, every feature's directives, the typed root, `[(selected)]`, the templates' contexts) checked by ngc with strict templates and built |
 | `pnpm changeset` | adds a changeset: every PR that changes what a package ships carries one; every package is in one `fixed` group (`@fragiola/*`) |
-| `pnpm release:version` | `changeset version`: only a release workflow runs it (none: the library is published on fragiola.com only for now, not on npm) |
+| `pnpm release:version` | `changeset version`: only the release workflow runs it (`.github/workflows/release.yml`). Releasing: `docs/releasing.md` |
 | `pnpm dev` | the playground (`apps/playground`, port 5173, `PLAYGROUND_PORT`): the examples in place with the five themes and their source, the scenarios with the Inspector, links to the fixtures |
 | `pnpm e2e` | every Playwright suite, one app at a time (the playground's, then examples/angular's, examples/react's and examples/vue's, each against a production build of its embed: run `pnpm build` first) |
 | `pnpm --filter examples-react dev` | the embed alone (port 5197, `PORT`; `?id=<slug>&theme=<name>`) |
@@ -418,6 +418,16 @@ manual run and on a push to `main`, which runs only the `Trigger www build` job:
 
 `site/tests/ci-workflow.test.ts` keeps this shape: a push runs only `Trigger www build`, which is
 skipped without the secret.
+
+## Releasing
+
+**Releasing is a merge.** Changesets versions the four packages together (one `fixed` group) and
+`.github/workflows/release.yml` publishes them over npm trusted publishing (OIDC, provenance, no
+token) when the Version Packages PR is merged. A PR that changes what a package ships
+(`changedFilePatterns` in `.changeset/config.json`) adds a changeset (`pnpm changeset`); while
+`0.x`, a break is a `minor`, anything else a `patch`. Never run `npm`, `pnpm` or `changeset`
+publish by hand: the stubs and `npm trust` of the first release are the maintainer's steps
+(`docs/releasing.md`, which also covers adding a package and a failed publish).
 
 ## Repository layout
 
@@ -463,8 +473,12 @@ site/               site              project.json, examples.json, export.ts, co
 scripts/                              check-layout, check-dts, check-features, check-package, check-doc-snippets,
                                       e2e-suites, source-condition, exported-names, built-files,
                                       minify, size-report
-docs/                                 survey.md (the reference's behaviour notes, our own words)
-.changeset/                           config.json and the pending changesets
+docs/                                 survey.md (the reference's behaviour notes, our own words);
+                                      releasing.md (the release runbook)
+.changeset/                           config.json and the pending changesets (one `fixed` group)
+.github/workflows/  ci.yml            the checks, Package, Changesets, the E2E suites, Site export
+                    release.yml       Version Packages PR, then pack, check --tarballs and publish
+                                      over OIDC from the `npm` environment
 ```
 
 ## Provenance
@@ -498,8 +512,8 @@ is reused).
   `🔧 chore: …`, `👷 ci: …`, `📝 docs: …`). Branches `<type>/epic-<n>-…`, worktrees under
   `.worktrees/`.
 - Code, docs, commit messages, issues and pull requests in English.
-- The repository is private until the last Epic (fragiola.com/gantt, in `fragiola/www`) makes it
-  public; nothing is published on npm.
+- The repository is public. The packages are published on npm by the release workflow only
+  ([Releasing](#releasing)).
 
 ## Type safety
 
