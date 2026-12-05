@@ -1,6 +1,6 @@
 # @fragiola/gantt-angular
 
-Composable, headless Angular directives and injection functions for [`@fragiola/gantt`](../core):
+Composable, headless Angular directives and injection functions for [`@fragiola/gantt`](https://www.npmjs.com/package/@fragiola/gantt):
 an accessible Gantt chart (a task treegrid beside a virtualised timeline, dependency links, drag,
 linking, zoom, reorder) that you assemble and style yourself. Standalone, signals, zoneless. No
 CSS, no icons, no text.

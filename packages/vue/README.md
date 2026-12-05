@@ -1,6 +1,6 @@
 # @fragiola/gantt-vue
 
-Composable, headless Vue 3 primitives and composables for [`@fragiola/gantt`](../core): an
+Composable, headless Vue 3 primitives and composables for [`@fragiola/gantt`](https://www.npmjs.com/package/@fragiola/gantt): an
 accessible Gantt chart (a task treegrid beside a virtualised timeline, dependency links, drag,
 linking, zoom, reorder) that you assemble and style yourself. No CSS, no icons, no text.
 

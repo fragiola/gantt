@@ -1,6 +1,6 @@
 # @fragiola/gantt-react
 
-Composable, headless React primitives for [`@fragiola/gantt`](../core): an accessible Gantt chart
+Composable, headless React primitives for [`@fragiola/gantt`](https://www.npmjs.com/package/@fragiola/gantt): an accessible Gantt chart
 (a task treegrid beside a virtualised timeline, dependency links, drag, linking, zoom, reorder)
 that you assemble and style yourself. No CSS, no icons, no text.
 

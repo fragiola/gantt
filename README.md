@@ -16,8 +16,8 @@ dependencies, opt-in features, virtualised rows and time axis.
 | `@fragiola/gantt-vue` | the `Gantt.*` components and their composables for Vue 3, `typedGantt`, one entry per feature with its parts, and the whole core re-exported |
 | `@fragiola/gantt-angular` | the Gantt directives (standalone, zoneless) and their injection functions for Angular, one secondary entry per feature with its directives, and the whole core re-exported |
 
-The library is documented on [fragiola.com/gantt](https://fragiola.com/gantt) once it is ready; it
-is not published on npm yet.
+Documentation, guides and live examples: **<https://fragiola.com/gantt>**. Releases go to npm
+through Changesets and npm trusted publishing ([`docs/releasing.md`](docs/releasing.md)).
 
 ## Development
 
