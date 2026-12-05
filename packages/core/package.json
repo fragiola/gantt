@@ -1,6 +1,6 @@
 {
     "name": "@fragiola/gantt",
-    "version": "0.0.0",
+    "version": "0.1.0",
     "description": "Headless, accessible Gantt chart: a typed model with a command bus, a task tree, dependency links, a multi-row time scale, virtualised rows and time, and pointer and keyboard gestures.",
     "keywords": [
         "gantt",

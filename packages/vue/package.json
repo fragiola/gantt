@@ -1,6 +1,6 @@
 {
     "name": "@fragiola/gantt-vue",
-    "version": "0.0.0",
+    "version": "0.1.0",
     "description": "Composable, headless Vue 3 primitives and composables for @fragiola/gantt: an accessible Gantt chart (a task treegrid beside a virtualised timeline, links, drag, linking, zoom) you assemble and style yourself.",
     "keywords": [
         "vue",
