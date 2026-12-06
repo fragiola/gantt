@@ -107,7 +107,7 @@ export function baselines(): GanttFeature<"baselines"> {
         ],
         get: {
             "baseline-bar-by"(
-                state,
+                _state,
                 { taskId }: { readonly taskId: string },
                 q,
             ) {
@@ -117,7 +117,6 @@ export function baselines(): GanttFeature<"baselines"> {
                 if (row < 0 || !baseline) return undefined;
                 const a = dv.axis();
                 const start = xOf(a, q.parse(baseline.start));
-                void state;
                 return {
                     taskId,
                     inlineStart: start,

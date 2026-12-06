@@ -71,7 +71,13 @@ export function selection(
                             "/taskIds",
                         );
                     }
-                    d.slices.selection = freeze(ids);
+                    const now = d.slice<readonly string[]>("selection");
+                    // the selection it already has (a click on the selected row) is kept: nothing commits
+                    if (
+                        ids.length !== now.length ||
+                        ids.some((id, i) => id !== now[i])
+                    )
+                        d.slices.selection = freeze(ids);
                     return ok({ taskIds: ids });
                 },
             }),
