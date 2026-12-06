@@ -98,18 +98,24 @@ export function createGanttModel<
     const copy = json as GanttDocument;
     const taskIds = new Set(copy.tasks.map((task) => task.id));
     const linkIds = new Set((copy.links ?? []).map((link) => link.id));
+    /** An id for a task or link loaded without one: taken, so the next one differs. */
+    const fresh = (kind: "task" | "link", taken: Set<string>) => {
+        const id = ids.next(kind, (other) => taken.has(other));
+        taken.add(id);
+        return id;
+    };
     const initial: Record<string, unknown> = {
         tasks: copy.tasks.map((task) =>
             frozenCopy(
                 task.id === undefined
-                    ? { ...task, id: ids.next("task", (id) => taskIds.has(id)) }
+                    ? { ...task, id: fresh("task", taskIds) }
                     : task,
             ),
         ),
         links: (copy.links ?? []).map((link) =>
             frozenCopy(
                 link.id === undefined
-                    ? { ...link, id: ids.next("link", (id) => linkIds.has(id)) }
+                    ? { ...link, id: fresh("link", linkIds) }
                     : link,
             ),
         ),
