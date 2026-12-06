@@ -1,6 +1,6 @@
 {
     "name": "@fragiola/gantt-react",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "description": "Composable, headless React primitives and hooks for @fragiola/gantt: an accessible Gantt chart (a task treegrid beside a virtualised timeline, links, drag, linking, zoom) you assemble and style yourself.",
     "keywords": [
         "react",
