@@ -122,8 +122,11 @@ export function workingTimeOps(
     };
     const ops: TimeOps = {
         startAt: (t) => back(at(t), false),
-        moveEnd: (start, end, next) =>
-            back(at(next) + at(end) - at(start), true),
+        // a span with no working time (a weekend-only task) keeps its calendar length
+        moveEnd: (start, end, next) => {
+            const worked = at(end) - at(start);
+            return worked ? back(at(next) + worked, true) : next + end - start;
+        },
         duration: (start, end) => at(end) - at(start),
         add: (t, minutes) => back(at(t) + minutes, minutes > 0),
         nonWorking: (start, end) => at(end) === at(start),

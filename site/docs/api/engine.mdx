@@ -108,7 +108,7 @@ export class Jump {
 
 | action | payload | does |
 | --- | --- | --- |
-| `"scroll-to"` | `{ taskId? , date? }` | scrolls a task's row and bar, or a date, into view |
+| `"scroll-to"` | `{ taskId? , date? }` | scrolls a task's row and bar, or a date, into view (one of the two: neither is `invalid_payload`) |
 | `"focus-task"` | `{ taskId, column? }` | moves the roving focus |
 
 ## get
@@ -122,7 +122,7 @@ export class Jump {
 | `"visible-rows"` | the window's rows, `VisibleRow`s (`index`, `row`), the focused one pinned |
 | `"visible-cells"` | each scale row's cells in the window |
 | `"visible-links"` | the ids of the links in the window |
-| `"focus"` | the `Focus` (`taskId`, `column`), or `undefined` |
+| `"focus"` | the `Focus` (`taskId`, `column`), or `undefined`; when its task loses its row it moves to the nearest ancestor that has one (a collapse), or is dropped (the task was removed) and the first row is the tab stop again |
 | `"row-attributes-by"` | a row's record, the model's with the engine's state (`data-focused`, the features') |
 | `"bar-attributes-by"` | a bar's (`data-dragging`, …) |
 | `"gridcell-attributes-by"` | a list or timeline cell's: `role`, `aria-colindex`, `tabindex` |

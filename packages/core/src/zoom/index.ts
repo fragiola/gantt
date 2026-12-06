@@ -9,7 +9,6 @@ import { defineFeature, type GanttFeature } from "../features/define-feature";
 import type { ZoomLevel } from "../features/types";
 import type { ScaleRow } from "../scale/cells";
 import { INTEGER, obj, VALUE } from "../schema/fragments";
-import { resolveSettings } from "../state/settings";
 import { freeze } from "../state/state";
 import { type ZoomState, zoomBy } from "./levels";
 import { zoomEngine } from "./zoom-engine";
@@ -63,18 +62,20 @@ export function zoom(options: ZoomOptions = {}): GanttFeature<"zoom"> {
     const levels = options.levels ?? DEFAULT_LEVELS;
     /** Sets the zoom state, or refuses a level that does not exist. */
     const set = (
-        d: { slices: Record<string, unknown> },
+        d: { slices: Record<string, unknown>; slice<V>(name: string): V },
         next: ZoomState,
     ): CommandResult => {
         const level = levels[next.level];
         if (!level) return fail("invalid_payload", "is not a level", "/level");
-        const state = freeze({
-            level: next.level,
-            cellWidth: Math.max(
-                level.minCellWidth,
-                Math.min(level.maxCellWidth, Math.round(next.cellWidth)),
-            ),
-        });
+        const cellWidth = Math.max(
+            level.minCellWidth,
+            Math.min(level.maxCellWidth, Math.round(next.cellWidth)),
+        );
+        const now = d.slice<ZoomState>("zoom");
+        // the zoom it already has (a wheel frame at a bound) is kept: nothing commits
+        if (now.level === next.level && now.cellWidth === cellWidth)
+            return ok(now);
+        const state = freeze({ level: next.level, cellWidth });
         d.slices.zoom = state;
         return ok(state);
     };
@@ -147,7 +148,6 @@ export function zoom(options: ZoomOptions = {}): GanttFeature<"zoom"> {
         layout(state) {
             const z = state.zoom as ZoomState;
             const level = levels[z.level];
-            void resolveSettings;
             return (
                 level && {
                     scales: level.scales as readonly ScaleRow[],

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { bar, focused, openExample, row, rowIds } from "../helpers";
+import { bar, focused, openExample, ROOT, row, rowIds } from "../helpers";
 
 // The toolbar recipe: buttons outside the chart run commands on its model, disabled when the
 // model would refuse them.
@@ -40,4 +40,24 @@ test("indents and outdents the selected task", async ({ page }) => {
     await expect(row(stage, "launch")).toHaveAttribute("aria-level", "2");
     await toolbar.getByRole("button", { name: "Outdent" }).click();
     await expect(row(stage, "launch")).toHaveAttribute("aria-level", "1");
+});
+
+test("keeps one tab stop when the focused task is deleted from the toolbar", async ({
+    page,
+}) => {
+    const stage = await openExample(page, "toolbar");
+    const toolbar = stage.getByRole("toolbar", { name: "Plan" });
+    const tabStops = stage.locator(`${ROOT} [role="gridcell"][tabindex="0"]`);
+    // the keyboard is on the task, which the toolbar then removes from outside the chart
+    await row(stage, "build").locator('[data-gantt-part="cell"]').click();
+    await expect.poll(async () => (await focused(page)).taskId).toBe("build");
+    await toolbar.getByRole("button", { name: "Delete" }).click();
+    await expect(row(stage, "build")).toHaveCount(0);
+    await expect(tabStops).toHaveCount(1);
+    // Tab from the toolbar enters the chart, on that cell
+    await toolbar.locator("button:not([disabled])").last().focus();
+    await page.keyboard.press("Tab");
+    await expect(tabStops).toBeFocused();
+    await page.keyboard.press("ArrowDown");
+    await expect.poll(async () => (await focused(page)).part).toMatch(/cell$/);
 });

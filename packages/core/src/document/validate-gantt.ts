@@ -244,12 +244,19 @@ export function documentIssues(
         }
     }
     let [id] = indegree.keys();
+    if (id === undefined) return issues;
+    // each unordered task's first link from another one, built once for the walk
+    const incoming = new Map<string, readonly [GanttLink, number]>();
+    for (const list of out.values())
+        for (const entry of list) {
+            const { fromTaskId, toTaskId } = entry[0];
+            if (indegree.has(fromTaskId) && !incoming.has(toTaskId))
+                incoming.set(toTaskId, entry);
+        }
     const seen = new Set<string>();
     while (id !== undefined && !seen.has(id)) {
         seen.add(id);
-        const into = [...out.values()]
-            .flat()
-            .find(([l]) => l.toTaskId === id && indegree.has(l.fromTaskId));
+        const into = incoming.get(id);
         if (into && seen.has(into[0].fromTaskId))
             push(`/links/${into[1]}`, "makes a dependency cycle");
         id = into?.[0].fromTaskId;

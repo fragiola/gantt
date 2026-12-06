@@ -759,6 +759,25 @@ is reused).
   stays opted out with its reason (a Playwright test: Playwright is not installed where the docs
   are compiled), down from 32.
 
+### Decisions taken during implementation (Epic #46)
+
+A review of `0.1.0` (`packages/core/tests/review-fixes.test.ts`, "review regressions (0.1.0)"):
+
+- **The focus follows its row.** After a commit, a focus whose task has no row moves to the
+  nearest ancestor that has one (hidden by a collapse), or is dropped (removed: `get("focus")` is
+  `undefined` and the first row's first cell is the tab stop again). One row-index lookup per
+  commit, in the engine's `onCommit`; the DOM focus is not moved (the change came from outside).
+- **A Shift range re-anchors** on the clicked or newly focused row when the anchor has no row.
+- **A span with no working time keeps its calendar length** in `TimeOps.moveEnd` (`task.move`, the
+  scheduling's push, a drag's drop): `end > start` after every `ok`.
+- **`scroll-to` needs a `taskId` or a `date`**: `check` answers `invalid_payload` for neither.
+- **Ids generated at load are taken as they are made**, as `task.add` does.
+- **A command that changes nothing keeps the state**: `zoom.set` (and a step at a bound) and
+  `selection.set` leave their slice alone when the new one is equal, so `finish()` returns the
+  same state. The model still delivers the command's event (`before === after`): every listener
+  hears every command; the adapters' selection listeners compare the slice, so they stay quiet.
+- **The dependency-cycle walk** of `validateGantt` reads a predecessor map built once.
+
 ## Code quality
 
 - **Reuse first**; logic needed twice becomes one function.
