@@ -524,13 +524,29 @@ export function createGanttEngine<
             ),
         );
     };
-    /** After a commit: the scroll position survives a height change (the browser clamps it). */
-    const onCommit = () =>
+    /**
+     * After a commit: a focus whose task lost its row (removed, or hidden by a collapse) moves to
+     * its nearest ancestor with a row, or is dropped (the first row is the tab stop again), and the
+     * scroll position survives a height change (the browser clamps it).
+     */
+    const onCommit = () => {
+        if (focus && indexOf(focus.taskId) < 0) {
+            let id = m.get("task-by", { id: focus.taskId })?.parentId;
+            while (id !== undefined && indexOf(id) < 0)
+                id = m.get("task-by", { id })?.parentId;
+            if (id !== undefined) refocus({ taskId: id, column: focus.column });
+            else {
+                const tasks = [focus.taskId, rows()[0]?.taskId ?? ""];
+                focus = undefined;
+                changed({ focus: true, tasks });
+            }
+        }
         frame(() => {
             if (root && root.scrollTop !== view.scrollBlock)
                 root.scrollTop = view.scrollBlock;
             measure(true);
         });
+    };
 
     const engine: GanttEngine<T, F> = {
         model,
@@ -555,14 +571,18 @@ export function createGanttEngine<
         },
         can: (action, payload) => engine.check(action, payload).ok,
         check(action, payload) {
-            const p = payload as { taskId?: string; date?: string };
+            const p = (payload ?? {}) as { taskId?: string; date?: string };
             return p.taskId !== undefined && indexOf(p.taskId) < 0
                 ? fail("not_found", `no visible task "${p.taskId}"`, "/taskId")
                 : p.date !== undefined && Number.isNaN(q.parse(p.date))
                   ? fail("invalid_payload", "is not a date", "/date")
-                  : action === "scroll-to" || action === "focus-task"
-                    ? ok({})
-                    : fail("unknown_command", `unknown action "${action}"`);
+                  : action === "scroll-to" &&
+                      p.taskId === undefined &&
+                      p.date === undefined
+                    ? fail("invalid_payload", "needs a taskId or a date")
+                    : action === "scroll-to" || action === "focus-task"
+                      ? ok({})
+                      : fail("unknown_command", `unknown action "${action}"`);
         },
         get(key, ...payload) {
             const p = (payload[0] ?? {}) as { taskId: string; column: number };

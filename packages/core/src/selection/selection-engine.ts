@@ -13,11 +13,15 @@ export function selectionEngine(
     const selected = () => (m.state.selection as readonly string[]) ?? [];
     const set = (taskIds: readonly string[]) =>
         m.run("selection.set" as never, { taskIds } as never);
-    /** The visible rows' ids from the anchor to `taskId`. */
+    /** The visible rows' ids from the anchor to `taskId`, which is the anchor when the anchor has no row any more. */
     const range = (taskId: string) => {
         const ids = m.get("rows").map((row) => row.taskId);
-        const a = ids.indexOf(anchor ?? taskId);
         const b = ids.indexOf(taskId);
+        let a = ids.indexOf(anchor ?? taskId);
+        if (a < 0) {
+            anchor = taskId;
+            a = b;
+        }
         return ids.slice(Math.min(a, b), Math.max(a, b) + 1);
     };
     const toggle = (taskId: string) => {
