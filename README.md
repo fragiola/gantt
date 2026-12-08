@@ -1,3 +1,5 @@
+https://github.com/user-attachments/assets/1ef5f81f-1d36-4634-a261-d81602ab4011
+
 # Gantt
 
 Headless, accessible Gantt chart for the web, part of the [Fragiola](https://fragiola.com) ecosystem.
